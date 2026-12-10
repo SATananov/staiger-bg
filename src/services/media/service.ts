@@ -78,7 +78,10 @@ export async function ingestMedia(input: {
     throw new MediaProcessingError("Source metadata creation failed; the unregistered source object was compensated.", false, { cause: error });
   }
 
-  if (!validated.mimeType.startsWith("image/")) return { source: sourceRecord, derivatives: [] };
+  if (!validated.mimeType.startsWith("image/")) {
+    await input.services.repository.setProcessingStatus(sourceId, "review");
+    return { source: { ...sourceRecord, processingStatus: "review" }, derivatives: [] };
+  }
   await input.services.repository.setProcessingStatus(sourceId, "processing");
   let generated;
   try {
@@ -113,7 +116,7 @@ export async function ingestMedia(input: {
     if (error instanceof MediaProcessingError) throw error;
     throw new MediaProcessingError("Derivative processing failed. The immutable source is retained for safe retry or review.", true, { cause: error });
   }
-  return { source: sourceRecord, derivatives: derivativeRecords };
+  return { source: { ...sourceRecord, processingStatus: "review" }, derivatives: derivativeRecords };
 }
 
 /** Only explicitly approved generated variants can receive a signed URL. */

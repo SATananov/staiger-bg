@@ -18,6 +18,16 @@
 
 M00–M09 FINAL LOCKED към 2026-12-10. M09 checkpoint `STAIGER_BG_M09_FINAL_LOCKED_20261210_064722.zip`, SHA-256 `3fb1876e9b68d8c138f5febb35b3bc76a383bdd0a8a4fee137c31071792a4d0d`; не е импортиран в production Supabase.
 
+## PHASE 06 isolated authentication controls
+
+- Public sign-up remains disabled (`supabase/config.toml` local setting) and must separately be disabled in remote DEV/production dashboard.
+- Active staff permissions are DB roles in `private.user_roles`; untrusted Auth metadata never supplies a role. `private.has_role` additionally requires JWT `aal2`, enforcing MFA for Phase 04/05 RLS operations.
+- Invitation, role grant/revoke and suspension are owner-only AAL2 RPC operations; all owner functions deny by default and protect the final active owner. Auth invitation dispatch is server-only and only becomes activatable after delivery state is recorded.
+- Server pages, actions and route handlers validate `auth.getUser()`, active DB roles and AAL2. Proxy/session cookies are not authorization. Private API responses use `no-store`.
+- Service-role and publishable credentials have separate server/client boundaries. No tokens, MFA secrets or invite/recovery hashes are logged.
+- Private Storage remains private; only published approved derivatives are publicly signed. Confidential PDFs are restricted to owner. Signed URLs last 180 seconds by default (hard limit 300 seconds).
+- Actual Supabase Auth/MFA/Storage acceptance is deferred to controlled DEV; no remote connection was made during implementation.
+
 ## PHASE 04 DB authorization foundation — 2026-12-10
 
 Всички приложни таблици имат RLS. Анонимният достъп е само SELECT за одобрено публикувано съдържание; няма анонимни записи или достъп до inquiries/private provenance. Editor редактира чернови, без publish/цени/наличности/роли; Admin управлява публикуване и търговски статуси; Owner единствен управлява роли чрез защитени функции. Private audit/status history се записва server-side. Synthetic PostgreSQL тестовете са PASS; реални Supabase claims/MFA/PostgREST/Storage проверки остават задължителни преди продукционна конфигурация.
