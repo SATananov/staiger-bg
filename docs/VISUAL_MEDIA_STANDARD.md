@@ -32,3 +32,7 @@ M00–M09 FINAL LOCKED към 2026-12-10; M09 checkpoint SHA-256 `3fb1876e9b68d8
 ## PHASE 04 media metadata boundary — 2026-12-10
 
 Приложният модел описва оригинален asset hash, MIME/размер, връзка original/derived, машинни снимки, main-image selection, документи и category media. Няма bucket, upload, обработка или публичен URL в тази фаза; реалните Storage policies, signed/private files и media processing са PHASE 05.
+
+## PHASE 05 processing and watermark
+
+Оригиналът се записва в private bucket и не се променя. Производните са точни 1600×1200 и 400×300 WebP кадри; EXIF ориентацията се прилага и останалите метаданни не се копират. Публичното одобрение е отделна редакторска стъпка. Watermark-ът остава визуален overlay в горния десен ъгъл и не се записва в оригиналните или derivative bytes. Детайлни граници и ограничения: [PHASE 05 Storage & Media](media/PHASE_05_STORAGE_AND_MEDIA_BG.md).

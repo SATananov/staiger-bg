@@ -62,4 +62,4 @@ erDiagram
 
 ## Следващи отделни фази
 
-PHASE 05: Storage политики и реални медийни потоци. PHASE 06: Auth/MFA/служебен onboarding и потвърждение на role matrix. PHASE 07–11: UI, CRUD и телефонни/уеб запитвания. PHASE 12: dry-run и отделно одобрен импорт. Няма production база, миграция, превод или upload в този пакет.
+PHASE 05 storage policy, media processing и gallery foundation са описани в [PHASE 05 Storage & Media](../media/PHASE_05_STORAGE_AND_MEDIA_BG.md) и се доставят като нова migration `20261210000200_phase05_storage_media.sql`; Phase 04 migration остава byte-identical. Тази изолирана доставка не изпълнява migration или upload и няма remote Supabase acceptance. PHASE 06: Auth/MFA/служебен onboarding и потвърждение на role matrix. PHASE 07–11: UI, CRUD и телефонни/уеб запитвания. PHASE 12: dry-run и отделно одобрен импорт. Няма production база, превод или legacy upload в Phase 05.
