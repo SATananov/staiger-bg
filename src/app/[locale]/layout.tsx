@@ -7,4 +7,4 @@ import { SiteFrame } from "@/components/site-shell";
 import "../globals.css";
 export function generateStaticParams(){return locales.map(locale=>({locale}));}
 export async function generateMetadata({params}:{params:Promise<{locale:string}>}):Promise<Metadata>{const {locale}=await params;if(!isLocale(locale))notFound();return metadataFor(locale);}
-export default async function LocaleLayout({children,params}:{children:ReactNode;params:Promise<{locale:string}>}){const {locale}=await params;if(!isLocale(locale))notFound();return <html lang={locale}><body><SiteFrame locale={locale}>{children}</SiteFrame></body></html>;}
+export default async function LocaleLayout({children,params}:{children:ReactNode;params:Promise<{locale:string}>}){const {locale}=await params;if(!isLocale(locale))notFound();return <html lang={locale} data-scroll-behavior="smooth"><body><SiteFrame locale={locale}>{children}</SiteFrame></body></html>;}

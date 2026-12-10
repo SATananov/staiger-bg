@@ -1,6 +1,6 @@
 import type { Locale } from "@/config/locales";
 export const navigation = [
-  {key:"home",href:""},{key:"sales",href:"/sales"},{key:"rentals",href:"/rentals"},
+  {key:"home",href:""},{key:"rentals",href:"/rentals"},{key:"sales",href:"/sales"},
   {key:"service",href:"/service"},{key:"transport",href:"/transport"},{key:"projects",href:"/projects"},
   {key:"about",href:"/about"},{key:"contacts",href:"/contacts"},
 ] as const;

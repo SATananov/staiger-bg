@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "check:i18n": "node scripts/check-i18n-parity.mjs",
+    "check:routes": "node scripts/check-rendered-routes.mjs",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "next": "16.5.0",

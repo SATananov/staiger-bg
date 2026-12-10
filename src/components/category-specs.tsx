@@ -38,14 +38,8 @@ const schemas: Record<string, Field[]> = {
   compressors:["model","pressure","flow","power"], "cars-and-suvs":["model","year","mileage","power"],
   vans:["model","year","mileage","capacity"], containers:["dimensions","weight"],
 };
-const copy={
- bg:["Техническа спецификация","Параметри за тази категория","Конкретните стойности и PDF документи ще бъдат публикувани за всяка проверена машина.","Предвидени параметри","След проверка"],
- en:["Technical specifications","Parameters for this category","Values and PDF documents will be published for each verified machine.","Planned parameters","Pending verification"],
- el:["Τεχνικά χαρακτηριστικά","Παράμετροι κατηγορίας","Οι τιμές και τα PDF θα δημοσιευτούν για κάθε επαληθευμένο μηχάνημα.","Προβλεπόμενες παράμετροι","Αναμένεται έλεγχος"],
- sr:["Tehničke specifikacije","Parametri kategorije","Vrednosti i PDF dokumenti biće objavljeni za svaku proverenu mašinu.","Predviđeni parametri","Čeka proveru"],
-} as const;
 export function CategorySpecs({category,locale}:{category:EquipmentCategory;locale:Locale}) {
- const t=getDictionary(locale),c=copy[locale],idx=({bg:0,en:1,el:2,sr:3} as const)[locale];
+ const t=getDictionary(locale),idx=({bg:0,en:1,el:2,sr:3} as const)[locale];
  const parameters=schemas[category.slug]??["model","dimensions","weight"];
- return <section className="category-overview" aria-labelledby="category-spec-heading"><VisualMedia images={categoryGallery(category,locale)} locale={locale} className="category-overview__media" sizes="(max-width: 767px) 100vw, 40vw"/><div className="category-overview__body"><p className="eyebrow">{c[1]}</p><h2 id="category-spec-heading">{c[0]}</h2><p>{c[2]}</p><dl className="category-spec-list">{parameters.map(field=><div key={field}><dt>{fields[field][idx]}</dt><dd>{c[4]}</dd></div>)}</dl><Button href={hrefFor(locale,"/contacts")}>{t.actions.contact} →</Button></div></section>;
+ return <section className="category-overview" aria-labelledby="category-spec-heading"><VisualMedia images={categoryGallery(category,locale)} locale={locale} className="category-overview__media" priority sizes="(max-width: 767px) 100vw, 40vw"/><div className="category-overview__body"><p className="eyebrow">{t.labels.planned}</p><h2 id="category-spec-heading">{t.labels.specTitle}</h2><p>{t.labels.categorySpecIntro}</p><dl className="category-spec-list">{parameters.map(field=><div key={field}><dt>{fields[field][idx]}</dt><dd>{t.labels.pendingReview}</dd></div>)}</dl><Button href={hrefFor(locale,"/contacts")}>{t.actions.contact} →</Button></div></section>;
 }
