@@ -1,18 +1,26 @@
 import Image from "next/image";
 import Link from "next/link";
+import { getStaffAccess } from "@/lib/admin/access";
+import type { StaffRole } from "@/lib/admin/permissions";
+import { AdminShellClient } from "./admin-shell-client";
 import styles from "./admin.module.css";
-import { logoutAction } from "./actions";
 
-export function AdminFrame({ children, signedIn = false }: { children: React.ReactNode; signedIn?: boolean }) {
+export async function AdminFrame({ children, signedIn = false, staff }: { children: React.ReactNode; signedIn?: boolean; staff?: { email: string; roles: StaffRole[] } }) {
+  if (signedIn) {
+    // The individual page remains responsible for authorization. This read only
+    // supplies the shell with the current account's role-aware navigation.
+    const access = staff ? null : await getStaffAccess();
+    const roles = staff?.roles ?? (access?.ok ? access.context.roles : []);
+    const email = staff?.email ?? (access?.ok ? access.context.email : "");
+    return <AdminShellClient email={email} roles={roles}>{children}</AdminShellClient>;
+  }
+
   return <div className={styles.root}>
     <header className={styles.header}>
-      <Link href="/admin" className={styles.brand} aria-label="STAIGER BG — администрация">
+      <Link href="/admin/login" className={styles.brand} aria-label="STAIGER BG — администрация">
         <Image src="/images/brand/logo-master-white.svg" alt="STAIGER BG" width={148} height={46} priority />
         <span>СЛУЖЕБЕН ДОСТЪП</span>
       </Link>
-      <nav aria-label="Административна навигация">
-        {signedIn && <><Link href="/admin">Начало</Link><Link href="/admin/staff">Служители</Link><form action={logoutAction}><button type="submit">Изход</button></form></>}
-      </nav>
     </header>
     <main className={styles.main}>{children}</main>
     <footer className={styles.footer}>STAIGER BG · ограничен служебен достъп</footer>
