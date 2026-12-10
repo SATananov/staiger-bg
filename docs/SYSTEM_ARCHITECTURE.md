@@ -23,3 +23,7 @@ Next.js App Router / React / TypeScript / Tailwind → публични марш
 Публичните UI низове и SEO етикети са централизирани в типизиран речник за `bg`, `en`, `el` и `sr`; имената на каталожните категории имат същия езиков обхват. Locale layout задава `html lang`; навигацията и локализираните компоненти остават в App Router границите. Езиковият контрол сменя само първия locale сегмент и запазва останалия път, query параметрите и hash.
 
 M00–M09 FINAL LOCKED (2026-12-10). M09 checkpoint: `STAIGER_BG_M09_FINAL_LOCKED_20261210_064722.zip`, SHA-256 `3fb1876e9b68d8c138f5febb35b3bc76a383bdd0a8a4fee137c31071792a4d0d`. M09 не е импортиран в production Supabase; M10 остава предстояща интеграция.
+
+## PHASE 04 application DB boundary (2026-12-10)
+
+Новата миграция държи приложните таблици в Supabase API schema `public` и служебни роли, audit, import/provenance и history в `private`, която не е exposed. Съществуващият Next.js каталог продължава да използва локалните demo services; пакетът няма Supabase SDK или ключове. Изпитването е standalone PostgreSQL 16 с Auth stub; реален Supabase staging потвърждава claims/PostgREST преди следващите фази.

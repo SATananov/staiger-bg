@@ -28,3 +28,7 @@ About copy използва единствено наличния историч
 ## M09 checkpoint status
 
 M00–M09 FINAL LOCKED, 2026-12-10. `STAIGER_BG_M09_FINAL_LOCKED_20261210_064722.zip`, SHA-256 `3fb1876e9b68d8c138f5febb35b3bc76a383bdd0a8a4fee137c31071792a4d0d`. M09 е локално тестван, но не е импортиран в production Supabase. M10 остава предстояща. Данни: 388 listings, 163 rental, 225 sales, 18 normalized categories, 3 274 unique images, 7 unique PDFs, 2 921 original specification rows, 36 relational tables, 63 383 relational records и 343 PASS теста.
+
+## ADR 012 — Phase 04 database foundation (2026-12-10)
+
+Приет е нормализиран `public` application schema и отделен непубличен `private` provenance/security schema. Ролите се проверяват чрез Supabase Auth UID и защитена role assignment функция; anonymous е read-only към одобрено публикуваното. Бизнес данните остават неизвестни до проверка; няма автоматично merge, availability, публикация или import. Миграцията е изпитана на локален PostgreSQL 16, но не е пусната към реален Supabase. Детайли: `docs/database/PHASE_04_ARCHITECTURE_BG.md`.

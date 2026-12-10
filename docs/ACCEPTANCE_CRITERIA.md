@@ -26,3 +26,7 @@
 Пакетът за phase 02.5 трябва да е delta-only, да има baseline SHA-256 за всички 119 инвентаризирани изходни файла (вкл. девет untracked архитектурни документа), независимо проверени payload SHA-256, offline Apply/Rollback върху disposable clone, build/lint/typecheck и автоматична dictionary-key parity проверка за четирите езика. Визуалните ширини са 360, 390, 768, 1024, 1440 и 1920 px; ако browser връзката липсва, screenshots/визуален PASS не се заявяват.
 
 M00–M09 FINAL LOCKED към 2026-12-10. M09 checkpoint: `STAIGER_BG_M09_FINAL_LOCKED_20261210_064722.zip`, SHA-256 `3fb1876e9b68d8c138f5febb35b3bc76a383bdd0a8a4fee137c31071792a4d0d`; няма production Supabase import.
+
+## PHASE 04 database acceptance — 2026-12-10
+
+Реалната SQL миграция и synthetic acceptance преминаха върху disposable PostgreSQL 16 без мрежа; проверени са ограничения, роли/RLS, невидимост на PII/provenance, role escalation отказ, резервации, audit и история. Резултатът не представлява Supabase platform acceptance. Website lint/typecheck/build/i18n/routes и disposable Apply/Rollback резултатите се записват в `PHASE_04_REPORT_BG.md` в delivery пакета.

@@ -43,3 +43,7 @@ PDF оферти, сравнение, локални избрани, QR, раз�
 - M00–M09: FINAL LOCKED. Контролният checkpoint е `STAIGER_BG_M09_FINAL_LOCKED_20261210_064722.zip` (SHA-256 `3fb1876e9b68d8c138f5febb35b3bc76a383bdd0a8a4fee137c31071792a4d0d`).
 - M09 пакетът е локално тестван и заключен, но не е импортиран в production Supabase. M10 интеграцията остава предстояща.
 - Следващата работа по сайта е PHASE 02.5: локализиран публичен интерфейс и наемът като първи бизнес приоритет. Този пакет се доставя за owner review и controlled apply, без промяна на production.
+
+## PHASE 04 — приложна база (2026-12-10)
+
+Приложният PostgreSQL модел и миграция са реализирани в изолирания пакет `STAIGER_BG_PHASE_04_COMPLETE_IMPLEMENTATION.zip`. Пакетът е независимо тестван на PostgreSQL 16 със synthetic данни; не е приложен към сайта и няма remote Supabase връзка. M09 миграционният checkpoint остава отделен и заключен. PHASE 04 delivery не стартира M10. Подробности и ограничения: `docs/database/PHASE_04_ARCHITECTURE_BG.md`.

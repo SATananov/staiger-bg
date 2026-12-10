@@ -1,0 +1,1155 @@
+{
+  "schema_version": 1,
+  "title": "M09 to Phase 04 application mapping contract",
+  "created_at": "2026-12-10",
+  "trusted_source": {
+    "checkpoint_path": "STAIGER_BG_M09_FINAL_LOCKED_20261210_064722.zip",
+    "checkpoint_sha256": "3fb1876e9b68d8c138f5febb35b3bc76a383bdd0a8a4fee137c31071792a4d0d",
+    "checkpoint_manifest_sha256": "2bef1a3f187acaf7dc758796380a37b0bab8a03e64706f6a5be9a923c7d441ac",
+    "source_snapshot_digest": "e0c6042d70beb4a894521b1484c7d13d5f7ba0189888ce63c9e1377f333950b4",
+    "m09_field_mapping_sha256": "6df4d66443341409a699a3d3149db432d472ca0da01c380565f5953c3e460376",
+    "m09_relational_ddl_sha256": "7c0ab932c60faa2501e6630ab41c656ed3d47f4bb53ff1ccfe722eb813eb4b2f"
+  },
+  "accepted_inventory": {
+    "legacy_listings": 388,
+    "rental_listings": 163,
+    "sale_listings": 225,
+    "provisional_machine_identities": 388,
+    "normalized_categories": 18,
+    "original_specification_rows": 2921,
+    "unique_images": 3274,
+    "unique_pdf_documents": 7,
+    "relational_tables": 36,
+    "relational_records": 63383,
+    "translation_jobs": 1284
+  },
+  "coverage": {
+    "m09_relational_tables": 36,
+    "mapped_source_entities": 36,
+    "direct_jsonl_entities": 35,
+    "derived_entities": 1,
+    "direct_jsonl_records": 63383,
+    "all_rows_retained_by_contract": "Every future accepted row first maps to private.import_record_provenance; no silent drop."
+  },
+  "rules": [
+    "No production import in Phase 04.",
+    "No automatic publication or identity merge.",
+    "Unresolved, ambiguous, or rejected records remain in private provenance/review.",
+    "Historic prices are not current prices.",
+    "Media metadata only; Phase 05 handles Storage.",
+    "Translation payloads remain drafts; no translation execution."
+  ],
+  "entities": [
+    {
+      "source_entity": "categories",
+      "m09_relational_table": "categories",
+      "source_dataset_path": "data/import/M09/relational_datasets/categories.jsonl",
+      "source_dataset_sha256": "5e74ff4155c63afeb54d2e64bcb304d00a52d05dff7ff8d3107db16f3be1956c",
+      "source_record_count": 18,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "category_id"
+      ],
+      "source_field_projection": "source_payload.{category_id,slug,parent_id,names,review_status,publication_approved}",
+      "source_fields": [
+        "category_id",
+        "names",
+        "parent_id",
+        "publication_approved",
+        "review_status",
+        "slug"
+      ],
+      "conversion_rules": "source_payload.{category_id,slug,parent_id,names,review_status,publication_approved}",
+      "nullable_fields": [
+        "parent_id"
+      ],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "public.categories + public.category_translations (review required)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "category_mappings",
+      "m09_relational_table": "category_mappings",
+      "source_dataset_path": "data/import/M09/relational_datasets/category_mappings.jsonl",
+      "source_dataset_sha256": "b9ee2cad9f7f709a81bd6d21b8b8ea6aafcde2db992dc852f2f45b4110f9a521",
+      "source_record_count": 388,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "source_identity_id"
+      ],
+      "source_field_projection": "legacy_product_id,source_identity_id,legacy_category_id,direction,category_id,review_status",
+      "source_fields": [
+        "category_id",
+        "direction",
+        "legacy_category_id",
+        "legacy_product_id",
+        "review_status",
+        "source_identity_id"
+      ],
+      "conversion_rules": "legacy_product_id,source_identity_id,legacy_category_id,direction,category_id,review_status",
+      "nullable_fields": [
+        "category_id",
+        "legacy_category_id"
+      ],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.import_record_provenance (review required)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "glossary_proposals",
+      "m09_relational_table": "glossary_proposals",
+      "source_dataset_path": "data/import/M09/relational_datasets/glossary_proposals.jsonl",
+      "source_dataset_sha256": "4fd14d8568d8e14661fe9b1fb224bcb28e5003b7f97551d2dd76abffe7e51398",
+      "source_record_count": 40,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "glossary_id"
+      ],
+      "source_field_projection": "glossary_id,semantic_key,source_bulgarian_term,review_status,payload; approvals prohibited",
+      "source_fields": [
+        "glossary_id",
+        "proposal_payload",
+        "review_status",
+        "semantic_key",
+        "source_term"
+      ],
+      "conversion_rules": "glossary_id,semantic_key,source_bulgarian_term,review_status,payload; approvals prohibited",
+      "nullable_fields": [],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.translation_jobs (proposal only)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "historical_price_records",
+      "m09_relational_table": "historical_price_records",
+      "source_dataset_path": "data/import/M09/relational_datasets/historical_price_records.jsonl",
+      "source_dataset_sha256": "21a3985f7c9464178dd996ac34d5361f979f3220259747b1bfebcd0ebd78cf35",
+      "source_record_count": 9,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "price_record_id"
+      ],
+      "source_field_projection": "specification_value_id,listing_id,value,currency,original_value",
+      "source_fields": [
+        "amount",
+        "currency_code",
+        "historical_status",
+        "listing_id",
+        "original_value",
+        "price_record_id",
+        "source_evidence"
+      ],
+      "conversion_rules": "specification_value_id,listing_id,value,currency,original_value",
+      "nullable_fields": [
+        "amount",
+        "currency_code"
+      ],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.import_record_provenance (never treated as current price)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "identity_candidates",
+      "m09_relational_table": "identity_candidates",
+      "source_dataset_path": "data/import/M09/relational_datasets/identity_candidates.jsonl",
+      "source_dataset_sha256": "daedb474370bd0ce7f2775c28a17c948d46b33751ff52ced1926a92efb3f316d",
+      "source_record_count": 336,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "relation_id"
+      ],
+      "source_field_projection": "relation_id,legacy_ids[0:2]->left/right source identities,cross_listing_candidate,review_status,evidence",
+      "source_fields": [
+        "cross_listing_candidate",
+        "evidence",
+        "left_source_identity_id",
+        "merge_approved",
+        "relation_id",
+        "review_status",
+        "right_source_identity_id"
+      ],
+      "conversion_rules": "relation_id,legacy_ids[0:2]->left/right source identities,cross_listing_candidate,review_status,evidence",
+      "nullable_fields": [],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.import_record_provenance (review queue; no auto-merge)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "import_batches",
+      "m09_relational_table": "import_batches",
+      "source_dataset_path": "data/import/M09/relational_datasets/import_batches.jsonl",
+      "source_dataset_sha256": "bfd6ed83caef2102e160c2630f2d4eb8e0aff470b1fd101a99e79d18ef74b161",
+      "source_record_count": 1,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "batch_id"
+      ],
+      "source_field_projection": "batch_id=SHA256-derived stable UUID,source_system_id,source_digest,schema_version,state; created_at server generated",
+      "source_fields": [
+        "batch_id",
+        "created_at",
+        "schema_version",
+        "source_digest",
+        "source_system_id",
+        "state"
+      ],
+      "conversion_rules": "batch_id=SHA256-derived stable UUID,source_system_id,source_digest,schema_version,state; created_at server generated",
+      "nullable_fields": [],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.import_batches",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "legacy_categories",
+      "m09_relational_table": "legacy_categories",
+      "source_dataset_path": "data/import/M09/relational_datasets/legacy_categories.jsonl",
+      "source_dataset_sha256": "0dbb7fd5e95834c113729e785ade8a708e39be4af0e99e8bda1bd79b8e78b095",
+      "source_record_count": 25,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "direction",
+        "legacy_category_id"
+      ],
+      "source_field_projection": "legacy_category_id,direction,is_empty,product_count,original name and URL only where preserved; full source evidence",
+      "source_fields": [
+        "direction",
+        "is_empty",
+        "legacy_category_id",
+        "original_name",
+        "source_evidence",
+        "source_url"
+      ],
+      "conversion_rules": "legacy_category_id,direction,is_empty,product_count,original name and URL only where preserved; full source evidence",
+      "nullable_fields": [
+        "original_name",
+        "source_url"
+      ],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.import_record_provenance (review required)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "legacy_category_taxonomy_mappings",
+      "m09_relational_table": "legacy_category_taxonomy_mappings",
+      "source_dataset_path": "data/import/M09/relational_datasets/legacy_category_taxonomy_mappings.jsonl",
+      "source_dataset_sha256": "1939927b8c7ed0e602b92200cd63f61f6ea48908e8a0bd4e4bc789838675acd5",
+      "source_record_count": 25,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "category_id",
+        "direction",
+        "legacy_category_id"
+      ],
+      "source_field_projection": "legacy_category_id,direction,category_id,review_status,exact nested source evidence; one row per distinct accepted legacy category-to-normalized-category relation",
+      "source_fields": [
+        "category_id",
+        "direction",
+        "legacy_category_id",
+        "mapping_evidence",
+        "review_status"
+      ],
+      "conversion_rules": "legacy_category_id,direction,category_id,review_status,exact nested source evidence; one row per distinct accepted legacy category-to-normalized-category relation",
+      "nullable_fields": [],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.import_record_provenance (review required)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "listing_specifications",
+      "m09_relational_table": "listing_specifications",
+      "source_dataset_path": "data/import/M09/relational_datasets/listing_specifications.jsonl",
+      "source_dataset_sha256": "5cf7bd7e61af98f5b73ea5ec5cc61a699674fae47bb991aa0504b45e1b207364",
+      "source_record_count": 2904,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "specification_value_id"
+      ],
+      "source_field_projection": "the 2904 accepted normalized non-price rows only; exact ID, typed value, definition, unit, status",
+      "source_fields": [
+        "canonical_unit",
+        "definition_id",
+        "specification_value_id",
+        "status",
+        "value_boolean",
+        "value_json",
+        "value_numeric",
+        "value_text"
+      ],
+      "conversion_rules": "the 2904 accepted normalized non-price rows only; exact ID, typed value, definition, unit, status",
+      "nullable_fields": [
+        "canonical_unit",
+        "definition_id",
+        "value_boolean",
+        "value_json",
+        "value_numeric",
+        "value_text"
+      ],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "public.machine_specifications (only after typed-value review)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "machine_listings",
+      "m09_relational_table": "machine_listings",
+      "source_dataset_path": "data/import/M09/relational_datasets/machine_listings.jsonl",
+      "source_dataset_sha256": "fff23fe0c909508997042973d20225b308d194fe2f2bacf2a2bcbf467808d9e1",
+      "source_record_count": 388,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "listing_id"
+      ],
+      "source_field_projection": "listing_id,source_identity_id,provisional_machine_id,category_id,direction,title,source_url",
+      "source_fields": [
+        "category_id",
+        "current_availability",
+        "direction",
+        "listing_id",
+        "machine_id",
+        "provisional_machine_id",
+        "publication_state",
+        "source_identity_id",
+        "source_payload",
+        "source_url",
+        "title"
+      ],
+      "conversion_rules": "listing_id,source_identity_id,provisional_machine_id,category_id,direction,title,source_url",
+      "nullable_fields": [
+        "category_id",
+        "machine_id",
+        "provisional_machine_id",
+        "source_url",
+        "title"
+      ],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "public.listings (only after identity/category review)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "machines",
+      "m09_relational_table": "machines",
+      "source_dataset_path": "data/import/M09/relational_datasets/machines.jsonl",
+      "source_dataset_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "source_record_count": 0,
+      "record_shape": "derived_relational_entity",
+      "derived_from": [
+        "machine_listings",
+        "provisional_machine_identities"
+      ],
+      "m09_primary_key": [
+        "machine_id"
+      ],
+      "source_field_projection": "0 rows intentionally; no confirmation fabricated",
+      "source_fields": [
+        "confirmed_at",
+        "evidence",
+        "identity_confirmed",
+        "machine_id"
+      ],
+      "conversion_rules": "0 rows intentionally; no confirmation fabricated",
+      "nullable_fields": [],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "public.machines (only after human confirmation)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "manufacturer_model_candidates",
+      "m09_relational_table": "manufacturer_model_candidates",
+      "source_dataset_path": "data/import/M09/relational_datasets/manufacturer_model_candidates.jsonl",
+      "source_dataset_sha256": "50963b6ca93b00e6f5b82945417a8698523a798f002db374833a284c488b0a63",
+      "source_record_count": 388,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "candidate_id"
+      ],
+      "source_field_projection": "record_id->candidate_id,listing_id,manufacturer,model,internal_catalog_code_review_status,evidence",
+      "source_fields": [
+        "candidate_id",
+        "evidence",
+        "listing_id",
+        "manufacturer_candidate",
+        "model_candidate",
+        "review_status"
+      ],
+      "conversion_rules": "record_id->candidate_id,listing_id,manufacturer,model,internal_catalog_code_review_status,evidence",
+      "nullable_fields": [
+        "manufacturer_candidate",
+        "model_candidate"
+      ],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "public.manufacturers / public.machines (review required)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "media_assets",
+      "m09_relational_table": "media_assets",
+      "source_dataset_path": "data/import/M09/relational_datasets/media_assets.jsonl",
+      "source_dataset_sha256": "f5fb3b5e8204cb327db3c7425cfe1c8101155f6c1c6b57a227bd65ceccee3471",
+      "source_record_count": 3281,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "media_asset_id"
+      ],
+      "source_field_projection": "media_file_id,sha256,archive_path,format,size_bytes,width,height,storage_key",
+      "source_fields": [
+        "archive_path",
+        "content_sha256",
+        "detected_format",
+        "height",
+        "media_asset_id",
+        "size_bytes",
+        "storage_key",
+        "upload_state",
+        "width"
+      ],
+      "conversion_rules": "media_file_id,sha256,archive_path,format,size_bytes,width,height,storage_key",
+      "nullable_fields": [
+        "detected_format",
+        "height",
+        "size_bytes",
+        "width"
+      ],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "public.media_assets (metadata only; storage upload deferred)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "media_references",
+      "m09_relational_table": "media_references",
+      "source_dataset_path": "data/import/M09/relational_datasets/media_references.jsonl",
+      "source_dataset_sha256": "4ee291f5f14588272a5d13133eb4f2757ba6ecd003a45d06e9a5704c531fd3ff",
+      "source_record_count": 3481,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "media_reference_id"
+      ],
+      "source_field_projection": "media_reference_id,sha256,source_product_id,original_url,final_url,kind,position,provenance",
+      "source_fields": [
+        "final_url",
+        "listing_id",
+        "media_asset_id",
+        "media_reference_id",
+        "original_url",
+        "reference_kind",
+        "review_state",
+        "source_evidence",
+        "source_order"
+      ],
+      "conversion_rules": "media_reference_id,sha256,source_product_id,original_url,final_url,kind,position,provenance",
+      "nullable_fields": [
+        "final_url",
+        "media_asset_id",
+        "review_state"
+      ],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "public.machine_media / public.listing_documents (after review)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "protected_terms",
+      "m09_relational_table": "protected_terms",
+      "source_dataset_path": "data/import/M09/relational_datasets/protected_terms.jsonl",
+      "source_dataset_sha256": "63fc98176322a60b0743c42fae76c02aa836701e168652ea4504678443398fa2",
+      "source_record_count": 2163,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "protected_term_id"
+      ],
+      "source_field_projection": "protected_record_id,kind,value,confirmation_status,payload",
+      "source_fields": [
+        "confirmation_status",
+        "protected_term_id",
+        "source_value",
+        "term_kind",
+        "term_payload"
+      ],
+      "conversion_rules": "protected_record_id,kind,value,confirmation_status,payload",
+      "nullable_fields": [],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.translation_jobs (proposal only)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "provisional_machine_identities",
+      "m09_relational_table": "provisional_machine_identities",
+      "source_dataset_path": "data/import/M09/relational_datasets/provisional_machine_identities.jsonl",
+      "source_dataset_sha256": "4614fefbaf466fc2c27c729a1441292d0c54a522d0dca405dd664171807ed5a4",
+      "source_record_count": 388,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "provisional_machine_id"
+      ],
+      "source_field_projection": "provisional_machine_id,source_identity_id,machine_identity_status,source_payload",
+      "source_fields": [
+        "identity_status",
+        "provisional_machine_id",
+        "source_evidence",
+        "source_identity_id"
+      ],
+      "conversion_rules": "provisional_machine_id,source_identity_id,machine_identity_status,source_payload",
+      "nullable_fields": [],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.import_record_provenance (no auto-merge)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "publication_assessments",
+      "m09_relational_table": "publication_assessments",
+      "source_dataset_path": "data/import/M09/relational_datasets/publication_assessments.jsonl",
+      "source_dataset_sha256": "ee3177be4041bfadf7da3c2437af300fc2577fe8d68566e2cc8e323b372933f2",
+      "source_record_count": 388,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "listing_id"
+      ],
+      "source_field_projection": "listing_id,primary_state,publication_approved=false,assessment payload",
+      "source_fields": [
+        "assessment_payload",
+        "assessment_state",
+        "listing_id",
+        "publication_approved"
+      ],
+      "conversion_rules": "listing_id,primary_state,publication_approved=false,assessment payload",
+      "nullable_fields": [],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.import_record_provenance (no auto-publication)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "publication_blockers",
+      "m09_relational_table": "publication_blockers",
+      "source_dataset_path": "data/import/M09/relational_datasets/publication_blockers.jsonl",
+      "source_dataset_sha256": "8347f829409c42f3bf62095d8e2992517f97b5e065be217bee518096991c29ca",
+      "source_record_count": 109,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "finding_id",
+        "listing_id"
+      ],
+      "source_field_projection": "listing_id,finding_id; exact referenced accepted finding IDs",
+      "source_fields": [
+        "finding_id",
+        "listing_id"
+      ],
+      "conversion_rules": "listing_id,finding_id; exact referenced accepted finding IDs",
+      "nullable_fields": [],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.import_record_provenance (no auto-publication)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "quality_findings",
+      "m09_relational_table": "quality_findings",
+      "source_dataset_path": "data/import/M09/relational_datasets/quality_findings.jsonl",
+      "source_dataset_sha256": "5b6cc9a4881ef8fab706a010960f7873dc843214c5cf300327a7cbe87b7c6171",
+      "source_record_count": 5038,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "finding_id"
+      ],
+      "source_field_projection": "finding_id,source_identity_id,listing_id,review_responsibility,actionable_task,blocking_publication,review_status,source_payload",
+      "source_fields": [
+        "actionable",
+        "blocks_publication",
+        "finding_id",
+        "finding_payload",
+        "listing_id",
+        "responsibility",
+        "review_state",
+        "source_identity_id"
+      ],
+      "conversion_rules": "finding_id,source_identity_id,listing_id,review_responsibility,actionable_task,blocking_publication,review_status,source_payload",
+      "nullable_fields": [
+        "listing_id",
+        "source_identity_id"
+      ],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.import_record_provenance (review queue)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "review_task_findings",
+      "m09_relational_table": "review_task_findings",
+      "source_dataset_path": "data/import/M09/relational_datasets/review_task_findings.jsonl",
+      "source_dataset_sha256": "87ce9ff285388766bd40ff1cbbd4dcb7d1eb296c916eee3b0e5e4d903aba1e94",
+      "source_record_count": 1672,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "finding_id",
+        "task_id"
+      ],
+      "source_field_projection": "all accepted task_id/finding_id associations with responsibility retained in source evidence",
+      "source_fields": [
+        "finding_id",
+        "task_id"
+      ],
+      "conversion_rules": "all accepted task_id/finding_id associations with responsibility retained in source evidence",
+      "nullable_fields": [],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.import_record_provenance (review queue)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "review_tasks",
+      "m09_relational_table": "review_tasks",
+      "source_dataset_path": "data/import/M09/relational_datasets/review_tasks.jsonl",
+      "source_dataset_sha256": "c1b0010b78e09c9498a9dfd0184425d046f86c68bd8ea481d8c2f3124f008ef7",
+      "source_record_count": 1206,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "task_id"
+      ],
+      "source_field_projection": "all 1206 accepted grouped tasks and exact task, responsibility, queue, status, identity/listing values",
+      "source_fields": [
+        "listing_id",
+        "owner_decision",
+        "queue_id",
+        "responsibility",
+        "review_status",
+        "source_identity_id",
+        "task_id",
+        "task_payload"
+      ],
+      "conversion_rules": "all 1206 accepted grouped tasks and exact task, responsibility, queue, status, identity/listing values",
+      "nullable_fields": [
+        "listing_id",
+        "owner_decision",
+        "source_identity_id"
+      ],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.import_record_provenance (review queue)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "segment_protected_terms",
+      "m09_relational_table": "segment_protected_terms",
+      "source_dataset_path": "data/import/M09/relational_datasets/segment_protected_terms.jsonl",
+      "source_dataset_sha256": "24e166c39dd933c140efaebe68eb8448d619b05266f142c0e4220403ec7b15e8",
+      "source_record_count": 150,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "protected_term_id",
+        "segment_id"
+      ],
+      "source_field_projection": "segment_id,protected_term_id; only exact evidence links",
+      "source_fields": [
+        "protected_term_id",
+        "segment_id"
+      ],
+      "conversion_rules": "segment_id,protected_term_id; only exact evidence links",
+      "nullable_fields": [],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.translation_jobs (proposal only)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "source_products",
+      "m09_relational_table": "source_products",
+      "source_dataset_path": "data/import/M09/relational_datasets/source_products.jsonl",
+      "source_dataset_sha256": "3873cad87242568fb9cd9c1ede57b7e21e2bc4f90fa4e0890718fe1826c276ac",
+      "source_record_count": 388,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "source_identity_id"
+      ],
+      "source_field_projection": "record_id,source_system,legacy_product_id,source_url,source_html_sha256,original_title,source_payload",
+      "source_fields": [
+        "legacy_product_id",
+        "original_title",
+        "source_html_sha256",
+        "source_identity_id",
+        "source_payload",
+        "source_system_id",
+        "source_url"
+      ],
+      "conversion_rules": "record_id,source_system,legacy_product_id,source_url,source_html_sha256,original_title,source_payload",
+      "nullable_fields": [
+        "original_title",
+        "source_html_sha256",
+        "source_url"
+      ],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "public.listings + private.import_record_provenance (review required)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "source_record_provenance",
+      "m09_relational_table": "source_record_provenance",
+      "source_dataset_path": "data/import/M09/relational_datasets/source_record_provenance.jsonl",
+      "source_dataset_sha256": "909c1a338611ba12e13489ba2d25c029d393efbc978f1de5628184746653f2fa",
+      "source_record_count": 20031,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "provenance_id"
+      ],
+      "source_field_projection": "artifact_path,exact artifact SHA-256,source identity where explicitly present,original accepted source payload,target relation",
+      "source_fields": [
+        "artifact_path",
+        "artifact_sha256",
+        "field_path",
+        "original_value",
+        "provenance_id",
+        "source_identity_id",
+        "source_system_id",
+        "target_relation"
+      ],
+      "conversion_rules": "artifact_path,exact artifact SHA-256,source identity where explicitly present,original accepted source payload,target relation",
+      "nullable_fields": [
+        "field_path",
+        "original_value",
+        "source_identity_id"
+      ],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.import_record_provenance",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "source_systems",
+      "m09_relational_table": "source_systems",
+      "source_dataset_path": "data/import/M09/relational_datasets/source_systems.jsonl",
+      "source_dataset_sha256": "e728debedd56e3f2cc53e9a011a3fea7ab12705de19e52a2301fbfdaeab4d904",
+      "source_record_count": 1,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "source_system_id"
+      ],
+      "source_field_projection": "source_system_id,system_name,source_version,source_metadata; fixed source identity steiger-bg.com",
+      "source_fields": [
+        "source_metadata",
+        "source_system_id",
+        "source_version",
+        "system_name"
+      ],
+      "conversion_rules": "source_system_id,system_name,source_version,source_metadata; fixed source identity steiger-bg.com",
+      "nullable_fields": [
+        "source_version"
+      ],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.import_batches + private.import_record_provenance",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "specification_definitions",
+      "m09_relational_table": "specification_definitions",
+      "source_dataset_path": "data/import/M09/relational_datasets/specification_definitions.jsonl",
+      "source_dataset_sha256": "1e600a54b6706af4ad4d896227e8df75cfec5f254c22eab34ead583d3b1814b7",
+      "source_record_count": 22,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "definition_id"
+      ],
+      "source_field_projection": "definition_id,system_key,value_type,canonical_unit,version,source_evidence",
+      "source_fields": [
+        "canonical_unit",
+        "definition_id",
+        "definition_version",
+        "source_evidence",
+        "system_key",
+        "value_type"
+      ],
+      "conversion_rules": "definition_id,system_key,value_type,canonical_unit,version,source_evidence",
+      "nullable_fields": [
+        "canonical_unit"
+      ],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "public.specification_definitions + public.specification_definition_translations",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "specification_source_rows",
+      "m09_relational_table": "specification_source_rows",
+      "source_dataset_path": "data/import/M09/relational_datasets/specification_source_rows.jsonl",
+      "source_dataset_sha256": "e5aa387dc62992b1bd42992e8ac03ca73f6e332366ccdd7e49dd61a67e62c6eb",
+      "source_record_count": 2921,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "specification_value_id"
+      ],
+      "source_field_projection": "all 2921 accepted source rows with exact specification_value_id, source identity, listing, ordinal, label, lexical value, status, and provenance",
+      "source_fields": [
+        "listing_id",
+        "ordinal",
+        "original_label",
+        "original_value",
+        "provenance",
+        "source_identity_id",
+        "specification_value_id",
+        "status"
+      ],
+      "conversion_rules": "all 2921 accepted source rows with exact specification_value_id, source identity, listing, ordinal, label, lexical value, status, and provenance",
+      "nullable_fields": [
+        "original_label",
+        "original_value"
+      ],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.import_record_provenance (original values retained)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "specification_units",
+      "m09_relational_table": "specification_units",
+      "source_dataset_path": "data/import/M09/relational_datasets/specification_units.jsonl",
+      "source_dataset_sha256": "f5d8dcc3e24196520bf92197d3fad095264254d31018fc2b3ac37109e73afee3",
+      "source_record_count": 2,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "unit_code"
+      ],
+      "source_field_projection": "canonical unit code, registry dimension labels; duplicate kg aliases coalesced without adding a unit",
+      "source_fields": [
+        "dimension",
+        "display_name",
+        "unit_code"
+      ],
+      "conversion_rules": "canonical unit code, registry dimension labels; duplicate kg aliases coalesced without adding a unit",
+      "nullable_fields": [],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "public.specification_definitions.unit_code (review required)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "supported_languages",
+      "m09_relational_table": "supported_languages",
+      "source_dataset_path": "data/import/M09/relational_datasets/supported_languages.jsonl",
+      "source_dataset_sha256": "becaf4ee9df9d9c5311b7609641616746f6d701192e2d172788709805a84809d",
+      "source_record_count": 4,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "code"
+      ],
+      "source_field_projection": "code,bg/en/el/sr,enabled; configured language set",
+      "source_fields": [
+        "code",
+        "enabled"
+      ],
+      "conversion_rules": "code,bg/en/el/sr,enabled; configured language set",
+      "nullable_fields": [],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "public.locale_code (validated allowlist)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "translation_jobs",
+      "m09_relational_table": "translation_jobs",
+      "source_dataset_path": "data/import/M09/relational_datasets/translation_jobs.jsonl",
+      "source_dataset_sha256": "5e9a7179d20d0207fc1fe65ec2931b43a6f48cf1615e19adff0b90fcd7098a2d",
+      "source_record_count": 1284,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "job_id"
+      ],
+      "source_field_projection": "job_id,segment_id,target_language,state,approval_state,idempotency_key",
+      "source_fields": [
+        "approval_state",
+        "idempotency_key",
+        "job_id",
+        "job_payload",
+        "provider_enabled",
+        "segment_id",
+        "state",
+        "target_language"
+      ],
+      "conversion_rules": "job_id,segment_id,target_language,state,approval_state,idempotency_key",
+      "nullable_fields": [],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.translation_jobs",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "translation_memory_candidates",
+      "m09_relational_table": "translation_memory_candidates",
+      "source_dataset_path": "data/import/M09/relational_datasets/translation_memory_candidates.jsonl",
+      "source_dataset_sha256": "8dc6f610c6834ca49da90f6353585df9deae976c77fffdd6cbcdc434bbe2fc6f",
+      "source_record_count": 6,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "candidate_group_id"
+      ],
+      "source_field_projection": "candidate_group_id,source_content_sha256,status,payload",
+      "source_fields": [
+        "candidate_group_id",
+        "candidate_payload",
+        "review_status",
+        "source_content_sha256"
+      ],
+      "conversion_rules": "candidate_group_id,source_content_sha256,status,payload",
+      "nullable_fields": [],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.translation_jobs (review required)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "translation_readiness",
+      "m09_relational_table": "translation_readiness",
+      "source_dataset_path": "data/import/M09/relational_datasets/translation_readiness.jsonl",
+      "source_dataset_sha256": "4003ba1ebfc4033a6522a0bb91af3c4cb7304b6dae2eba25ee9dd03bf0a62fd8",
+      "source_record_count": 388,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "listing_id"
+      ],
+      "source_field_projection": "listing_id,readiness state from explicit readiness or owner-review flag,source_evidence",
+      "source_fields": [
+        "listing_id",
+        "readiness_state",
+        "source_evidence"
+      ],
+      "conversion_rules": "listing_id,readiness state from explicit readiness or owner-review flag,source_evidence",
+      "nullable_fields": [],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.translation_jobs (readiness only; no translation executed)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "translation_reviews",
+      "m09_relational_table": "translation_reviews",
+      "source_dataset_path": "data/import/M09/relational_datasets/translation_reviews.jsonl",
+      "source_dataset_sha256": "777b976abb1b1489de6cf4a352bdbe4a3bcd1fc081814b765e75d3f9a0bec644",
+      "source_record_count": 1284,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "review_id"
+      ],
+      "source_field_projection": "review_record_id,job_id,technical_validation_state,approval_status=not_approved,payload",
+      "source_fields": [
+        "approval_status",
+        "job_id",
+        "review_id",
+        "review_payload",
+        "review_status"
+      ],
+      "conversion_rules": "review_record_id,job_id,technical_validation_state,approval_status=not_approved,payload",
+      "nullable_fields": [],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.translation_jobs + private.content_revisions",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "translation_segments",
+      "m09_relational_table": "translation_segments",
+      "source_dataset_path": "data/import/M09/relational_datasets/translation_segments.jsonl",
+      "source_dataset_sha256": "0da44582ef13a6b564d5191baa4f1b1a02b726802d379c147bd56bb3b61b72d1",
+      "source_record_count": 428,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "segment_id"
+      ],
+      "source_field_projection": "segment_id,source_field_id,entity_type,source_language,source_text,source_content_sha256",
+      "source_fields": [
+        "entity_type",
+        "glossary_version",
+        "segment_id",
+        "segment_payload",
+        "source_content_sha256",
+        "source_field_id",
+        "source_language",
+        "source_text"
+      ],
+      "conversion_rules": "segment_id,source_field_id,entity_type,source_language,source_text,source_content_sha256",
+      "nullable_fields": [
+        "glossary_version",
+        "source_field_id",
+        "source_text"
+      ],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.translation_jobs + private.content_revisions",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "translation_source_fields",
+      "m09_relational_table": "translation_source_fields",
+      "source_dataset_path": "data/import/M09/relational_datasets/translation_source_fields.jsonl",
+      "source_dataset_sha256": "5b176e16ca24fddd4a986ab2995f49d9ccd0a3081e711a08f22e500b3c25beb1",
+      "source_record_count": 14218,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "source_field_id"
+      ],
+      "source_field_projection": "record_id,entity_type,entity_id,source_field,source_language,source_text,accounting_status,source_provenance",
+      "source_fields": [
+        "eligibility",
+        "entity_id",
+        "entity_type",
+        "field_path",
+        "provenance",
+        "source_field_id",
+        "source_language",
+        "source_text"
+      ],
+      "conversion_rules": "record_id,entity_type,entity_id,source_field,source_language,source_text,accounting_status,source_provenance",
+      "nullable_fields": [
+        "source_text"
+      ],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.translation_jobs + private.import_record_provenance",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    },
+    {
+      "source_entity": "unresolved_specifications",
+      "m09_relational_table": "unresolved_specifications",
+      "source_dataset_path": "data/import/M09/relational_datasets/unresolved_specifications.jsonl",
+      "source_dataset_sha256": "76502677bd00fecec045dcc35a2652c804915485111c3ff2a7ca8be157840803",
+      "source_record_count": 8,
+      "record_shape": "direct_jsonl",
+      "derived_from": [],
+      "m09_primary_key": [
+        "specification_value_id"
+      ],
+      "source_field_projection": "the 8 accepted unresolved rows; reason, review status, nullable original value",
+      "source_fields": [
+        "review_status",
+        "source_value",
+        "specification_value_id",
+        "unresolved_reason"
+      ],
+      "conversion_rules": "the 8 accepted unresolved rows; reason, review status, nullable original value",
+      "nullable_fields": [
+        "source_value"
+      ],
+      "identifier_preservation": "Preserve accepted source values in direct target columns and the table-specific source_payload/source_evidence/provenance JSONB columns where defined; no technical or commercial values are inferred.",
+      "proposed_application_target": "private.import_record_provenance (unresolved review)",
+      "safe_ingest_destination": "private.import_record_provenance",
+      "import_status": "not_imported",
+      "publication": "prohibited until independent review and explicit approval",
+      "identity_merge": "prohibited without confirmed physical evidence"
+    }
+  ]
+}

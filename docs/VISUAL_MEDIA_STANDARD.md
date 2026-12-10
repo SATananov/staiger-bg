@@ -28,3 +28,7 @@
 Съществуващият logo artwork, геометрия, машини, watermark и favicon се запазват; локализираният descriptor и мото се показват отделно в header/footer за BG/EN/EL/SR. Снимките и watermark остават езиково независими, а alt текстовете и lightbox контролите са локализирани. Greek и Serbian надписите трябва да се преглеждат на тесни ширини и без хоризонтален overflow; недостъпна browser среда се отчита като непроверена.
 
 M00–M09 FINAL LOCKED към 2026-12-10; M09 checkpoint SHA-256 `3fb1876e9b68d8c138f5febb35b3bc76a383bdd0a8a4fee137c31071792a4d0d`.
+
+## PHASE 04 media metadata boundary — 2026-12-10
+
+Приложният модел описва оригинален asset hash, MIME/размер, връзка original/derived, машинни снимки, main-image selection, документи и category media. Няма bucket, upload, обработка или публичен URL в тази фаза; реалните Storage policies, signed/private files и media processing са PHASE 05.

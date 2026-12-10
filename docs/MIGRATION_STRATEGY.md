@@ -23,3 +23,7 @@ Desktop/STAIGER-BG-MIGRATION вече е създадена. SQLite checkpoint �
 ## M09 locked state — 2026-12-10
 
 M00–M09 FINAL LOCKED. Фиксиран checkpoint: `STAIGER_BG_M09_FINAL_LOCKED_20261210_064722.zip`, SHA-256 `3fb1876e9b68d8c138f5febb35b3bc76a383bdd0a8a4fee137c31071792a4d0d`. Acceptance включва 343 локални регресионни теста; production Supabase import не е извършен. Инвентарът е 388 listings (163 rental/225 sales), 18 normalized categories, 3 274 unique images, 7 unique PDFs, 2 921 original specification rows, 36 relational tables и 63 383 relational records. M10 е предстояща; не се отваря в тази фаза.
+
+## PHASE 04 M09 source contract — 2026-12-10
+
+`supabase/mappings/M09_SOURCE_TO_APP_MAPPING.json` описва 36/36 M09 relational entities, exact source field projection, conversion rules, идентификатори и review/publication ограничения спрямо locked checkpoint. 35 JSONL набора съдържат 63 383 записа; `machines.jsonl` съществува с нула реда, а `machines` е derived entity. Дизайнът гарантира запазване в частен provenance при бъдещ import, но този пакет не импортира данни и не изпълнява M10.

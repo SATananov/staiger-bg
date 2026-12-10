@@ -17,3 +17,7 @@
 Изолираният UI пакет не съдържа `.env*`, credentials или tokens; Apply/Rollback действат само по манифестирани относителни пътища, проверяват branch/HEAD и SHA-256, отказват reparse points по целевия път и пазят предишните байтове. Няма автоматичен commit, push, deploy, auth, Supabase връзка или production import.
 
 M00–M09 FINAL LOCKED към 2026-12-10. M09 checkpoint `STAIGER_BG_M09_FINAL_LOCKED_20261210_064722.zip`, SHA-256 `3fb1876e9b68d8c138f5febb35b3bc76a383bdd0a8a4fee137c31071792a4d0d`; не е импортиран в production Supabase.
+
+## PHASE 04 DB authorization foundation — 2026-12-10
+
+Всички приложни таблици имат RLS. Анонимният достъп е само SELECT за одобрено публикувано съдържание; няма анонимни записи или достъп до inquiries/private provenance. Editor редактира чернови, без publish/цени/наличности/роли; Admin управлява публикуване и търговски статуси; Owner единствен управлява роли чрез защитени функции. Private audit/status history се записва server-side. Synthetic PostgreSQL тестовете са PASS; реални Supabase claims/MFA/PostgREST/Storage проверки остават задължителни преди продукционна конфигурация.

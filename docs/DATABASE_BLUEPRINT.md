@@ -32,3 +32,7 @@ ERD, data dictionary, SQL миграции, seed само със синтети�
 Пакетът M09 е локално проверен и заключен, без production import. Snapshot: 388 legacy listings (163 rental, 225 sales), 18 нормализирани категории, 3 274 уникални изображения, 7 уникални PDF документа, 2 921 първоначални specification records, 36 relational tables и 63 383 relational records. Физическите идентичности, реалната наличност и publication approvals остават нерешени/непотвърдени; каталогът не трябва да превръща тези данни в автоматични публични твърдения.
 
 Checkpoint: `STAIGER_BG_M09_FINAL_LOCKED_20261210_064722.zip`, SHA-256 `3fb1876e9b68d8c138f5febb35b3bc76a383bdd0a8a4fee137c31071792a4d0d`. M00–M09 FINAL LOCKED; production Supabase import няма.
+
+## PHASE 04 финализирана приложна схема — 2026-12-10
+
+Моделът и типовете са реализирани като `supabase/migrations/20261210000100_phase04_core.sql`. `public` съдържа 30 приложни таблици, `private` — 8 таблици за профили/роли, audit, revisions, translations и import provenance. Валидирани са hierarchy-cycle, типове спецификации, локали, уникални физически identity при потвърждение, едновременен rental/sale listing, `numeric(14,2)` цени и GiST защита от припокриващи се активни резервации. Описанието на таблиците, RLS и ограниченията е в `docs/database/PHASE_04_ARCHITECTURE_BG.md`.
