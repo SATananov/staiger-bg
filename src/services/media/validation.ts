@@ -2,6 +2,7 @@ import sharp from "sharp";
 import type { Metadata } from "sharp";
 import { MEDIA_BUCKETS, MEDIA_LIMITS } from "./buckets.ts";
 import { sha256 } from "./object-path.ts";
+import { PdfStructureError, validatePdfStructure } from "./pdf-validation.ts";
 import type { MediaKind, SupportedMediaMime, ValidatedMediaFile } from "./types.ts";
 
 export class MediaValidationError extends Error {
@@ -38,45 +39,12 @@ function detectMime(bytes: Buffer): (typeof signatures)[number] {
   return signature;
 }
 
-function validatePdfConservative(bytes: Buffer): void {
-  const tail = bytes.subarray(Math.max(0, bytes.length - 2048)).toString("latin1");
-  if (!/%%EOF\s*$/.test(tail)) throw new MediaValidationError("PDF is incomplete or has no final EOF marker.");
-  // This deliberately accepts only a conservative, inspectable PDF subset.
-  // Compressed/object streams can conceal active actions and are rejected.
-  const body = bytes.toString("latin1");
-  if (/\/(?:JavaScript|JS|Launch|OpenAction|AA|EmbeddedFiles|EmbeddedFile|RichMedia|SubmitForm|ImportData|GoToR)\b/i.test(body)) {
-    throw new MediaValidationError("PDF contains a prohibited active-content marker.");
-  }
-  if (/\bstream\b|\/Filter\b|\/ObjStm\b|\/XRef\b/i.test(body)) {
-    throw new MediaValidationError("PDF streams are not accepted until a structural parser can inspect decoded content.");
-  }
-  const xrefMatch = [...body.matchAll(/(?:^|\r?\n)xref\r?\n(\d+)\s+(\d+)\s+((?:\d{10}\s+\d{5}\s+[nf]\s*\r?\n)+)/g)].at(-1);
-  const startXref = body.match(/startxref\s+(\d+)\s*%%EOF\s*$/);
-  const xrefPrefixLength = xrefMatch ? (xrefMatch[0].charCodeAt(0) === 13 ? 2 : xrefMatch[0].charCodeAt(0) === 10 ? 1 : 0) : 0;
-  const xrefOffset = xrefMatch ? xrefMatch.index! + xrefPrefixLength : -1;
-  const startObject = xrefMatch ? Number(xrefMatch[1]) : 0;
-  const declaredObjects = xrefMatch ? Number(xrefMatch[2]) : 0;
-  const entries = xrefMatch ? xrefMatch[3]!.trimEnd().split(/\r?\n/) : [];
-  const offsetsValid = Boolean(xrefMatch && entries.length === declaredObjects
-    && entries.every((entry, index) => {
-      if (entry.trimEnd().endsWith(" f")) return index === 0;
-      const offset = Number(entry.slice(0, 10));
-      const objectNumber = startObject + index;
-      return body.slice(offset).startsWith(String(objectNumber) + " 0 obj");
-    }));
-  if (!/%PDF-1\.[0-7]/.test(body) || !xrefMatch || !startXref
-    || Number(startXref[1]) !== xrefOffset || !offsetsValid
-    || !/\/Type\s*\/Catalog\b/.test(body) || !/\/Type\s*\/Pages\b/.test(body)
-    || !/\/Type\s*\/Page\b/.test(body) || !/trailer\s*<<[\s\S]*?>>\s*startxref\s+\d+\s*%%EOF\s*$/.test(body)) {
-    throw new MediaValidationError("PDF structure is incomplete or not in the supported inspectable subset.");
-  }
-}
-
 export async function validateMediaFile(input: {
   bytes: Buffer;
   originalFilename: string;
   declaredMimeType?: string | null;
   mediaKind: MediaKind;
+  signal?: AbortSignal;
 }): Promise<ValidatedMediaFile> {
   const { bytes, mediaKind } = input;
   const originalFilename = safeOriginalFilename(input.originalFilename);
@@ -105,7 +73,10 @@ export async function validateMediaFile(input: {
   }
 
   if (detected.mime === "application/pdf") {
-    validatePdfConservative(bytes);
+    try { await validatePdfStructure(bytes, input.signal); }
+    catch (error) {
+      throw new MediaValidationError(error instanceof PdfStructureError ? error.message : "PDF is damaged, encrypted, or uses an unsupported structure.");
+    }
     return {
       bytes, originalFilename, mimeType: detected.mime, extension: detected.extension,
       sha256: sha256(bytes), byteSize: bytes.length, width: null, height: null, hasAlpha: false,

@@ -1,0 +1,19 @@
+param([string]$ContainerName='staiger-bg-phase082-disposable-20261211',[string]$DatabaseName='phase084_accept_20261211_retry14_p084')
+$ErrorActionPreference='Stop'
+$repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'));$logDir=Join-Path $repo 'evidence/phase084-acceptance';New-Item -ItemType Directory -Force -Path $logDir|Out-Null
+$logPath=Join-Path $logDir '20261211_084_machine_document_concurrency_race.log'
+$identity=(@(docker exec $ContainerName psql -X -At -U supabase_admin -d $DatabaseName -c "SELECT m.id::text||'|'||m.row_version::text||'|'||md.document_family_id::text FROM public.machines m JOIN public.machine_documents md ON md.machine_id=m.id AND md.deleted_at IS NULL WHERE m.catalog_number='P081-ADMIN-001' LIMIT 1;") -join '').Trim()
+if($LASTEXITCODE -ne 0 -or -not $identity){throw 'Could not load the synthetic active document association.'}
+$parts=$identity.Split('|');$machine=$parts[0];$version=$parts[1];$family=$parts[2];$owner='00000000-0000-4000-8000-000000000101'
+$prefix="SELECT set_config('request.jwt.claim.sub','$owner',false);SELECT set_config('request.jwt.claims','{`"sub`":`"$owner`",`"role`":`"authenticated`",`"aal`":`"aal2`"}',false);SET ROLE authenticated;"
+$remove="BEGIN;SELECT id FROM public.machines WHERE id='$machine'::uuid FOR UPDATE;SELECT pg_sleep(2);SELECT public.phase084_remove_machine_document('$machine'::uuid,'$family'::uuid,$version::bigint);COMMIT;"
+$update="SELECT public.phase084_update_document_metadata('$machine'::uuid,'$family'::uuid,$version::bigint,jsonb_build_object('classification','operating_manual','document_language','bg-BG','title_by_locale',jsonb_build_object('bg-BG','Concurrent title'),'description_by_locale','{}'::jsonb));"
+function Start-Session([string]$sql){$psi=[Diagnostics.ProcessStartInfo]::new('docker');$psi.UseShellExecute=$false;$psi.RedirectStandardInput=$true;$psi.RedirectStandardOutput=$true;$psi.RedirectStandardError=$true;foreach($arg in @('exec','-i',$ContainerName,'psql','-X','-v','ON_ERROR_STOP=1','-U','supabase_admin','-d',$DatabaseName)){$null=$psi.ArgumentList.Add($arg)};$p=[Diagnostics.Process]::new();$p.StartInfo=$psi;$null=$p.Start();$o=$p.StandardOutput.ReadToEndAsync();$e=$p.StandardError.ReadToEndAsync();$p.StandardInput.Write($prefix+$sql);$p.StandardInput.Close();return [pscustomobject]@{Process=$p;Out=$o;Err=$e}}
+$first=Start-Session $remove;Start-Sleep -Milliseconds 250;$second=Start-Session $update;$first.Process.WaitForExit();$second.Process.WaitForExit()
+$codes=@($first.Process.ExitCode,$second.Process.ExitCode);$success=@($codes|Where-Object {$_ -eq 0}).Count;$conflict=@(@($first,$second)|Where-Object {$_.Process.ExitCode -ne 0 -and $_.Err.Result -match 'stale version or draft machine unavailable|document association unavailable'}).Count
+$state=(@(docker exec $ContainerName psql -X -At -U supabase_admin -d $DatabaseName -c "SELECT row_version::text||'|'||count(*) FILTER(WHERE md.deleted_at IS NULL)::text FROM public.machines m LEFT JOIN public.machine_documents md ON md.machine_id=m.id WHERE m.id='$machine'::uuid GROUP BY row_version;") -join '').Trim()
+$report="Machine $machine family $family expected_version $version`nRemove exit=$($first.Process.ExitCode)`n$($first.Out.Result)`n$($first.Err.Result)`nMetadata update exit=$($second.Process.ExitCode)`n$($second.Out.Result)`n$($second.Err.Result)`nFinal row_version|active_associations=$state`n"
+$report|Set-Content -LiteralPath $logPath
+if($success -ne 1 -or $conflict -ne 1 -or [int64]($state.Split('|')[0]) -ne ([int64]$version+1)){throw "Expected one association mutation to commit and the competing stale update to fail. $report"}
+'PASS concurrent metadata/association mutation: one write committed, stale writer rejected, aggregate version incremented once.'|Add-Content -LiteralPath $logPath
+Write-Output "PASS document concurrency race; $logPath"

@@ -1,0 +1,42 @@
+import { saveMachineSpecifications } from "./actions";
+import { adminStyles as styles } from "@/app/admin/admin-ui";
+
+type Definition = { id: string; stable_key: string; value_kind: string; unit_code: string | null; is_required: boolean; is_active: boolean; sort_order: number; allowed_values: string[]; allowed_units: string[]; minimum_value: number | null; maximum_value: number | null; label: string };
+type Value = { definition_id: string; text_value: string | null; integer_value: number | null; decimal_value: number | null; boolean_value: boolean | null; enum_value: string | null; dimensions_value: Record<string, { value: string | number; unit: string }> | null; value_unit: string | null; raw_value: string | null; review_status: string };
+const dimensions = ["length", "width", "height", "depth"] as const;
+const dimensionLabels: Record<(typeof dimensions)[number], string> = { length: "Дължина", width: "Ширина", height: "Височина", depth: "Дълбочина" };
+function shown(value: Value) { if (value.dimensions_value) return Object.entries(value.dimensions_value).map(([key, part]) => `${dimensionLabels[key as keyof typeof dimensionLabels] ?? key}: ${part.value} ${part.unit}`).join(" · "); return value.text_value ?? value.integer_value ?? value.decimal_value ?? (value.boolean_value == null ? null : value.boolean_value ? "Да" : "Не") ?? value.enum_value ?? null; }
+export function MachineSpecificationsForm({ machineId, rowVersion, definitions, values, editable, completeness, completenessAvailable }: { machineId: string; rowVersion: number; definitions: Definition[]; values: Value[]; editable: boolean; completeness: { required_count: number; completed_required_count: number; missing_required: { stable_key: string }[] } | null; completenessAvailable: boolean }) {
+  const byId = new Map(values.map((value) => [value.definition_id, value]));
+  const active = definitions.filter((definition) => definition.is_active);
+  return <section className={styles.section}><h2>Технически спецификации</h2>
+    {!completenessAvailable ? <p className={styles.muted}>Пълнотата на задължителните спецификации временно не е достъпна.</p> : completeness ? <div className={styles.section}><h3>Пълнота на спецификациите</h3><p>Задължителни: {completeness.required_count} · Попълнени: {completeness.completed_required_count} · Липсват: {completeness.missing_required.length}</p>{completeness.missing_required.length > 0 && <ul>{completeness.missing_required.map((item) => <li key={item.stable_key}>{definitions.find((definition) => definition.stable_key === item.stable_key)?.label ?? item.stable_key}</li>)}</ul>}{completeness.missing_required.length === 0 && <p className={styles.muted}>Всички задължителни спецификации са попълнени.</p>}<p className={styles.muted}>Непълните чернови могат да се записват. Проверка при публикуване се добавя във Phase 08.7.</p></div> : null}
+    {definitions.length === 0 ? <p className={styles.muted}>За тази категория още няма дефинирани спецификации.</p> : <>
+      {editable && active.length > 0 && <form action={saveMachineSpecifications} className={styles.form}>
+        <input type="hidden" name="machineId" value={machineId}/><input type="hidden" name="rowVersion" value={rowVersion}/>
+        <p className={styles.muted}>Празните полета запазват текущите стойности. Неизвестните стойности остават празни; задължителните полета ще участват в бъдещата проверка за пълнота.</p>
+        {active.map((definition) => {
+          const existing = byId.get(definition.id); const field = `spec_${definition.id}`;
+          const units = definition.allowed_units.length ? definition.allowed_units : definition.unit_code ? [definition.unit_code] : [];
+          const unit = existing?.value_unit ?? definition.unit_code ?? "";
+          const rangeHint = definition.minimum_value !== null || definition.maximum_value !== null ? `Допустим диапазон в основна единица ${definition.unit_code ?? "не е зададена"}: ${definition.minimum_value ?? "без минимум"} – ${definition.maximum_value ?? "без максимум"}.` : null;
+          return <fieldset className={styles.section} key={definition.id}><legend>{definition.label || definition.stable_key}{definition.is_required ? " · задължителна" : " · незадължителна"}</legend>
+            <input type="hidden" name="definitionId" value={definition.id}/>
+            {definition.value_kind === "text" && <label className={styles.field}>{definition.label}<input className={styles.control} name={`${field}_text`} defaultValue={existing?.text_value ?? ""} maxLength={4000}/></label>}
+            {definition.value_kind === "integer" && <><div className={styles.grid}><label className={styles.field}>{definition.label}<input className={styles.control} name={`${field}_integer`} type="number" step="1" defaultValue={existing?.integer_value ?? ""}/></label>{units.length > 0 && <label className={styles.field}>Единица<select className={styles.control} name={`${field}_unit`} defaultValue={unit}>{units.map((item) => <option value={item} key={item}>{item}</option>)}</select></label>}</div>{rangeHint && <p className={styles.muted}>{rangeHint}</p>}</>}
+            {definition.value_kind === "decimal" && <><div className={styles.grid}><label className={styles.field}>{definition.label}<input className={styles.control} name={`${field}_decimal`} type="number" step="any" defaultValue={existing?.decimal_value ?? ""}/></label>{units.length > 0 && <label className={styles.field}>Единица<select className={styles.control} name={`${field}_unit`} defaultValue={unit}>{units.map((item) => <option value={item} key={item}>{item}</option>)}</select></label>}</div>{rangeHint && <p className={styles.muted}>{rangeHint}</p>}</>}
+            {definition.value_kind === "boolean" && <label className={styles.field}>{definition.label}<select className={styles.control} name={`${field}_boolean`} defaultValue={existing?.boolean_value == null ? "" : String(existing.boolean_value)}><option value="">Няма въведена стойност</option><option value="true">Да</option><option value="false">Не</option></select></label>}
+            {definition.value_kind === "enum" && <label className={styles.field}>{definition.label}<select className={styles.control} name={`${field}_enum`} defaultValue={existing?.enum_value ?? ""}><option value="">Няма въведена стойност</option>{definition.allowed_values.map((item) => <option value={item} key={item}>{item}</option>)}</select></label>}
+            {definition.value_kind === "dimensions" && <><p className={styles.muted}>За всяка въведена част посочете числова стойност и мерна единица. Оставете и двете празни, за да запазите съществуващата част.</p><div className={styles.grid}>{dimensions.map((dimension) => { const part = existing?.dimensions_value?.[dimension]; return <label className={styles.field} key={dimension}>{dimensionLabels[dimension]}<div className={styles.grid}><input className={styles.control} name={`${field}_${dimension}`} type="number" step="any" defaultValue={part?.value ?? ""}/><select className={styles.control} name={`${field}_${dimension}_unit`} defaultValue={part?.unit ?? ""}><option value="">Единица</option>{units.map((item) => <option key={item} value={item}>{item}</option>)}</select></div></label>; })}</div>{rangeHint && <p className={styles.muted}>{rangeHint}</p>}</>}
+            {existing?.raw_value != null && <p className={styles.muted}>Оригинална изходна стойност: {existing.raw_value}</p>}
+          </fieldset>;
+        })}
+        <button className={styles.button}>Запази спецификациите</button>
+      </form>}
+      {values.length > 0 && <div><h3>Записани стойности</h3><ul>{values.map((value) => { const definition = definitions.find((item) => item.id === value.definition_id); return <li key={value.definition_id}><strong>{definition?.label || definition?.stable_key || value.definition_id}:</strong> {String(shown(value) ?? "Липсва стойност")} {value.value_unit ?? ""}{value.raw_value != null ? ` · изходно: ${value.raw_value}` : ""}</li>; })}</ul></div>}
+      {definitions.some((definition) => !definition.is_active && byId.has(definition.id)) && <p className={styles.muted}>Неактивните дефиниции се пазят заедно със стойностите и не могат да се редактират.</p>}
+      {!editable && <p className={styles.muted}>Спецификациите са само за преглед. Публикуваното съдържание се редактира чрез одобрена редакция.</p>}
+      {editable && active.length === 0 && <p className={styles.muted}>Няма активни дефиниции за въвеждане.</p>}
+    </>}
+  </section>;
+}

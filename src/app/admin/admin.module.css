@@ -95,9 +95,12 @@
 .card { width: min(560px, 100%); margin: clamp(1rem, 7vh, 4rem) auto; padding: clamp(1.2rem, 4vw, 2.4rem); background: #fff; border: 1px solid var(--admin-line); border-radius: 14px; box-shadow: 0 12px 32px #082d5812; }
 .card h1, .main h1 { margin: .1rem 0 .7rem; color: var(--admin-navy); font-size: clamp(1.5rem, 4vw, 2.1rem); }
 .muted { color: #53677d; line-height: 1.55; }
-.form { display: grid; gap: 1rem; margin-top: 1.4rem; }
-.field { display: grid; gap: .4rem; font-weight: 700; }
-.field input, .field select, .control { width: 100%; min-height: 46px; padding: .65rem .75rem; border: 1px solid #aebdcb; border-radius: 7px; background: #fff; color: var(--admin-ink); font: inherit; }
+.form { display: grid; gap: 1.15rem; margin-top: 1.4rem; min-width: 0; }
+.field { display: grid; align-content: start; gap: .45rem; min-width: 0; color: var(--admin-navy); font-size: .88rem; font-weight: 700; line-height: 1.35; }
+.field input:not([type="checkbox"]), .field select, .field textarea, .control { width: 100%; min-width: 0; min-height: 46px; padding: .65rem .75rem; border: 1px solid #aebdcb; border-radius: 7px; background: #fff; color: var(--admin-ink); font: inherit; line-height: 1.4; }
+.field textarea { min-height: 100px; resize: vertical; }
+.field input[type="checkbox"], .form input[type="checkbox"], .grid input[type="checkbox"] { width: 1.15rem; height: 1.15rem; min-height: 1.15rem; margin: 0 .45rem 0 0; flex: 0 0 auto; accent-color: var(--admin-red); vertical-align: middle; }
+.form :is(input, select, textarea, button):focus-visible, .grid :is(input, select, textarea, button):focus-visible { outline: 3px solid #ffbd55; outline-offset: 2px; }
 .button { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; padding: .65rem 1rem; border: 0; border-radius: 7px; background: var(--admin-red); color: #fff; text-decoration: none; font: inherit; font-weight: 800; cursor: pointer; }
 .button:hover { background: #b91219; }
 .button:focus-visible, .secondary:focus-visible, .table button:focus-visible, .table select:focus-visible { outline: 3px solid #ffbd55; outline-offset: 2px; }
@@ -132,8 +135,10 @@
 .footer { padding: 1.2rem .25rem .25rem; color: #61758b; font-size: .78rem; }
 .qr { display: block; width: min(280px, 100%); height: auto; margin: 1rem auto; border: 10px solid white; box-shadow: 0 0 0 1px var(--admin-line); }
 .secret { display: block; max-width: 100%; overflow-wrap: anywhere; padding: .65rem; border-radius: 6px; background: #edf2f7; font-family: monospace; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 1rem; }
-.section { margin: 1.2rem 0; padding: 1.2rem; border: 1px solid var(--admin-line); border-radius: 12px; background: #fff; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); align-items: start; gap: 1rem 1.15rem; min-width: 0; }
+.section { min-width: 0; margin: 1.2rem 0; padding: clamp(.9rem, 2vw, 1.25rem); border: 1px solid var(--admin-line); border-radius: 12px; background: #fff; }
+.section > legend { padding: 0 .35rem; color: var(--admin-navy); font-weight: 800; }
+.section > label:not(.field) { display: flex; align-items: center; min-height: 46px; gap: .25rem; color: var(--admin-navy); font-weight: 700; }
 .section h2 { margin: .1rem 0 .8rem; color: var(--admin-navy); font-size: 1.12rem; }
 .status { display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .55rem; border-radius: 999px; background: #edf2f7; color: #334b65; font-size: .74rem; font-weight: 800; }
 .statusReady { background: #e8f5ed; color: #1b6139; }

@@ -92,11 +92,14 @@ test("server upload and signing boundaries use allowlisted roles and fail-closed
   const upload = await readFile(new URL("../../src/app/api/admin/media/upload/route.ts", import.meta.url), "utf8");
   const adapter = await readFile(new URL("../../src/services/media/supabase-adapter.ts", import.meta.url), "utf8");
   const documents = await readFile(new URL("../../src/app/api/admin/media/[assetId]/document/route.ts", import.meta.url), "utf8");
-  assert.match(upload, /requireRequestAccess\("media:manage"\)/);
+  assert.match(upload, /requireRequestAccess\("content:draft"\)/);
+  assert.match(upload, /entityType !== "machine"[^]*role === "owner" \|\| role === "admin"/);
   assert.match(upload, /origin !== request\.nextUrl\.origin/);
-  assert.match(upload, /phase06_attach_media/);
+  assert.match(upload, /phase081_attach_media/);
+  assert.match(upload, /p_expected_version: expectedVersion/);
   assert.match(upload, /private_document[^]*roles\.includes\("owner"\)/);
   assert.match(adapter, /upsert:\s*false/);
+  assert.match(adapter, /phase081_set_main_image/);
   assert.match(adapter, /expiresInSeconds > 300/);
   assert.match(documents, /getAuthorizedDocumentUrl/);
 });

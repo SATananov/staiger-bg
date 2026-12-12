@@ -20,7 +20,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
   ] },
   { label: "Документи и медии", items: [
     { label: "Медиен център", href: "/admin/workspace/media", permission: "media:manage" },
-    { label: "Технически документи", href: "/admin/workspace/documents", permission: "documents:owner" },
+    { label: "Технически документи", href: "/admin/workspace/documents", permission: "admin:read" },
   ] },
   { label: "Бизнес дейности", items: [
     { label: "Сервиз", href: "/admin/workspace/services", permission: "admin:read" },
@@ -64,10 +64,10 @@ export const WORKSPACE_MODULES: readonly WorkspaceModule[] = [
   { slug: "machines", title: "Досие на машините", summary: "Един физически актив се свързва с отделни оферти за наем и продажба; Phase 08 ще добави редактиране след одобрение на каталожния модел.", phase: "PHASE 08.1", permission: "admin:read" },
   { slug: "rentals", title: "Оферти за наем", summary: "Каталогът за наем и календарът за наличност не са активни административни операции в тази фаза.", phase: "PHASE 08–09", permission: "admin:read" },
   { slug: "sales", title: "Оферти за продажба", summary: "Търговските данни и текущата наличност изискват човешка проверка преди управление и публикация.", phase: "PHASE 08", permission: "admin:read" },
-  { slug: "categories", title: "Категории и спецификации", summary: "Съществуващата схема поддържа динамични дефиниции; редакторът и одобрението предстоят.", phase: "PHASE 08.2", permission: "admin:read" },
+  { slug: "categories", title: "Категории и спецификации", summary: "Управление на категории и дефиниции с динамично въвеждане на типизирани спецификации.", phase: "PHASE 08.2", permission: "admin:read" },
   { slug: "availability", title: "Наличност", summary: "Наличностите и резервациите ще бъдат управлявани по отделен бизнес поток; тези екрани не създават или променят резервации.", phase: "PHASE 09", permission: "admin:read" },
   { slug: "media", title: "Медиен център", summary: "Файловият преглед, редактиране и одобрение не са налични тук. Съществуващите API проверки и ограничения за достъп остават в сила.", phase: "PHASE 08.3", permission: "media:manage" },
-  { slug: "documents", title: "Технически документи", summary: "Централната библиотека, асоциациите и безопасната обработка предстоят. Няма качване или издаване на файлове от този екран.", phase: "PHASE 08.4–08.5", permission: "documents:owner" },
+  { slug: "documents", title: "Технически документи", summary: "Централна частна библиотека с неизменяеми версии, разрешени връзки и контролирано възстановяване.", phase: "PHASE 08.5", permission: "admin:read" },
   { slug: "services", title: "Сервиз", summary: "Административното управление на сервизни записи предстои.", phase: "Бъдещ бизнес модул", permission: "admin:read" },
   { slug: "transport", title: "Специализиран транспорт", summary: "Административното управление на транспортни услуги предстои.", phase: "Бъдещ бизнес модул", permission: "admin:read" },
   { slug: "projects", title: "Завършени проекти", summary: "Административното управление на проектни записи предстои.", phase: "Бъдещ бизнес модул", permission: "admin:read" },
@@ -98,3 +98,4 @@ export function visibleAdminNavigation(roles: readonly StaffRole[]): AdminNavGro
     items: group.items.filter((item) => (!item.permission || hasPermission(roles, item.permission)) && (!item.ownerOnly || roles.includes("owner"))),
   })).filter((group) => group.items.length > 0);
 }
+

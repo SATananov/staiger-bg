@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {test} from "node:test";
+const read=(path:string)=>readFileSync(new URL(path,import.meta.url),"utf8");
+test("Phase 08.5 document library applies server-side authorization before search and counts",()=>{const sql=read("../../supabase/migrations/20261212000500_phase085_document_library.sql");assert.match(sql,/FROM public\.technical_document_families f LEFT JOIN public\.manufacturers m ON m\.id=f\.manufacturer_id WHERE private\.phase084_can_read_family\(f\.id\)/);assert.match(sql,/WITH visible AS[\s\S]*count\(\*\) AS total FROM visible/);assert.match(sql,/owner_only/);assert.match(sql,/COALESCE\(auth\.jwt\(\)->>'aal','aal1'\)<>'aal2'/);});
+test("Phase 08.5 retains immutable PDF originals and version-scoped authorization",()=>{const route=read("../../src/app/api/admin/documents/route.ts");const download=read("../../src/app/api/admin/documents/[versionId]/route.ts");assert.match(route,/validateMediaFile/);assert.match(route,/phase085_register_library_document/);assert.match(route,/upsert:false/);assert.match(route,/phase085_set_library_ingest_status/);assert.match(download,/phase085_library_document_object/);assert.match(download,/private, no-store/);});
+test("Phase 08.5 offering removal is a soft, audited association update",()=>{const sql=read("../../supabase/migrations/20261212000500_phase085_document_library.sql");assert.match(sql,/phase085_remove_listing_document[\s\S]*UPDATE public\.listing_documents SET deleted_at=now\(\),deleted_by=auth\.uid\(\)/);assert.match(sql,/phase085_listing_document_audit/);assert.match(sql,/ld\.deleted_at IS NULL/);});
+test("Phase 08.5 exposes library to admin-read staff and does not publish uploaded documents",()=>{const nav=read("../../src/lib/admin/phase07-navigation.ts");const route=read("../../src/app/api/admin/documents/route.ts");const schema=read("../../supabase/migrations/20261212000300_phase084_technical_documents.sql");assert.match(nav,/href: "\/admin\/workspace\/documents", permission: "admin:read"/);assert.match(schema,/v_kind,'draft',false,v_bucket/);assert.match(route,/uploaded_unpublished/);});
+test("Phase 08.5 uses real category/manufacturer FKs and keeps unresolved model text non-inventive",()=>{const sql=read("../../supabase/migrations/20261212000500_phase085_document_library.sql");const foundation=read("../../supabase/migrations/20261212000300_phase084_technical_documents.sql");assert.match(sql,/category_id uuid NOT NULL REFERENCES public\.categories\(id\)/);assert.match(sql,/manufacturer_id/);assert.match(foundation,/applicable_model text/);assert.doesNotMatch(sql,/CREATE TABLE public\.manufacturer_models/);});
+
+
+
+

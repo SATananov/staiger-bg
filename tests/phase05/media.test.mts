@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { deflateSync } from "node:zlib";
 import sharp from "sharp";
 import { generateImageDerivatives } from "../../src/services/media/image-processing.ts";
 import { derivativeObjectAddress, sourceObjectAddress } from "../../src/services/media/object-path.ts";
@@ -40,14 +41,48 @@ function safePdf(): Buffer {
   return Buffer.from(parts.join("") + xref, "latin1");
 }
 
+function compressedObjectStreamPdf(includeJavaScript = false): Buffer {
+  const catalog = `<< /Type /Catalog /Pages 2 0 R${includeJavaScript ? " /OpenAction << /S /JavaScript /JS (app.alert\('blocked'\)) >>" : ""} >>`;
+  const objects = [
+    catalog,
+    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R >>",
+  ];
+  let objectBody = "";
+  const objectOffsets: number[] = [];
+  for (const object of objects) { objectOffsets.push(Buffer.byteLength(objectBody)); objectBody += `${object}\n`; }
+  const objectHeader = objects.map((_, index) => `${index + 1} ${objectOffsets[index]}`).join(" ") + " ";
+  const objectStream = deflateSync(Buffer.from(objectHeader + objectBody, "latin1"));
+  const contentStream = deflateSync(Buffer.from("BT ET", "latin1"));
+  const chunks: Buffer[] = [Buffer.from("%PDF-1.7\n", "latin1")];
+  const offsets = new Array<number>(7).fill(0);
+  offsets[4] = Buffer.concat(chunks).length;
+  chunks.push(Buffer.from(`4 0 obj << /Type /ObjStm /N 3 /First ${Buffer.byteLength(objectHeader)} /Filter /FlateDecode /Length ${objectStream.length} >>\nstream\n`, "latin1"), objectStream, Buffer.from("\nendstream\nendobj\n", "latin1"));
+  offsets[5] = Buffer.concat(chunks).length;
+  chunks.push(Buffer.from(`5 0 obj << /Length ${contentStream.length} /Filter /FlateDecode >>\nstream\n`, "latin1"), contentStream, Buffer.from("\nendstream\nendobj\n", "latin1"));
+  const xrefOffset = Buffer.concat(chunks).length;
+  offsets[6] = xrefOffset;
+  const xref = Buffer.alloc(7 * 7);
+  const entry = (index: number, type: number, field: number, generation: number) => {
+    const base = index * 7; xref[base] = type; xref.writeUInt32BE(field, base + 1); xref.writeUInt16BE(generation, base + 5);
+  };
+  entry(0, 0, 0, 65535);
+  entry(1, 2, 4, 0); entry(2, 2, 4, 1); entry(3, 2, 4, 2);
+  entry(4, 1, offsets[4]!, 0); entry(5, 1, offsets[5]!, 0); entry(6, 1, offsets[6]!, 0);
+  chunks.push(Buffer.from(`6 0 obj << /Type /XRef /Size 7 /Root 1 0 R /W [1 4 2] /Length ${xref.length} >>\nstream\n`, "latin1"), xref, Buffer.from(`\nendstream\nendobj\nstartxref\n${xrefOffset}\n%%EOF\n`, "latin1"));
+  return Buffer.concat(chunks);
+}
+
 function memoryServices() {
   const objects = new Map<string, Buffer>();
   const rows = new Map<string, MediaAssetRecord>();
   const statuses = new Map<string, string>();
+  const recoveryStatuses = new Map<string, string>();
   const calls: string[] = [];
   let failDerivativePut = false;
+  let failSourceAfterStore = false;
   let failFirstMetadata = false;
-  let mainImageCalls: string[] = [];
+  let mainImageCalls: Array<string | number> = [];
   const services: MediaServices = {
     storage: {
       async put(input) {
@@ -55,6 +90,7 @@ function memoryServices() {
         if (failDerivativePut && input.key.includes("/main-")) throw new Error("synthetic derivative failure");
         if (objects.has(`${input.bucket}/${input.key}`)) throw new Error("duplicate object");
         objects.set(`${input.bucket}/${input.key}`, Buffer.from(input.bytes));
+        if (failSourceAfterStore && input.bucket === "media-originals") throw new Error("synthetic ambiguous source upload response");
       },
       async remove(object) { calls.push(`remove:${object.bucket}/${object.key}`); objects.delete(`${object.bucket}/${object.key}`); },
       async createSignedReadUrl(object, expires) { calls.push(`sign:${expires}`); return `https://storage.invalid/${object.bucket}/${object.key}?expires=${expires}`; },
@@ -66,17 +102,24 @@ function memoryServices() {
         rows.set(row.id, row);
       },
       async setProcessingStatus(id, status) { statuses.set(id, status); calls.push(`status:${status}`); },
+      async setIngestRecoveryStatus(id, status) {
+        recoveryStatuses.set(id, status);
+        const row = rows.get(id);
+        if (row) rows.set(id, { ...row, ingestRecoveryStatus: status });
+        calls.push(`recovery:${status}`);
+      },
       async findApprovedDerivative(id, variant) {
         return [...rows.values()].find((row) => row.originalAssetId === id && row.variant === variant && row.isPublicApproved) ?? null;
       },
       async findAuthorizedDocument() { return null; },
       async getMachineGallery() { return []; },
-      async setMainImage(machine, media) { mainImageCalls = [machine, media]; },
+      async setMainImage(machine, media, expectedVersion) { mainImageCalls = [machine, media, expectedVersion]; },
     },
   };
   return {
-    services, objects, rows, statuses, calls,
+    services, objects, rows, statuses, recoveryStatuses, calls,
     failDerivative: () => { failDerivativePut = true; },
+    failSourceAfterStore: () => { failSourceAfterStore = true; },
     failMetadata: () => { failFirstMetadata = true; },
     mainImageCalls: () => mainImageCalls,
   };
@@ -107,16 +150,34 @@ function awaitlessPng(): Buffer {
   return Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3, 4, 5]);
 }
 
-test("accepts a structurally valid conservative PDF and rejects active, compressed, or truncated PDFs", async () => {
+test("accepts ordinary and compressed object-stream PDFs; rejects active, malformed, and truncated PDFs", async () => {
   const bytes = safePdf();
   assert.equal((await validateMediaFile({ bytes, originalFilename: "manual.pdf", declaredMimeType: "application/pdf", mediaKind: "document" })).mimeType, "application/pdf");
+  const compressed = compressedObjectStreamPdf();
+  assert.equal((await validateMediaFile({ bytes: compressed, originalFilename: "compressed-manual.pdf", declaredMimeType: "application/pdf", mediaKind: "document" })).mimeType, "application/pdf");
   for (const bad of [
-    Buffer.from("%PDF-1.4\n/Type /Catalog /Type /Pages /Type /Page /JavaScript %%EOF"),
+    compressedObjectStreamPdf(true),
     Buffer.from("%PDF-1.4\nstream\nsecret\nendstream %%EOF"),
     Buffer.from("%PDF-1.4\ntruncated"),
   ]) await assert.rejects(() => validateMediaFile({ bytes: bad, originalFilename: "bad.pdf", mediaKind: "document" }), MediaValidationError);
 });
 
+test("PDF cancellation is honored and successful validation preserves original bytes", async () => {
+  const { validatePdfStructure } = await import("../../src/services/media/pdf-validation.ts");
+  const original = safePdf();
+  const before = Buffer.from(original);
+  const result = await validateMediaFile({ bytes: original, originalFilename: "preserved.pdf", mediaKind: "document" });
+  assert.deepEqual(result.bytes, before);
+  assert.deepEqual(original, before);
+  assert.equal(result.sha256, (await import("../../src/services/media/object-path.ts")).sha256(before));
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(() => validatePdfStructure(original, controller.signal), /cancelled/i);
+  const inFlightController = new AbortController();
+  const inFlightValidation = validatePdfStructure(original, inFlightController.signal);
+  inFlightController.abort();
+  await assert.rejects(() => inFlightValidation, /cancelled/i);
+});
 test("makes deterministic 4:3 WebP derivatives, rotates EXIF, preserves alpha, and does not watermark pixels", async () => {
   const input = await orientedJpeg();
   const metadata = await sharp(input).metadata();
@@ -165,19 +226,31 @@ test("ingest preserves original bytes/provenance and leaves derivatives unpublis
   assert.equal(result.derivatives.length, 2);
   assert.ok(result.derivatives.every((row) => !row.isPublicApproved && row.reviewStatus === "draft"));
   assert.equal(fake.statuses.get(result.source.id), "review");
+  assert.equal(fake.recoveryStatuses.get(result.source.id), "ready");
+  assert.ok(fake.calls.indexOf("metadata:original") < fake.calls.findIndex((call) => call.startsWith("put:media-originals:")));
   assert.ok(fake.rows.get(result.source.id)?.provenance.reference === "fixture-01");
 });
 
-test("compensates metadata failure, but preserves immutable source on derivative failure", async () => {
+test("reserves image recovery metadata before Storage and preserves the original through derivative failure", async () => {
   const fixture = await jpeg();
   const metadataFailure = memoryServices();
   metadataFailure.failMetadata();
   await assert.rejects(
     () => ingestMedia({ services: metadataFailure.services, entityId, mediaKind: "image", bytes: fixture, originalFilename: "asset.jpg", provenance: {} }),
-    (error: unknown) => error instanceof MediaProcessingError && error.originalPreserved === false,
+    (error: unknown) => error instanceof MediaProcessingError && error.originalPreserved === false && error.reconciliationRequired && Boolean(error.assetId),
   );
   assert.equal(metadataFailure.objects.size, 0);
-  assert.ok(metadataFailure.calls.some((call) => call.startsWith("remove:")));
+  assert.equal(metadataFailure.calls.some((call) => call.startsWith("put:")), false);
+  assert.equal(metadataFailure.calls.some((call) => call.startsWith("remove:")), false);
+
+  const ambiguousUpload = memoryServices();
+  ambiguousUpload.failSourceAfterStore();
+  await assert.rejects(
+    () => ingestMedia({ services: ambiguousUpload.services, entityId, mediaKind: "image", bytes: fixture, originalFilename: "ambiguous.jpg", provenance: {} }),
+    (error: unknown) => error instanceof MediaProcessingError && error.originalPreserved === null && error.reconciliationRequired && error.recoveryStatus === "source_outcome_unknown" && Boolean(error.assetId),
+  );
+  assert.equal(ambiguousUpload.objects.size, 1);
+  assert.equal(ambiguousUpload.recoveryStatuses.get([...ambiguousUpload.rows.keys()][0]!), "source_outcome_unknown");
 
   const derivativeFailure = memoryServices();
   derivativeFailure.failDerivative();
@@ -188,6 +261,8 @@ test("compensates metadata failure, but preserves immutable source on derivative
   assert.equal(derivativeFailure.objects.size, 1);
   assert.ok([...derivativeFailure.rows.values()].some((row) => row.variant === "original"));
   assert.ok([...derivativeFailure.statuses.values()].includes("failed"));
+  assert.ok([...derivativeFailure.recoveryStatuses.values()].includes("derivatives_incomplete"));
+  assert.ok([...derivativeFailure.rows.values()].some((row) => row.variant === "thumbnail" || row.variant === "main"));
 });
 
 test("controlled retrieval signs only approved ready derivatives and uses short expiry", async () => {
@@ -235,6 +310,6 @@ test("gallery is stable and locale-aware; main image selection delegates atomica
   assert.deepEqual(result.map((row) => row.assetId), ["a", "b"]);
   assert.equal(result[0]!.altText, "основна");
   assert.equal(result[0]!.caption, "caption");
-  await selectMainImage(fake.services, entityId, uuid2);
-  assert.deepEqual(fake.mainImageCalls(), [entityId, uuid2]);
+  await selectMainImage(fake.services, entityId, uuid2, 9);
+  assert.deepEqual(fake.mainImageCalls(), [entityId, uuid2, 9]);
 });

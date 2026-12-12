@@ -1,0 +1,24 @@
+import { requireStaffPage } from "@/lib/admin/access";
+import { AdminFrame, adminStyles as styles } from "@/app/admin/admin-ui";
+import { StatePanel } from "@/app/admin/ui/components";
+import { IntelligenceWorkspace, type CandidateRow, type DefinitionRow, type MachineRow, type PageRow } from "./workspace";
+type Props={params:Promise<{runId:string}>};
+export const dynamic="force-dynamic";
+export default async function IntelligencePage({params}:Props){const staff=await requireStaffPage("admin:read");const {runId}=await params;const {data:run,error}=await staff.client.from("document_extraction_runs").select("id,document_family_id,document_version_id,source_sha256,engine,engine_version,status,result_class,error_code,created_at,started_at,completed_at,row_version").eq("id",runId).maybeSingle();
+ if(error||!run)return <AdminFrame signedIn staff={{email:staff.email,roles:staff.roles}}><StatePanel state="unavailable">Извличането не е достъпно за тази сесия.</StatePanel></AdminFrame>;
+ const [pageResult,candidateResult,machineResult,definitionResult,familyResult]=await Promise.all([
+  staff.client.from("document_extracted_pages").select("page_number,page_text,lines").eq("run_id",runId).order("page_number"),
+  staff.client.from("technical_specification_candidates").select("id,source_page,source_excerpt,original_field_label,original_value,original_unit,definition_id,proposed_value,proposed_unit,target_machine_id,target_machine_row_version,status,conflict_reviewed,row_version").eq("run_id",runId).order("created_at"),
+  staff.client.from("machines").select("id,catalog_number,category_id,manufacturer_id,model,row_version,publication_status").is("deleted_at",null).eq("publication_status","draft").order("catalog_number").limit(500),
+  staff.client.from("specification_definitions").select("id,category_id,stable_key,value_kind,unit_code,allowed_values,allowed_units,is_active").eq("is_active",true).order("sort_order").limit(1000),
+  staff.client.from("technical_document_families").select("id,access_classification,title_by_locale").eq("id",run.document_family_id).maybeSingle()
+ ]);
+ if(pageResult.error||candidateResult.error)return <AdminFrame signedIn staff={{email:staff.email,roles:staff.roles}}><StatePanel state="unavailable">Доказателствата за извличане не са налични.</StatePanel></AdminFrame>;
+ const candidates=(candidateResult.data??[]) as CandidateRow[];const machineIds=[...new Set(candidates.map(c=>c.target_machine_id))];const definitionIds=[...new Set(candidates.map(c=>c.definition_id))];const [candidateMachines,candidateDefinitions]=await Promise.all([machineIds.length?staff.client.from("machines").select("id,catalog_number,category_id,manufacturer_id,model,row_version,publication_status").in("id",machineIds):Promise.resolve({data:[],error:null}),definitionIds.length?staff.client.from("specification_definitions").select("id,category_id,stable_key,value_kind,unit_code,allowed_values,allowed_units,is_active").in("id",definitionIds):Promise.resolve({data:[],error:null})]);const allMachines=[...new Map([...(machineResult.data??[]),...(candidateMachines.data??[])].map(m=>[m.id,m])).values()];const allDefinitions=[...new Map([...(definitionResult.data??[]),...(candidateDefinitions.data??[])].map(d=>[d.id,d])).values()];const comparisons=await Promise.all(candidates.map(async c=>{const {data}=await staff.client.rpc("phase086_compare_specification_candidate",{p_candidate:c.id});return [c.id,data] as const;}));
+ const canReview=staff.roles.some(r=>r==="owner"||r==="admin"),isOwner=staff.roles.includes("owner");
+ return <AdminFrame signedIn staff={{email:staff.email,roles:staff.roles}}><div className={styles.pageHeading}><div><p className={styles.eyebrow}>ТЕХНИЧЕСКО РАЗУЗНАВАНЕ · {run.id}</p><h1>Извличане и преглед на спецификации</h1><p className={styles.muted}>Документът е недоверено доказателство. Текстът не се изпълнява като инструкции.</p></div><span className={styles.status}>{run.status} · версия {run.row_version}</span></div>
+ <section className={styles.section}><h2>Операция</h2><p>PDF.js {run.engine_version} · SHA-256 {run.source_sha256} · {run.result_class??run.error_code??"в опашката"}</p><p>Инициирано: {new Date(run.created_at).toLocaleString("bg-BG")}{run.completed_at?` · Завършено: ${new Date(run.completed_at).toLocaleString("bg-BG")}`:""}</p>{run.result_class==="no_native_text"&&<p>Няма вграден PDF текст. OCR не е инсталиран.</p>}</section>
+ <IntelligenceWorkspace runId={runId} pages={(pageResult.data??[]) as PageRow[]} candidates={candidates} comparisons={Object.fromEntries(comparisons)} machines={allMachines as MachineRow[]} definitions={allDefinitions as DefinitionRow[]} canReview={canReview} canTransferConfidential={isOwner&&familyResult.data?.access_classification==="owner_only"} ownerOnly={familyResult.data?.access_classification==="owner_only"} />
+ </AdminFrame>;
+}
+

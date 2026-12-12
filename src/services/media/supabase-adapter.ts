@@ -20,6 +20,7 @@ type MediaRow = {
   height_px: number | null;
   source_provenance: Record<string, unknown>;
   processing_status: MediaAssetRecord["processingStatus"];
+  ingest_recovery_status: NonNullable<MediaAssetRecord["ingestRecoveryStatus"]>;
   review_status: MediaAssetRecord["reviewStatus"];
   is_public_approved: boolean;
 };
@@ -39,6 +40,7 @@ function fromRow(row: MediaRow): MediaAssetRecord {
     height: row.height_px,
     provenance: row.source_provenance ?? {},
     processingStatus: row.processing_status,
+    ingestRecoveryStatus: row.ingest_recovery_status,
     reviewStatus: row.review_status,
     isPublicApproved: row.is_public_approved,
   };
@@ -77,10 +79,11 @@ class SupabaseMediaStorage implements MediaStoragePort {
 }
 
 class SupabaseMediaRepository implements MediaRepositoryPort {
+  private readonly mediaKinds = new Map<string, MediaAssetRecord["mediaKind"]>();
   constructor(private readonly requestClient: SupabaseClient) {}
 
   async createAsset(record: MediaAssetRecord): Promise<void> {
-    const { data, error } = await this.requestClient.from("media_assets").insert({
+    const values = {
       id: record.id,
       storage_key: record.object.key,
       storage_bucket: record.object.bucket,
@@ -95,17 +98,42 @@ class SupabaseMediaRepository implements MediaRepositoryPort {
       width_px: record.width,
       height_px: record.height,
       processing_status: record.processingStatus,
+      ingest_recovery_status: record.ingestRecoveryStatus ?? "ready",
       variant_name: record.variant,
       source_provenance: record.provenance,
-    }).select("id").single();
-    failIf(error);
-    if (!data?.id) throw new Error("Media metadata was not persisted.");
+    };
+    if (record.mediaKind === "image") {
+      const machineId = record.provenance.entity_id;
+      if (typeof machineId !== "string") throw new Error("Machine image provenance is required.");
+      const { error } = await this.requestClient.rpc("phase083_register_machine_image", {
+        p_machine_id: machineId,
+        p_asset: values,
+      });
+      failIf(error);
+    } else {
+      const { data, error } = await this.requestClient.from("media_assets").insert(values).select("id").single();
+      failIf(error);
+      if (!data?.id) throw new Error("Media metadata was not persisted.");
+    }
+    this.mediaKinds.set(record.id, record.mediaKind);
   }
 
   async setProcessingStatus(assetId: string, status: "processing" | "review" | "failed"): Promise<void> {
+    if (this.mediaKinds.get(assetId) === "image") {
+      const { error } = await this.requestClient.rpc("phase083_set_machine_image_processing_status", { p_asset_id: assetId, p_status: status });
+      failIf(error);
+      return;
+    }
     const { data, error } = await this.requestClient.from("media_assets").update({ processing_status: status }).eq("id", assetId).select("id").maybeSingle();
     failIf(error);
     if (!data?.id) throw new Error("Media processing state was not updated.");
+  }
+
+  async setIngestRecoveryStatus(assetId: string, status: "source_outcome_unknown" | "source_preserved" | "derivatives_incomplete" | "ready"): Promise<void> {
+    const { error } = await this.requestClient.rpc("phase083_set_machine_image_recovery_status", {
+      p_asset_id: assetId, p_status: status,
+    });
+    failIf(error);
   }
 
   async findApprovedDerivative(assetId: string, variant: ImageVariant): Promise<MediaAssetRecord | null> {
@@ -173,10 +201,11 @@ class SupabaseMediaRepository implements MediaRepositoryPort {
     });
   }
 
-  async setMainImage(machineId: string, mediaId: string): Promise<void> {
-    const { error } = await this.requestClient.rpc("phase06_set_machine_main_image", {
+  async setMainImage(machineId: string, mediaId: string, expectedVersion: number): Promise<void> {
+    const { error } = await this.requestClient.rpc("phase081_set_main_image", {
       p_machine_id: machineId,
       p_media_id: mediaId,
+      p_expected_version: expectedVersion,
     });
     failIf(error);
   }

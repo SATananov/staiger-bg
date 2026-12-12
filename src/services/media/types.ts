@@ -36,6 +36,7 @@ export interface MediaAssetRecord {
   height: number | null;
   provenance: Record<string, unknown>;
   processingStatus: "queued" | "processing" | "review" | "ready" | "failed";
+  ingestRecoveryStatus?: "upload_pending" | "source_outcome_unknown" | "source_preserved" | "derivatives_incomplete" | "ready";
   reviewStatus: "draft" | "in_review" | "approved" | "rejected";
   isPublicApproved: boolean;
 }
@@ -55,6 +56,7 @@ export interface MediaStoragePort {
 export interface MediaRepositoryPort {
   createAsset(record: MediaAssetRecord): Promise<void>;
   setProcessingStatus(assetId: string, status: "processing" | "review" | "failed"): Promise<void>;
+  setIngestRecoveryStatus(assetId: string, status: "source_outcome_unknown" | "source_preserved" | "derivatives_incomplete" | "ready"): Promise<void>;
   findApprovedDerivative(assetId: string, variant: ImageVariant): Promise<MediaAssetRecord | null>;
   findAuthorizedDocument(assetId: string, verifiedActorId: string): Promise<MediaAssetRecord | null>;
   getMachineGallery(machineId: string): Promise<Array<{
@@ -64,7 +66,7 @@ export interface MediaRepositoryPort {
     altText: Partial<Record<Locale, string>>;
     caption: Partial<Record<Locale, string>>;
   }>>;
-  setMainImage(machineId: string, mediaId: string): Promise<void>;
+  setMainImage(machineId: string, mediaId: string, expectedVersion: number): Promise<void>;
 }
 
 export interface MediaServices {

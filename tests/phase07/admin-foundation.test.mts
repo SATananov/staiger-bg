@@ -14,9 +14,10 @@ test("role-aware navigation preserves permission boundaries", () => {
   assert.ok(editor.includes("/admin"));
   assert.ok(editor.includes("/admin/legacy"));
   assert.ok(!editor.includes("/admin/workspace/media"));
+  assert.ok(editor.includes("/admin/workspace/documents"));
   assert.ok(!editor.includes("/admin/staff"));
   assert.ok(admin.includes("/admin/workspace/media"));
-  assert.ok(!admin.includes("/admin/workspace/documents"));
+  assert.ok(admin.includes("/admin/workspace/documents"));
   assert.ok(!admin.includes("/admin/staff"));
   assert.ok(owner.includes("/admin/workspace/documents"));
   assert.ok(owner.includes("/admin/staff"));
@@ -76,3 +77,4 @@ test("M10-PILOT is ordered after Phase 08 and before Phase 09 in canonical plan"
   assert.ok(pilot > 0 && phase09 > pilot);
   assert.match(plan, /PHASE 12 \/ M10 full integration/);
 });
+

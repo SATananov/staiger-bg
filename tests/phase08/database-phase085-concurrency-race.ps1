@@ -1,0 +1,20 @@
+param([string]$ContainerName='staiger-bg-phase082-disposable-20261211',[string]$TemplateName='phase085_template_20261211_085_final_01',[string]$RunId='20261211_085_family_race_01')
+$ErrorActionPreference='Stop';$PSNativeCommandUseErrorActionPreference=$false
+$repo=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'));$evidence=Join-Path $repo 'evidence/phase085-acceptance';$db="phase085_race_$RunId";$log=Join-Path $evidence "$RunId.log";New-Item -ItemType Directory -Force -Path $evidence|Out-Null
+$found=(@(docker exec $ContainerName psql -X -At -U supabase_admin -d postgres -c "SELECT 1 FROM pg_database WHERE datname='$db';") -join '').Trim();if($LASTEXITCODE -ne 0){throw 'Cannot query local PostgreSQL.'};if($found){throw "Refusing to reuse database $db"}
+docker exec $ContainerName psql -X -v ON_ERROR_STOP=1 -U supabase_admin -d postgres -c "CREATE DATABASE $db TEMPLATE $TemplateName;"|Out-Null;if($LASTEXITCODE -ne 0){throw 'Could not clone disposable database.'}
+$setup=Get-Content -LiteralPath (Join-Path $repo 'tests/phase08/database-phase085-concurrency-setup.sql') -Raw;$out=$setup|docker exec -i $ContainerName psql -X -v ON_ERROR_STOP=1 -U supabase_admin -d $db 2>&1;$ec=$LASTEXITCODE;$buffer=[Collections.Generic.List[string]]::new();$buffer.Add("Clone=$db Template=$TemplateName");$buffer.Add('===== setup =====');foreach($line in $out){$buffer.Add([string]$line)};$buffer.Add("SETUP_EXIT=$ec");if($ec -ne 0){$buffer|Set-Content -LiteralPath $log -Encoding utf8;throw 'Race setup failed.'}
+$family=(@(docker exec $ContainerName psql -X -A -t -U supabase_admin -d $db -c "SELECT id::text||','||row_version::text FROM public.technical_document_families WHERE title_by_locale->>'bg-BG'='Concurrency Seed';") -join '').Trim();if($LASTEXITCODE -ne 0 -or $family -notmatch '^([0-9a-f-]{36}),([0-9]+)$'){throw "Could not read synthetic family token: $family"};$familyId=$Matches[1];$version=$Matches[2];$buffer.Add("FAMILY=$familyId ROW_VERSION=$version")
+function Start-Psql([string]$title){$sql=@"
+\set VERBOSITY verbose
+BEGIN;
+SELECT set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000101',true);
+SELECT set_config('request.jwt.claims','{"sub":"00000000-0000-4000-8000-000000000101","role":"authenticated","aal":"aal2"}',true);
+SET LOCAL ROLE authenticated;
+SELECT public.phase085_update_document_family('$familyId',$version,'{"title_by_locale":{"bg-BG":"$title"}}'::jsonb,NULL);
+COMMIT;
+"@;$psi=[Diagnostics.ProcessStartInfo]::new();$psi.FileName='docker';$psi.UseShellExecute=$false;$psi.RedirectStandardInput=$true;$psi.RedirectStandardOutput=$true;$psi.RedirectStandardError=$true;foreach($arg in @('exec','-i',$ContainerName,'psql','-X','-v','ON_ERROR_STOP=1','-U','supabase_admin','-d',$db)){$psi.ArgumentList.Add($arg)};$proc=[Diagnostics.Process]::new();$proc.StartInfo=$psi;$null=$proc.Start();$proc.StandardInput.Write($sql);$proc.StandardInput.Close();return $proc}
+$a=Start-Psql 'Race Editor A';$b=Start-Psql 'Race Editor B';$aOut=$a.StandardOutput.ReadToEnd();$aErr=$a.StandardError.ReadToEnd();$bOut=$b.StandardOutput.ReadToEnd();$bErr=$b.StandardError.ReadToEnd();$a.WaitForExit();$b.WaitForExit();$buffer.Add('===== transaction A =====');$buffer.Add($aOut);$buffer.Add($aErr);$buffer.Add("EXIT=$($a.ExitCode)");$buffer.Add('===== transaction B =====');$buffer.Add($bOut);$buffer.Add($bErr);$buffer.Add("EXIT=$($b.ExitCode)")
+$combined="$aOut`n$aErr`n$bOut`n$bErr";$successes=0;if($a.ExitCode -eq 0){$successes++};if($b.ExitCode -eq 0){$successes++};$stale=($combined -match 'stale document family version') -or ($combined -match '40001');if($successes -ne 1 -or !$stale){$buffer.Add('FAIL expected exactly one commit and one optimistic concurrency conflict.');$buffer|Set-Content -LiteralPath $log -Encoding utf8;throw 'Concurrent family update did not produce exactly one winner and one stale-version rejection.'}
+$buffer.Add('PASS two overlapping PostgreSQL sessions; one family update committed and the competing stale update was rejected.');$buffer|Set-Content -LiteralPath $log -Encoding utf8;Write-Output "PASS actual concurrent family mutation log=$log"
+

@@ -5,10 +5,16 @@ import { validateMediaFile } from "./validation.ts";
 import type { ImageVariant, MediaAssetRecord, MediaKind, MediaServices, Locale } from "./types.ts";
 
 export class MediaProcessingError extends Error {
-  readonly originalPreserved: boolean;
-  constructor(message: string, originalPreserved: boolean, options?: ErrorOptions) {
+  readonly originalPreserved: boolean | null;
+  readonly assetId: string | null;
+  readonly reconciliationRequired: boolean;
+  readonly recoveryStatus: string | null;
+  constructor(message: string, originalPreserved: boolean | null, options?: ErrorOptions, assetId: string | null = null, reconciliationRequired = false, recoveryStatus: string | null = null) {
     super(message, options);
     this.originalPreserved = originalPreserved;
+    this.assetId = assetId;
+    this.reconciliationRequired = reconciliationRequired;
+    this.recoveryStatus = recoveryStatus;
     this.name = "MediaProcessingError";
   }
 }
@@ -16,7 +22,7 @@ export class MediaProcessingError extends Error {
 const bestEffortRemove = async (services: MediaServices, assetId: string, object: { bucket: MediaAssetRecord["object"]["bucket"]; key: string }) => {
   try { await services.storage.remove(object); }
   catch (cleanupError) {
-    throw new MediaProcessingError(`Asset ${assetId} needs manual orphan review; compensating object removal failed.`, true, { cause: cleanupError });
+    throw new MediaProcessingError(`Asset ${assetId} needs manual orphan review; compensating object removal failed.`, true, { cause: cleanupError }, assetId);
   }
 };
 
@@ -34,7 +40,7 @@ function makeRecord(input: {
   height: number | null;
   provenance: Record<string, unknown>;
 }): MediaAssetRecord {
-  return { ...input, processingStatus: "queued", reviewStatus: "draft", isPublicApproved: false };
+  return { ...input, processingStatus: "queued", ingestRecoveryStatus: input.mediaKind === "image" && input.variant === "original" ? "upload_pending" : "ready", reviewStatus: "draft", isPublicApproved: false };
 }
 
 /**
@@ -69,26 +75,51 @@ export async function ingestMedia(input: {
     height: validated.height, provenance: input.provenance,
   });
 
-  await input.services.storage.put({ ...sourceObject, bytes: validated.bytes, contentType: validated.mimeType, cacheControl: "private, no-store" });
-  try {
-    await input.services.repository.createAsset(sourceRecord);
-  } catch (error) {
-    try { await bestEffortRemove(input.services, sourceId, sourceObject); }
-    catch (compensationError) { throw compensationError; }
-    throw new MediaProcessingError("Source metadata creation failed; the unregistered source object was compensated.", false, { cause: error });
+  const imageIngest = input.mediaKind === "image";
+  if (imageIngest) {
+    // Reserve identity and provenance before contacting Storage. If the process
+    // stops mid-ingest, the row survives as a reconciliation record.
+    try { await input.services.repository.createAsset(sourceRecord); }
+    catch (error) {
+      throw new MediaProcessingError("Could not confirm the image recovery reservation; Storage upload was not started.", false, { cause: error }, sourceId, true, "upload_pending");
+    }
+    try {
+      await input.services.storage.put({ ...sourceObject, bytes: validated.bytes, contentType: validated.mimeType, cacheControl: "private, no-store" });
+    } catch (error) {
+      try { await input.services.repository.setProcessingStatus(sourceId, "failed"); } catch { /* reservation remains available for reconciliation */ }
+      try { await input.services.repository.setIngestRecoveryStatus(sourceId, "source_outcome_unknown"); } catch { /* upload_pending accurately remains unconfirmed */ }
+      throw new MediaProcessingError("Storage did not confirm the original upload; its outcome is unknown and the durable recovery record was retained.", null, { cause: error }, sourceId, true, "source_outcome_unknown");
+    }
+    try { await input.services.repository.setIngestRecoveryStatus(sourceId, "source_preserved"); }
+    catch (error) {
+      throw new MediaProcessingError("The original is stored, but its recovery status could not be advanced.", true, { cause: error }, sourceId, true, "source_preserved");
+    }
+  } else {
+    await input.services.storage.put({ ...sourceObject, bytes: validated.bytes, contentType: validated.mimeType, cacheControl: "private, no-store" });
+    try {
+      await input.services.repository.createAsset(sourceRecord);
+    } catch (error) {
+      try { await bestEffortRemove(input.services, sourceId, sourceObject); }
+      catch (compensationError) { throw compensationError; }
+      throw new MediaProcessingError("Source metadata creation failed; the unregistered source object was compensated.", false, { cause: error });
+    }
   }
 
   if (!validated.mimeType.startsWith("image/")) {
     await input.services.repository.setProcessingStatus(sourceId, "review");
     return { source: { ...sourceRecord, processingStatus: "review" }, derivatives: [] };
   }
-  await input.services.repository.setProcessingStatus(sourceId, "processing");
+  try { await input.services.repository.setProcessingStatus(sourceId, "processing"); }
+  catch (error) {
+    throw new MediaProcessingError("The original is stored, but its processing state could not be confirmed.", true, { cause: error }, sourceId, true, "source_preserved");
+  }
   let generated;
   try {
     generated = await generateImageDerivatives(validated, { approvedTransparentCutout: input.approvedTransparentCutout });
   } catch (error) {
     try { await input.services.repository.setProcessingStatus(sourceId, "failed"); } catch { /* retain the source for reconciliation */ }
-    throw new MediaProcessingError("Image derivative generation failed. The immutable source is retained for safe retry or review.", true, { cause: error });
+    if (imageIngest) try { await input.services.repository.setIngestRecoveryStatus(sourceId, "derivatives_incomplete"); } catch { /* source_preserved is still a durable record */ }
+    throw new MediaProcessingError("Image derivative generation failed. The immutable source is retained for safe retry or review.", true, { cause: error }, sourceId, imageIngest, imageIngest ? "derivatives_incomplete" : null);
   }
   const derivativeRecords: MediaAssetRecord[] = [];
   try {
@@ -101,22 +132,31 @@ export async function ingestMedia(input: {
         sha256: derivative.sha256, byteSize: derivative.bytes.length,
         width: derivative.width, height: derivative.height, provenance: input.provenance,
       });
-      await input.services.storage.put({ ...object, bytes: derivative.bytes, contentType: "image/webp", cacheControl: "private, no-store" });
-      try { await input.services.repository.createAsset(record); }
-      catch (error) {
-        await bestEffortRemove(input.services, id, object);
-        throw error;
+      if (imageIngest) {
+        // Persist derivative metadata first so failed/ambiguous Storage writes
+        // have a durable address for later reconciliation.
+        await input.services.repository.createAsset(record);
+        await input.services.storage.put({ ...object, bytes: derivative.bytes, contentType: "image/webp", cacheControl: "private, no-store" });
+      } else {
+        await input.services.storage.put({ ...object, bytes: derivative.bytes, contentType: "image/webp", cacheControl: "private, no-store" });
+        try { await input.services.repository.createAsset(record); }
+        catch (error) {
+          await bestEffortRemove(input.services, id, object);
+          throw error;
+        }
       }
       derivativeRecords.push(record);
     }
     await input.services.repository.setProcessingStatus(sourceId, "review");
     for (const row of derivativeRecords) await input.services.repository.setProcessingStatus(row.id, "review");
+    if (imageIngest) await input.services.repository.setIngestRecoveryStatus(sourceId, "ready");
   } catch (error) {
     try { await input.services.repository.setProcessingStatus(sourceId, "failed"); } catch { /* journal/reconcile in the repository adapter */ }
-    if (error instanceof MediaProcessingError) throw error;
-    throw new MediaProcessingError("Derivative processing failed. The immutable source is retained for safe retry or review.", true, { cause: error });
+    if (imageIngest) try { await input.services.repository.setIngestRecoveryStatus(sourceId, "derivatives_incomplete"); } catch { /* preserve the last confirmed state */ }
+    if (error instanceof MediaProcessingError) throw new MediaProcessingError(error.message, true, { cause: error }, sourceId, imageIngest, imageIngest ? "derivatives_incomplete" : null);
+    throw new MediaProcessingError("Derivative processing failed. The original remains stored; metadata records the incomplete state for recovery.", true, { cause: error }, sourceId, imageIngest, imageIngest ? "derivatives_incomplete" : null);
   }
-  return { source: { ...sourceRecord, processingStatus: "review" }, derivatives: derivativeRecords };
+  return { source: { ...sourceRecord, processingStatus: "review", ingestRecoveryStatus: imageIngest ? "ready" : "ready" }, derivatives: derivativeRecords };
 }
 
 /** Only explicitly approved generated variants can receive a signed URL. */
@@ -176,8 +216,8 @@ export async function getMachineGallery(input: {
 }
 
 /** The repository must implement this as one database transaction. */
-export async function selectMainImage(services: MediaServices, machineId: string, mediaId: string): Promise<void> {
-  await services.repository.setMainImage(machineId, mediaId);
+export async function selectMainImage(services: MediaServices, machineId: string, mediaId: string, expectedVersion: number): Promise<void> {
+  await services.repository.setMainImage(machineId, mediaId, expectedVersion);
 }
 
 export const MEDIA_SIGNED_URL_MAX_SECONDS = 300;
