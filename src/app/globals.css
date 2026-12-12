@@ -84,3 +84,22 @@ body{background:var(--color-surface);font-family:var(--font-body);font-size:16px
 .machine-gallery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:1rem;margin:1rem 0}.machine-gallery-card{min-width:0;overflow:hidden;border:1px solid var(--color-line);border-radius:var(--radius-md);background:#fff;box-shadow:var(--shadow-card)}.machine-gallery-card__preview{position:relative;display:grid;place-items:center;min-height:180px;background:#edf2f7}.machine-gallery-card__preview img{display:block;width:100%;height:220px;object-fit:contain}.machine-gallery-card__main{position:absolute;top:.6rem;left:.6rem;padding:.3rem .55rem;border-radius:999px;background:var(--color-navy);color:#fff;font-size:.8rem;font-weight:700}.machine-gallery-card__body{display:grid;gap:.6rem;padding:1rem}.machine-gallery-card__body>p{margin:0;color:var(--color-muted);font-size:.875rem;overflow-wrap:anywhere}.machine-gallery-card__actions{display:flex;flex-wrap:wrap;gap:.45rem}.machine-gallery-card__actions form{display:flex}.machine-gallery-translations{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:.75rem}.machine-gallery-translations>div{display:grid;gap:.5rem}@media(max-width:600px){.machine-gallery-card__preview img{height:180px}.machine-gallery-card__actions>*{flex:1 1 auto}.machine-gallery-card__actions button{min-height:44px}}
 
 .machine-gallery-preview-unavailable{display:grid;place-items:center;min-height:180px;padding:1rem;color:var(--color-muted);text-align:center;font-size:.875rem}
+
+/* Bounded catalog imagery and compact staff thumbnails. */
+.machine-gallery-card__preview-box{position:relative;width:100%;height:min(220px,55vw);min-height:150px;max-height:220px;overflow:hidden}
+.machine-gallery .visual-trigger{width:min(100%,520px);max-height:360px;aspect-ratio:4/3;margin-inline:auto}
+.machine-media .visual-trigger{max-height:240px;aspect-ratio:4/3}
+.machine-gallery .gallery-thumbs img,.machine-media .gallery-thumbs img{width:76px;height:54px}
+.machine-gallery-card__preview{position:relative!important;display:block!important;height:220px!important;min-height:220px!important;max-height:220px!important;overflow:hidden!important;contain:layout size}
+.machine-gallery-card__zoom{position:absolute!important;inset:0!important;display:block;width:100%!important;height:100%!important;min-height:0!important;padding:0;border:0;background:#edf2f7;cursor:zoom-in}
+.machine-gallery-card__zoom img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important;object-fit:contain!important}
+.machine-gallery-card__zoom>span{position:absolute;right:.45rem;bottom:.45rem;padding:.2rem .45rem;border-radius:5px;background:#082d58dd;color:white;font-size:.72rem}
+.machine-gallery-card__classification{font-weight:700;color:var(--color-navy)}
+.machine-gallery-lightbox{width:min(94vw,1100px);max-width:94vw;max-height:90dvh;margin:auto;padding:0;border:1px solid #ffffff30;border-radius:12px;background:#041d39;color:#fff;overflow:auto;box-shadow:0 20px 70px #0007}
+.machine-gallery-lightbox::backdrop{background:#030e1ddd;backdrop-filter:blur(4px)}
+.machine-gallery-lightbox__content{position:relative;padding:1rem}
+.machine-gallery-lightbox__image{position:relative;width:100%;height:min(72dvh,760px);min-height:220px;background:#02152b;border-radius:8px;overflow:hidden}
+.machine-gallery-lightbox__image img{object-fit:contain}
+.machine-gallery-lightbox__content p{margin:.65rem 3rem 0 0;color:#e5eef7;overflow-wrap:anywhere}
+.machine-gallery-lightbox__close{position:absolute;z-index:2;top:1.35rem;right:1.35rem;width:44px;height:44px;border:1px solid #ffffff70;border-radius:8px;background:#041d39dd;color:white;font-size:1.8rem;line-height:1}
+@media(max-width:600px){.machine-gallery-card__preview{height:auto!important;min-height:0!important;max-height:none!important}.machine-gallery-card__preview-box{height:180px;min-height:180px;max-height:180px}.machine-gallery-lightbox__image{height:68dvh;min-height:180px}}

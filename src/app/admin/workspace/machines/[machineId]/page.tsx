@@ -33,7 +33,7 @@ export default async function MachineDossierPage({ params, searchParams }: { par
     staff.client.from("machine_specifications").select("definition_id,text_value,integer_value,decimal_value,boolean_value,enum_value,dimensions_value,value_unit,raw_value,review_status").eq("machine_id", machineId),
   ]);
   const relatedMediaIds = [...new Set([...(gallery ?? []).map((item) => item.media_id), ...(documents ?? []).map((item) => item.media_id)])];
-  const mediaResult = relatedMediaIds.length ? await staff.client.from("media_assets").select("id,original_filename,mime_type,sha256,review_status,processing_status,ingest_recovery_status,width_px,height_px").in("id", relatedMediaIds) : { data: [], error: null };
+  const mediaResult = relatedMediaIds.length ? await staff.client.from("media_assets").select("id,original_filename,mime_type,sha256,review_status,processing_status,ingest_recovery_status,width_px,height_px,source_provenance").in("id", relatedMediaIds) : { data: [], error: null };
   const mediaAssets = mediaResult.data;
   const assetById = new Map((mediaAssets ?? []).map((asset) => [asset.id, asset]));
   const listingMediaIds = [...new Set((documents ?? []).map((item) => item.media_id))];

@@ -68,6 +68,10 @@ export async function validatePdfStructure(bytes: Buffer, signal?: AbortSignal):
     const name = nameOf(error);
     if (name === "PasswordException") throw new PdfStructureError("Encrypted or password-protected PDFs are not supported.");
     if (timedOut) throw new PdfStructureError("PDF processing exceeded the 8-second safety limit.");
+    if (process.env.M09_IMPORT_SERVER === "1") {
+      console.error("M09 PDF parser runtime diagnostic:", name || typeof error,
+        error instanceof Error ? error.stack?.split("\n").slice(0, 3).join(" ") : "unknown error");
+    }
     throw new PdfStructureError("PDF is damaged, encrypted, or uses an unsupported structure.");
   } finally {
     if (timeout) clearTimeout(timeout);
