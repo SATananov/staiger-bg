@@ -6,11 +6,23 @@ import { safeAdminReturnPath, type StaffRole } from "@/lib/admin/permissions";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { getSiteOrigin } from "@/lib/supabase/config";
+import { cookies } from "next/headers";
+import { publicHomepagePath, resolveStaffLocale, STAFF_LOCALE_COOKIE } from "@/lib/admin/staff-locale";
+import { terminateStaffSession } from "@/lib/admin/logout";
 
 const roleValues = new Set<StaffRole>(["owner", "admin", "editor"]);
 const safeDestination = (value: FormDataEntryValue | null) => safeAdminReturnPath(typeof value === "string" ? value : null);
 
 export async function loginAction(formData: FormData): Promise<void> {
+  const cookieStore = await cookies();
+  const locale = resolveStaffLocale(formData.get("staffLocale"), cookieStore.get(STAFF_LOCALE_COOKIE)?.value);
+  cookieStore.set(STAFF_LOCALE_COOKIE, locale, {
+    path: "/",
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 60 * 60 * 24 * 365,
+  });
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   const next = safeDestination(formData.get("next"));
@@ -37,14 +49,17 @@ export async function loginAction(formData: FormData): Promise<void> {
 }
 
 export async function logoutAction(): Promise<void> {
+  const cookieStore = await cookies();
+  const locale = resolveStaffLocale(cookieStore.get(STAFF_LOCALE_COOKIE)?.value);
+  let supabase;
   try {
-    const supabase = await createSupabaseServerClient();
-    const { error } = await supabase.auth.signOut({ scope: "global" });
-    if (error) await supabase.auth.signOut({ scope: "local" });
+    supabase = await createSupabaseServerClient();
   } catch {
-    // The destination is still protected; failed remote revocation cannot grant access.
+    redirect("/admin?logout=failed");
   }
-  redirect("/admin/login?signedOut=1");
+  const terminated = await terminateStaffSession((options) => supabase.auth.signOut(options));
+  if (!terminated) redirect("/admin?logout=failed");
+  redirect(publicHomepagePath(locale));
 }
 
 export async function requestPasswordRecoveryAction(formData: FormData): Promise<void> {

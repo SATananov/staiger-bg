@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { AdminFrame, adminStyles as styles } from "./admin-ui";
 import { MetricCard } from "./ui/dashboard-card";
 import { StatePanel } from "./ui/components";
+import { parseStaffLocale } from "@/lib/admin/staff-locale";
 
 function MetricLink({ href, children }: { href: string; children: React.ReactNode }) { return <Link className={styles.metricLink} href={href}>{children}</Link>; }
 
@@ -21,12 +22,15 @@ function sumCounts(a: AdminDataState<number>, b: AdminDataState<number>): AdminD
   return a.kind === "ready" && b.kind === "ready" ? { kind: "ready", value: a.value + b.value } : { kind: "error" };
 }
 
-export default async function AdminHomePage() {
+export default async function AdminHomePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams;
+  const locale = parseStaffLocale(params.lang);
+  const languageQuery = locale ? `?lang=${locale}` : "";
   const access = await getStaffAccess("admin:read");
   if (!access.ok) {
-    if (access.reason === "unauthenticated") redirect("/admin/login?expired=1");
+    if (access.reason === "unauthenticated") redirect(`/admin/login${languageQuery}`);
     if (access.reason === "not_staff") redirect("/admin/denied");
-    if (access.reason === "mfa_required") redirect("/admin/mfa");
+    if (access.reason === "mfa_required") redirect(`/admin/mfa${languageQuery}`);
     if (access.reason === "unavailable") redirect("/admin/unavailable");
     return <AdminFrame><section className={styles.section}><StatePanel state="permission_denied" /></section></AdminFrame>;
   }
@@ -53,6 +57,7 @@ export default async function AdminHomePage() {
   ]);
 
   return <AdminFrame signedIn staff={{ email: access.context.email, roles: access.context.roles }}>
+    {params.logout === "failed" && <p role="alert" className={styles.muted}>Излизането не беше потвърдено. Сесията може да е активна; опитайте отново чрез бутона „Изход“.</p>}
     <div className={styles.pageHeading}><div><h1>Табло</h1><p className={styles.muted}>Текущи записи от разрешените каталожни данни.</p></div><span className={styles.status}>Достъпът е удостоверен</span></div>
     <section aria-labelledby="live-overview-title">
       <h2 className={styles.sectionTitle} id="live-overview-title">Текущи данни на приложението</h2>
