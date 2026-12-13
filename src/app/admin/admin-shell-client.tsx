@@ -14,6 +14,7 @@ const roleNames: Record<StaffRole, string> = { owner: "Собственик", ad
 export function AdminShellClient({ children, email, roles }: { children: React.ReactNode; email: string; roles: StaffRole[] }) {
   const pathname = usePathname() ?? "/admin";
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [desktopCollapsed, setDesktopCollapsed] = useState(false);
   const groups = visibleAdminNavigation(roles);
   const active = groups.flatMap((group) => group.items).find((item) => item.href === pathname)
     ?? groups.flatMap((group) => group.items).filter((item) => pathname.startsWith(`${item.href}/`)).sort((a, b) => b.href.length - a.href.length)[0];
@@ -39,22 +40,23 @@ export function AdminShellClient({ children, email, roles }: { children: React.R
     <div className={styles.shellBody}>
       {groups.length > 0 && <>
         {mobileOpen && <button className={styles.mobileScrim} aria-label="Затвори навигацията" onClick={() => setMobileOpen(false)} />}
-        <aside id="admin-sidebar" className={`${styles.sidebar} ${mobileOpen ? styles.sidebarOpen : ""}`} aria-label="Административна навигация">
+        <aside id="admin-sidebar" className={`${styles.sidebar} ${mobileOpen ? styles.sidebarOpen : ""} ${desktopCollapsed ? styles.sidebarCollapsed : ""}`} aria-label="Административна навигация">
+          <button type="button" className={styles.sidebarCollapse} aria-expanded={!desktopCollapsed} onClick={() => setDesktopCollapsed((value) => !value)}>{desktopCollapsed ? "Разгъни менюто" : "Свий менюто"}</button>
           <nav>
-            {groups.map((group) => <section className={styles.navGroup} key={group.label}>
-              <h2>{group.label}</h2>
+            {groups.map((group) => <details className={styles.navGroup} key={group.label} open={group.items.some((item) => item.href === pathname || pathname.startsWith(`${item.href}/`))}>
+              <summary><span className={styles.navGroupLabel}>{group.label}</span><span className={styles.navGroupGlyph} aria-hidden="true">{group.label.slice(0, 1)}</span></summary>
               <ul>{group.items.map((item) => {
                 const isActive = item.href === pathname || (item.href !== "/admin" && pathname.startsWith(`${item.href}/`));
-                return <li key={item.href}><Link href={item.href} aria-current={isActive ? "page" : undefined} className={isActive ? styles.navActive : undefined} onClick={() => setMobileOpen(false)}>{item.label}</Link></li>;
+                return <li key={item.href}><Link href={item.href} title={item.label} aria-current={isActive ? "page" : undefined} className={isActive ? styles.navActive : undefined} onClick={() => setMobileOpen(false)}><span className={styles.navItemLabel}>{item.label}</span><span className={styles.navItemGlyph} aria-hidden="true">{item.label.slice(0, 1)}</span></Link></li>;
               })}</ul>
-            </section>)}
+            </details>)}
           </nav>
         </aside>
       </>}
       <main className={styles.workspace} id="admin-main">
         {groups.length > 0 && <div className={styles.breadcrumbs} aria-label="Навигационен път"><span>Администрация</span><span aria-hidden="true">/</span><strong>{title}</strong></div>}
         {children}
-        <footer className={styles.footer}>STAIGER BG · ограничен служебен достъп · PHASE 07 основа</footer>
+        <footer className={styles.footer}>STAIGER BG · защитена администрация</footer>
       </main>
     </div>
   </div>;

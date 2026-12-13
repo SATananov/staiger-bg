@@ -14,18 +14,50 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const { assetId } = await params;
   const machineId = request.nextUrl.searchParams.get("machineId") ?? "";
   const variant = request.nextUrl.searchParams.get("variant") ?? "thumbnail";
-  if (!UUID.test(assetId) || !UUID.test(machineId) || !["main", "thumbnail"].includes(variant)) {
+  const scope = request.nextUrl.searchParams.get("scope");
+  if (!UUID.test(assetId) || !UUID.test(machineId) || !["main", "thumbnail"].includes(variant) || (scope && scope !== "reusable")) {
     return NextResponse.json({ error: "not_found" }, { status: 404, headers: noStore });
   }
-  const { data, error } = await access.context.client.rpc("phase083_authorized_machine_image_preview", {
-    p_machine_id: machineId, p_media_id: assetId, p_variant: variant,
-  }).maybeSingle();
-  const row = data as { storage_bucket: string; storage_key: string } | null;
-  if (error || !row || row.storage_bucket !== "machine-images" || row.storage_key.includes("..") || row.storage_key.startsWith("/")) {
+  let row: { storage_bucket: string; storage_key: string } | null = null;
+  let lookupFailed = false;
+  let service;
+  try {
+    service = createSupabaseServiceClient();
+  } catch {
+    return NextResponse.json({ error: "preview_unavailable" }, { status: 503, headers: noStore });
+  }
+  if (scope === "reusable") {
+    if (variant !== "thumbnail") return NextResponse.json({ error: "not_found" }, { status: 404, headers: noStore });
+    const { data: reusable, error: reusableError } = await access.context.client.rpc("phase083_list_reusable_machine_images", { p_machine_id: machineId });
+    if (reusableError || !Array.isArray(reusable) || !reusable.some((item: { asset_id?: string }) => item.asset_id === assetId)) {
+      return NextResponse.json({ error: "not_found" }, { status: 404, headers: noStore });
+    }
+    const { data: derivative, error: derivativeError } = await service.from("media_assets")
+      .select("storage_bucket,storage_key")
+      .eq("original_asset_id", assetId).eq("media_kind", "image").eq("variant_name", "thumbnail")
+      .eq("storage_bucket", "machine-images").eq("mime_type", "image/webp").in("processing_status", ["review", "ready"])
+      .is("deleted_at", null).maybeSingle();
+    lookupFailed = Boolean(derivativeError);
+    if (!lookupFailed && derivative) row = derivative;
+  } else {
+    const { data, error } = await access.context.client.rpc("phase083_authorized_machine_image_preview", {
+      p_machine_id: machineId, p_media_id: assetId, p_variant: variant,
+    }).maybeSingle();
+    lookupFailed = Boolean(error);
+    if (!lookupFailed) row = data as { storage_bucket: string; storage_key: string } | null;
+  }
+  if (lookupFailed || !row || row.storage_bucket !== "machine-images" || row.storage_key.includes("..") || row.storage_key.startsWith("/")) {
     return NextResponse.json({ error: "not_found" }, { status: 404, headers: noStore });
   }
-  const { data: signed, error: signingError } = await createSupabaseServiceClient()
-    .storage.from("machine-images").createSignedUrl(row.storage_key, 180);
+  let signed: { signedUrl: string } | null = null;
+  let signingError: unknown = null;
+  try {
+    const result = await service.storage.from("machine-images").createSignedUrl(row.storage_key, 180);
+    signed = result.data;
+    signingError = result.error;
+  } catch {
+    return NextResponse.json({ error: "preview_unavailable" }, { status: 503, headers: noStore });
+  }
   if (signingError || !signed?.signedUrl) return NextResponse.json({ error: "preview_unavailable" }, { status: 503, headers: noStore });
   return NextResponse.redirect(signed.signedUrl, { status: 302, headers: noStore });
 }

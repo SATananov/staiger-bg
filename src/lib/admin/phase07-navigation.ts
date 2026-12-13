@@ -10,11 +10,11 @@ export type AdminNavItem = {
 export type AdminNavGroup = { label: string; items: readonly AdminNavItem[] };
 
 export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
-  { label: "Общ преглед", items: [{ label: "Табло", href: "/admin", permission: "admin:read" }] },
+  { label: "Табло", items: [{ label: "Табло", href: "/admin", permission: "admin:read" }] },
   { label: "Машини", items: [
     { label: "Всички машини", href: "/admin/workspace/machines", permission: "admin:read" },
-    { label: "Наем", href: "/admin/workspace/rentals", permission: "admin:read" },
     { label: "Продажба", href: "/admin/workspace/sales", permission: "admin:read" },
+    { label: "Под наем", href: "/admin/workspace/rentals", permission: "admin:read" },
     { label: "Категории и спецификации", href: "/admin/workspace/categories", permission: "admin:read" },
     { label: "Наличност", href: "/admin/workspace/availability", permission: "admin:read" },
   ] },
@@ -61,13 +61,13 @@ export type WorkspaceModule = {
 };
 
 export const WORKSPACE_MODULES: readonly WorkspaceModule[] = [
-  { slug: "machines", title: "Досие на машините", summary: "Един физически актив се свързва с отделни оферти за наем и продажба; Phase 08 ще добави редактиране след одобрение на каталожния модел.", phase: "PHASE 08.1", permission: "admin:read" },
-  { slug: "rentals", title: "Оферти за наем", summary: "Каталогът за наем и календарът за наличност не са активни административни операции в тази фаза.", phase: "PHASE 08–09", permission: "admin:read" },
-  { slug: "sales", title: "Оферти за продажба", summary: "Търговските данни и текущата наличност изискват човешка проверка преди управление и публикация.", phase: "PHASE 08", permission: "admin:read" },
+  { slug: "machines", title: "Досие на машините", summary: "Машини и свързани оферти.", phase: "", permission: "admin:read" },
+  { slug: "rentals", title: "Оферти за наем", summary: "Оферти за наем и потвърден статус на наличност.", phase: "", permission: "admin:read" },
+  { slug: "sales", title: "Оферти за продажба", summary: "Оферти за продажба с цени и статуси за преглед.", phase: "", permission: "admin:read" },
   { slug: "categories", title: "Категории и спецификации", summary: "Управление на категории и дефиниции с динамично въвеждане на типизирани спецификации.", phase: "PHASE 08.2", permission: "admin:read" },
-  { slug: "availability", title: "Наличност", summary: "Наличностите и резервациите ще бъдат управлявани по отделен бизнес поток; тези екрани не създават или променят резервации.", phase: "PHASE 09", permission: "admin:read" },
-  { slug: "media", title: "Медиен център", summary: "Файловият преглед, редактиране и одобрение не са налични тук. Съществуващите API проверки и ограничения за достъп остават в сила.", phase: "PHASE 08.3", permission: "media:manage" },
-  { slug: "documents", title: "Технически документи", summary: "Централна частна библиотека с неизменяеми версии, разрешени връзки и контролирано възстановяване.", phase: "PHASE 08.5", permission: "admin:read" },
+  { slug: "availability", title: "Наличност", summary: "Потвърдените и неизвестните статуси са показани отделно. Резервациите имат отделен защитен процес.", phase: "", permission: "admin:read" },
+  { slug: "media", title: "Медиен център", summary: "Преглед на изображенията и свързаните машинни досиета.", phase: "", permission: "media:manage" },
+  { slug: "documents", title: "Технически документи", summary: "Частна библиотека с версии и контролирани връзки.", phase: "", permission: "admin:read" },
   { slug: "services", title: "Сервиз", summary: "Административното управление на сервизни записи предстои.", phase: "Бъдещ бизнес модул", permission: "admin:read" },
   { slug: "transport", title: "Специализиран транспорт", summary: "Административното управление на транспортни услуги предстои.", phase: "Бъдещ бизнес модул", permission: "admin:read" },
   { slug: "projects", title: "Завършени проекти", summary: "Административното управление на проектни записи предстои.", phase: "Бъдещ бизнес модул", permission: "admin:read" },

@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 const expectedProject = "staiger-bg-phase08-local";
 const expectedApi = "http://127.0.0.1:56321";
 const expectedMigrations = Number(process.env.M09_IMPORT_EXPECTED_MIGRATIONS ?? 17);
-if (![17, 18, 19, 20].includes(expectedMigrations)) fail("the migration count must be 17, 18, 19, or 20 for the local M09 pilot setup");
+if (![17, 18, 19, 20, 21].includes(expectedMigrations)) fail("the migration count must be 17, 18, 19, 20, or 21 for the local catalog runtime");
 
 function fail(message) {
   console.error(`M09 local preflight failed: ${message}`);

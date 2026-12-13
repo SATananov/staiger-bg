@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState, useState } from "react";
+import { verifyMfaAction } from "./mfa-actions";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { safeAdminReturnPath } from "@/lib/admin/permissions";
@@ -96,33 +97,11 @@ export function MfaEnrollForm({ nextPath = "/admin" }: { nextPath?: string }) {
 }
 
 export function MfaChallengeForm({ nextPath = "/admin" }: { nextPath?: string }) {
-  const router = useRouter();
-  const [code, setCode] = useState("");
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
-  const verify = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!/^\d{6,8}$/.test(code)) { setMessage("Въведете текущия TOTP код."); return; }
-    setBusy(true); setMessage("");
-    try {
-      const supabase = createSupabaseBrowserClient();
-      const { data: list, error: listError } = await supabase.auth.mfa.listFactors();
-      if (listError) throw listError;
-      const factor = list.totp.find((candidate: { status: string }) => candidate.status === "verified");
-      if (!factor) { router.replace("/admin/mfa/enroll"); return; }
-      const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: factor.id });
-      if (challengeError || !challenge?.id) throw challengeError ?? new Error("Challenge unavailable");
-      const { error } = await supabase.auth.mfa.verify({ factorId: factor.id, challengeId: challenge.id, code });
-      if (error) throw error;
-      const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-      if (assuranceError || assurance.currentLevel !== "aal2") throw assuranceError ?? new Error("MFA assurance unavailable");
-      router.replace(safeAdminReturnPath(nextPath)); router.refresh();
-    } catch { setMessage("Кодът не беше потвърден. Опитайте отново."); }
-    finally { setBusy(false); }
-  };
-  return <form className={styles.form} onSubmit={verify}>
-    <label className={styles.field}>Еднократен код<input autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6,8}" value={code} onChange={(event) => setCode(event.target.value)} required /></label>
-    <button className={styles.button} disabled={busy} type="submit">Потвърждаване</button>
-    {message && <p className={styles.notice} role="status">{message}</p>}
+  const [state, formAction, pending] = useActionState(verifyMfaAction, { message: "" });
+  return <form className={styles.form} action={formAction}>
+    <label className={styles.field}>Еднократен код<input name="code" type="text" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6,8}" required /></label>
+    <input type="hidden" name="nextPath" value={nextPath} />
+    <button className={styles.button} disabled={pending} type="submit">{pending ? "Моля, изчакайте…" : "Потвърждаване"}</button>
+    {state.message && <p className={styles.notice} role="alert" aria-live="assertive">{state.message}</p>}
   </form>;
 }

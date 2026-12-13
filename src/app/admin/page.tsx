@@ -7,6 +7,8 @@ import { AdminFrame, adminStyles as styles } from "./admin-ui";
 import { MetricCard } from "./ui/dashboard-card";
 import { StatePanel } from "./ui/components";
 
+function MetricLink({ href, children }: { href: string; children: React.ReactNode }) { return <Link className={styles.metricLink} href={href}>{children}</Link>; }
+
 async function safeCount(query: PromiseLike<{ count: number | null; error: { code?: string } | null }>): Promise<AdminDataState<number>> {
   try {
     const result = await query;
@@ -14,6 +16,9 @@ async function safeCount(query: PromiseLike<{ count: number | null; error: { cod
   } catch {
     return { kind: "error" };
   }
+}
+function sumCounts(a: AdminDataState<number>, b: AdminDataState<number>): AdminDataState<number> {
+  return a.kind === "ready" && b.kind === "ready" ? { kind: "ready", value: a.value + b.value } : { kind: "error" };
 }
 
 export default async function AdminHomePage() {
@@ -27,41 +32,62 @@ export default async function AdminHomePage() {
   }
 
   const client = access.context.client;
-  const [machines, rentals, sales, available, machineReview, mediaReview] = await Promise.all([
+  const [machines, legacyMachines, otherMachines, rentals, sales, availableRental, availableSale, unknownRental, unknownSale, machineReview, draftMachines, publishedMachines, draftSaleListings, draftRentalListings, publishedSaleListings, publishedRentalListings, mediaReview] = await Promise.all([
     safeCount(client.from("machines").select("id", { count: "exact", head: true }).is("deleted_at", null)),
+    safeCount(client.from("machines").select("id", { count: "exact", head: true }).like("catalog_number", "M09-%").is("deleted_at", null)),
+    safeCount(client.from("machines").select("id", { count: "exact", head: true }).not("catalog_number", "like", "M09-%").is("deleted_at", null)),
     safeCount(client.from("listings").select("id", { count: "exact", head: true }).eq("kind", "rental").is("deleted_at", null)),
     safeCount(client.from("listings").select("id", { count: "exact", head: true }).eq("kind", "sale").is("deleted_at", null)),
     safeCount(client.from("listings").select("id", { count: "exact", head: true }).eq("kind", "rental").eq("rental_status", "available").is("deleted_at", null)),
+    safeCount(client.from("listings").select("id", { count: "exact", head: true }).eq("kind", "sale").eq("sale_status", "available").is("deleted_at", null)),
+    safeCount(client.from("listings").select("id", { count: "exact", head: true }).eq("kind", "rental").eq("rental_status", "unknown").is("deleted_at", null)),
+    safeCount(client.from("listings").select("id", { count: "exact", head: true }).eq("kind", "sale").eq("sale_status", "unknown").is("deleted_at", null)),
     safeCount(client.from("machines").select("id", { count: "exact", head: true }).eq("review_status", "in_review").is("deleted_at", null)),
-    safeCount(client.from("media_assets").select("id", { count: "exact", head: true }).eq("review_status", "in_review")),
+    safeCount(client.from("machines").select("id", { count: "exact", head: true }).eq("publication_status", "draft").is("deleted_at", null)),
+    safeCount(client.from("machines").select("id", { count: "exact", head: true }).eq("publication_status", "published").is("deleted_at", null)),
+    safeCount(client.from("listings").select("id", { count: "exact", head: true }).eq("kind", "sale").eq("publication_status", "draft").is("deleted_at", null)),
+    safeCount(client.from("listings").select("id", { count: "exact", head: true }).eq("kind", "rental").eq("publication_status", "draft").is("deleted_at", null)),
+    safeCount(client.from("listings").select("id", { count: "exact", head: true }).eq("kind", "sale").eq("publication_status", "published").is("deleted_at", null)),
+    safeCount(client.from("listings").select("id", { count: "exact", head: true }).eq("kind", "rental").eq("publication_status", "published").is("deleted_at", null)),
+    safeCount(client.from("media_assets").select("id", { count: "exact", head: true }).eq("media_kind", "image").eq("review_status", "in_review")),
   ]);
 
   return <AdminFrame signedIn staff={{ email: access.context.email, roles: access.context.roles }}>
-    <div className={styles.pageHeading}><div><p className={styles.eyebrow}>СЛУЖЕБНО ТАБЛО</p><h1>Добре дошли</h1><p className={styles.muted}>Актуални обобщения се четат през сесията и RLS на служителя. Историческите източници са отделени от live каталога.</p></div><span className={styles.status}>Достъпът е удостоверен · AAL2</span></div>
+    <div className={styles.pageHeading}><div><h1>Табло</h1><p className={styles.muted}>Текущи записи от разрешените каталожни данни.</p></div><span className={styles.status}>Достъпът е удостоверен</span></div>
     <section aria-labelledby="live-overview-title">
       <h2 className={styles.sectionTitle} id="live-overview-title">Текущи данни на приложението</h2>
-      <p className={styles.muted}>Стойностите идват от разрешени заявки към приложните таблици. Нулата означава, че заявката успешно е потвърдила липса на записи.</p>
+      <p className={styles.muted}>Неизвестната наличност е отделна от потвърдена наличност. Историческите импортни записи се преглеждат през „Наследен каталог“.</p>
       <div className={styles.metricGrid}>
-        <MetricCard label="Машини" state={machines} />
-        <MetricCard label="Оферти за наем" state={rentals} />
-        <MetricCard label="Оферти за продажба" state={sales} />
-        <MetricCard label="Налични за наем" state={available} />
-        <MetricCard label="Машини за преглед" state={machineReview} />
-        <MetricCard label="Медии за одобрение" state={mediaReview} />
+        <MetricLink href="/admin/workspace/machines"><MetricCard label="Машинни досиета · всички" state={machines} /></MetricLink>
+        <MetricLink href="/admin/workspace/machines?source=m09"><MetricCard label="Досиета от M09" state={legacyMachines} /></MetricLink>
+        <MetricLink href="/admin/workspace/machines?source=other"><MetricCard label="Други · включително тестовото досие" state={otherMachines} /></MetricLink>
+        <MetricLink href="/admin/workspace/sales"><MetricCard label="Оферти за продажба" state={sales} /></MetricLink>
+        <MetricLink href="/admin/workspace/rentals"><MetricCard label="Оферти за наем" state={rentals} /></MetricLink>
+        <MetricLink href="/admin/workspace/machines?publication=draft"><MetricCard label="Машинни чернови" state={draftMachines} /></MetricLink>
+        <MetricLink href="/admin/workspace/sales?publication=draft"><MetricCard label="Чернови на продажби" state={draftSaleListings} /></MetricLink>
+        <MetricLink href="/admin/workspace/rentals?publication=draft"><MetricCard label="Чернови наеми" state={draftRentalListings} /></MetricLink>
+        <MetricLink href="/admin/workspace/machines?state=in_review"><MetricCard label="За преглед" state={machineReview} /></MetricLink>
+        <MetricLink href="/admin/workspace/machines?publication=published"><MetricCard label="Публикувани машини" state={publishedMachines} /></MetricLink>
+        <MetricLink href="/admin/workspace/sales?publication=published"><MetricCard label="Публикувани продажби" state={publishedSaleListings} /></MetricLink>
+        <MetricLink href="/admin/workspace/rentals?publication=published"><MetricCard label="Публикувани наеми" state={publishedRentalListings} /></MetricLink>
+        <MetricLink href="/admin/workspace/availability?status=available"><MetricCard label="Потвърдени като налични" state={sumCounts(availableRental, availableSale)} /></MetricLink>
+        <MetricLink href="/admin/workspace/availability?status=unknown"><MetricCard label="Наличност неизвестна" state={sumCounts(unknownRental, unknownSale)} /></MetricLink>
+        <MetricLink href="/admin/workspace/media?state=in_review"><MetricCard label="Медии за преглед" state={mediaReview} /></MetricLink>
       </div>
     </section>
     <div className={styles.dashboardColumns}>
       <section className={styles.section}>
-        <h2>Продължете работа</h2>
+          <h2>Бързи действия</h2>
         <div className={styles.quickLinks}>
-          <Link className={styles.quickLink} href="/admin/legacy"><strong>Наследен каталог</strong><span>Проверете произхода и готовността на източника</span></Link>
-          {hasPermission(access.context.roles, "content:draft") && <Link className={styles.quickLink} href="/admin/workspace/machines"><strong>Досие на машините</strong><span>Отворете подготвения каталоген модул</span></Link>}
-          {hasPermission(access.context.roles, "staff:manage") && <Link className={styles.quickLink} href="/admin/staff"><strong>Служители</strong><span>Управление на достъп според Phase 06</span></Link>}
+          {hasPermission(access.context.roles, "content:draft") && <Link className={styles.quickLink} href="/admin/workspace/machines/new"><strong>Нова машина</strong><span>Създайте машинно досие</span></Link>}
+          <Link className={styles.quickLink} href="/admin/workspace/sales"><strong>Продажби</strong><span>Прегледайте и управлявайте офертите</span></Link>
+          <Link className={styles.quickLink} href="/admin/workspace/rentals"><strong>Под наем</strong><span>Прегледайте и управлявайте офертите</span></Link>
+          {hasPermission(access.context.roles, "admin:read") && <Link className={styles.quickLink} href="/admin/workspace/documents"><strong>Добавяне на документ</strong><span>Отворете библиотеката и качете PDF</span></Link>}
         </div>
       </section>
       <section className={styles.section}>
-        <h2>Изчакващи модули</h2>
-        <StatePanel state="not_implemented">Административната активност и реалният импорт ще се покажат след одобрени работни потоци. Няма измислени събития или M09 броеве в тези показатели.</StatePanel>
+          <h2>Източници на каталога</h2>
+          <StatePanel state="ready">Тестовите и наследените данни остават достъпни през отделните работни области; този общ преглед не представя исторически стойности като потвърдени текущи данни.</StatePanel>
       </section>
     </div>
   </AdminFrame>;

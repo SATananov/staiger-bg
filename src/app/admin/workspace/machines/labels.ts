@@ -19,6 +19,10 @@ const labels: Record<string, string> = {
   rented: "Наета",
   unavailable: "Неналична",
   sold: "Продадена",
+  length: "Дължина",
+  width: "Ширина",
+  height: "Височина",
+  depth: "Дълбочина",
 };
 
 export function machineLabel(value: string | null | undefined): string {

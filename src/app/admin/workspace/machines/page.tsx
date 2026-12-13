@@ -1,90 +1,224 @@
 import Link from "next/link";
 import { requireStaffPage } from "@/lib/admin/access";
 import { AdminFrame, adminStyles as styles } from "@/app/admin/admin-ui";
-import { DataTable, FilterField, SearchField, StatePanel, StatusBadge } from "@/app/admin/ui/components";
-import { saveMachineDossier } from "./actions";
+import { DataTable, StatePanel, StatusBadge } from "@/app/admin/ui/components";
+import { buildCatalogueHref, buildCataloguePageHref, buildMachineDossierHref, resolveCataloguePageSize, type CatalogueSearch } from "./catalogue-state";
 import { machineLabel } from "./labels";
+import { chooseMachineAdminPreview, normalizedMediaRole } from "./image-selection";
+import { CataloguePhotoPreview } from "./catalogue-photo-preview";
 
-type Search = { q?: string; category?: string; state?: string; page?: string; archived?: string; sort?: string; dir?: string };
+type Search = CatalogueSearch & { archived?: string };
+type MachineRow = {
+  id: string; code: string; title: string; model: string; maker: string; category: string;
+  identity: string; condition: string; review: string; publication: string; source: string;
+  offers: string; availability: string; image: string | null; imageAlt: string; imageProvisional: boolean; keySpecs: string[];
+};
+
+function displaySpec(value: Record<string, unknown>) {
+  const raw = value.text_value ?? value.integer_value ?? value.decimal_value ?? value.enum_value;
+  if (raw !== null && raw !== undefined) return `${String(raw)}${value.value_unit ? ` ${String(value.value_unit)}` : ""}`;
+  if (typeof value.boolean_value === "boolean") return value.boolean_value ? "Да" : "Не";
+  if (value.dimensions_value && typeof value.dimensions_value === "object") {
+    return Object.entries(value.dimensions_value as Record<string, { value: string | number; unit: string }>).map(([key, part]) => `${machineLabel(key)} ${part.value} ${part.unit}`).join(" · ");
+  }
+  return "";
+}
 
 export default async function MachinesPage({ searchParams }: { searchParams: Promise<Search> }) {
   const staff = await requireStaffPage("admin:read");
-  const { q = "", category = "", state = "", page = "1", archived = "", sort = "updated_at", dir = "desc" } = await searchParams;
-  const client = staff.client;
-  const [{ data: categories, error: categoriesError }, { data: manufacturers, error: manufacturersError }] = await Promise.all([
-    client.from("categories").select("id,slug").is("deleted_at", null).eq("is_active", true).order("sort_order").limit(500),
-    client.from("manufacturers").select("id,name").order("name").limit(500),
+  const s = await searchParams;
+  const layout = s.layout === "cards" ? "cards" : "table";
+  const pageSize = resolveCataloguePageSize(s.size);
+  const page = Math.max(1, Math.min(10000, Number(s.page) || 1));
+  const q = (s.q ?? "").replace(/[,%()]/g, " ").trim().slice(0, 100);
+  const archived = s.archived === "1";
+
+  const [{ data: categories, error: categoryError }, { data: manufacturers, error: manufacturerError }, { data: categoryTranslations, error: translationError }] = await Promise.all([
+    staff.client.from("categories").select("id,slug").is("deleted_at", null).order("sort_order").limit(500),
+    staff.client.from("manufacturers").select("id,name").order("name").limit(500),
+    staff.client.from("category_translations").select("category_id,name").eq("locale", "bg-BG"),
   ]);
-  let query = client.from("machines").select("id,catalog_number,category_id,manufacturer_id,model,identity_state,condition,review_status,publication_status,deleted_at,updated_at,row_version", { count: "exact" });
-  query = archived === "1" ? query.not("deleted_at", "is", null) : query.is("deleted_at", null);
-  if (category) query = query.eq("category_id", category);
-  if (state) query = query.eq("review_status", state);
-  const term = q.replace(/[,%()]/g, " ").trim().slice(0, 80);
-  if (term) query = query.or(`catalog_number.ilike.%${term}%,model.ilike.%${term}%`);
-  const currentPage = Math.max(1, Number.parseInt(page, 10) || 1);
-  const pageSize = 20;
-  const sortColumn = (["catalog_number", "model", "updated_at", "review_status"] as const).includes(sort as "catalog_number" | "model" | "updated_at" | "review_status") ? sort as "catalog_number" | "model" | "updated_at" | "review_status" : "updated_at";
-  const { data: machines, count, error } = await query.order(sortColumn, { ascending: dir === "asc" }).order("id").range((currentPage - 1) * pageSize, currentPage * pageSize - 1);
-  const ids = (machines ?? []).map((machine) => machine.id);
-  const [{ data: listings, error: listingsError }, { data: titles, error: titlesError }] = ids.length ? await Promise.all([
-    client.from("listings").select("machine_id,kind,listing_code").in("machine_id", ids).is("deleted_at", null),
-    client.from("machine_translations").select("machine_id,title").in("machine_id", ids).eq("locale", "bg-BG"),
-  ]) : [{ data: [], error: null }, { data: [], error: null }];
-  const catNames = new Map((categories ?? []).map((row) => [row.id, row.slug]));
-  const makerNames = new Map((manufacturers ?? []).map((row) => [row.id, row.name]));
-  const listingNames = new Map<string, string[]>();
-  for (const listing of listings ?? []) listingNames.set(listing.machine_id, [...(listingNames.get(listing.machine_id) ?? []), listing.kind === "rental" ? "Наем" : "Продажба"]);
-  const titleNames = new Map((titles ?? []).map((row) => [row.machine_id, row.title]));
-  const rows = (machines ?? []).map((row) => ({
-    id: row.id, code: row.catalog_number, title: titlesError ? "Недостъпно" : titleNames.get(row.id) ?? row.model ?? "—",
-    category: categoriesError ? "Недостъпно" : catNames.get(row.category_id) ?? "—",
-    manufacturer: manufacturersError ? "Недостъпно" : makerNames.get(row.manufacturer_id ?? "") ?? "—",
-    identity: machineLabel(row.identity_state), condition: machineLabel(row.condition), review: machineLabel(row.review_status),
-    offerings: listingsError ? "Недостъпно" : listingNames.get(row.id)?.join(" · ") ?? "—",
-    archived: row.deleted_at ? "Архивирана" : machineLabel(row.publication_status),
-  }));
-  const errorMessage = error ? "Списъкът с машини не е достъпен." : null;
-  const createAvailable = !categoriesError && !manufacturersError && (categories?.length ?? 0) > 0;
+  const categoryName = new Map((categoryTranslations ?? []).map((row) => [row.category_id, row.name]));
+  let offerMachineIds: string[] | null = null;
+  if (s.offer === "sale" || s.offer === "rental") {
+    const { data: offerRows } = await staff.client.from("listings").select("machine_id").eq("kind", s.offer).is("deleted_at", null).limit(5000);
+    offerMachineIds = [...new Set((offerRows ?? []).map((row) => row.machine_id))];
+  }
+  let titleMachineIds: string[] | null = null;
+  if (q) {
+    const { data: matching } = await staff.client.from("machine_translations").select("machine_id").eq("locale", "bg-BG").ilike("title", `%${q}%`).limit(1000);
+    titleMachineIds = (matching ?? []).map((row) => row.machine_id);
+  }
+
+  let query = staff.client.from("machines").select("id,catalog_number,category_id,manufacturer_id,model,identity_state,condition,review_status,publication_status,deleted_at,updated_at,row_version", { count: "exact" });
+  query = archived ? query.not("deleted_at", "is", null) : query.is("deleted_at", null);
+  if (s.source === "m09") query = query.like("catalog_number", "M09-%");
+  else if (s.source === "other") query = query.not("catalog_number", "like", "M09-%");
+  if (s.category) query = query.eq("category_id", s.category);
+  if (s.manufacturer) query = query.eq("manufacturer_id", s.manufacturer);
+  if (s.state) query = query.eq("review_status", s.state);
+  if (s.identity) query = query.eq("identity_state", s.identity);
+  if (["draft", "published", "archived"].includes(s.publication ?? "")) query = query.eq("publication_status", s.publication!);
+  if (offerMachineIds) query = offerMachineIds.length ? query.in("id", offerMachineIds) : query.eq("id", "00000000-0000-0000-0000-000000000000");
+  if (q) {
+    const terms = [`catalog_number.ilike.%${q}%`, `model.ilike.%${q}%`];
+    if (titleMachineIds?.length) terms.push(`id.in.(${titleMachineIds.join(",")})`);
+    query = query.or(terms.join(","));
+  }
+  const sort = (["catalog_number", "model", "updated_at", "review_status"] as const).includes(s.sort as "catalog_number" | "model" | "updated_at" | "review_status") ? s.sort as "catalog_number" | "model" | "updated_at" | "review_status" : "updated_at";
+  const ascending = s.dir === "asc";
+  const { data: machines, count, error } = await query.order(sort, { ascending }).order("id").range((page - 1) * pageSize, page * pageSize - 1);
+  const machineRows = machines ?? [];
+  const ids = machineRows.map((machine) => machine.id);
+
+  const [{ data: listings, error: listingError }, { data: titles }, { data: galleryRows }] = ids.length ? await Promise.all([
+    staff.client.from("listings").select("machine_id,kind,review_status,publication_status,rental_status,sale_status").in("machine_id", ids).is("deleted_at", null),
+    staff.client.from("machine_translations").select("machine_id,title").eq("locale", "bg-BG").in("machine_id", ids),
+    staff.client.from("machine_media").select("machine_id,media_id,is_main,sort_order").in("machine_id", ids).is("deleted_at", null).order("is_main", { ascending: false }).order("sort_order").limit(pageSize * 5),
+  ]) : [{ data: [], error: null }, { data: [] }, { data: [] }];
+  const rowListings = new Map<string, NonNullable<typeof listings>>();
+  for (const listing of listings ?? []) rowListings.set(listing.machine_id, [...(rowListings.get(listing.machine_id) ?? []), listing]);
+  const candidates = new Map<string, { id: string; isMain: boolean }[]>();
+  for (const row of galleryRows ?? []) {
+    const list = candidates.get(row.machine_id) ?? [];
+    if (list.length < 10) list.push({ id: row.media_id, isMain: row.is_main });
+    candidates.set(row.machine_id, list);
+  }
+  const assetIds = [...new Set([...candidates.values()].flat().map((row) => row.id))];
+  const { data: assets } = assetIds.length ? await staff.client.from("media_assets").select("id,original_filename,mime_type,review_status,ingest_recovery_status,processing_status,source_provenance").in("id", assetIds) : { data: [] };
+  const assetById = new Map((assets ?? []).map((asset) => [asset.id, asset]));
+  const mediaByMachine = new Map<string, { id: string; provisional: boolean }>();
+  for (const [machineId, mediaRows] of candidates) {
+    const selection = chooseMachineAdminPreview(mediaRows.flatMap((row) => {
+      const asset = assetById.get(row.id);
+      return asset ? [{
+        id: row.id, isMain: row.isMain, reviewStatus: asset.review_status, role: normalizedMediaRole(asset.source_provenance),
+        filename: asset.original_filename, mimeType: asset.mime_type, ingestStatus: asset.ingest_recovery_status, processingStatus: asset.processing_status,
+      }] : [];
+    }));
+    if (selection) mediaByMachine.set(machineId, { id: selection.image.id, provisional: selection.provisional });
+  }
+
+  const specsByMachine = new Map<string, string[]>();
+  if (layout === "cards" && ids.length) {
+    const [{ data: specValues }, { data: definitions }] = await Promise.all([
+      staff.client.from("machine_specifications").select("machine_id,definition_id,text_value,integer_value,decimal_value,boolean_value,enum_value,dimensions_value,value_unit").in("machine_id", ids).limit(pageSize * 30),
+      staff.client.from("specification_definitions").select("id,stable_key,sort_order").in("category_id", [...new Set(machineRows.map((row) => row.category_id))]).eq("is_active", true).order("sort_order").limit(1000),
+    ]);
+    const definitionIds = [...new Set((specValues ?? []).map((value) => value.definition_id))];
+    const { data: specLabels } = definitionIds.length ? await staff.client.from("specification_definition_translations").select("definition_id,label").eq("locale", "bg-BG").in("definition_id", definitionIds) : { data: [] };
+    const labels = new Map((specLabels ?? []).map((label) => [label.definition_id, label.label]));
+    const orderedDefinitions = new Map((definitions ?? []).map((definition) => [definition.id, definition]));
+    for (const value of specValues ?? []) {
+      const text = displaySpec(value as unknown as Record<string, unknown>);
+      if (!text) continue;
+      const list = specsByMachine.get(value.machine_id) ?? [];
+      const label = (labels.get(value.definition_id) ?? orderedDefinitions.get(value.definition_id)?.stable_key ?? "Характеристика").replace(/[:：]\s*$/, "");
+      if (list.length < 3) list.push(`${label}: ${text}`);
+      specsByMachine.set(value.machine_id, list);
+    }
+  }
+
+  const makerName = new Map((manufacturers ?? []).map((manufacturer) => [manufacturer.id, manufacturer.name]));
+  const titleName = new Map((titles ?? []).map((row) => [row.machine_id, row.title]));
+  const rows: MachineRow[] = machineRows.map((machine) => {
+    const offers = (rowListings.get(machine.id) ?? []).filter((listing) => !s.offer || listing.kind === s.offer);
+    const offerLabels = [...new Set(offers.map((listing) => listing.kind === "sale" ? "Продажба" : "Наем"))];
+    const availability = [...new Set(offers.map((listing) => machineLabel(listing.kind === "sale" ? listing.sale_status : listing.rental_status)).filter((label) => label !== "—"))];
+    const imageSelection = mediaByMachine.get(machine.id) ?? null;
+    const image = imageSelection?.id ?? null;
+    return {
+      id: machine.id, code: machine.catalog_number, title: titleName.get(machine.id) ?? machine.model ?? "Без заглавие",
+      model: machine.model ?? "Моделът не е посочен", maker: makerName.get(machine.manufacturer_id ?? "") ?? "Производителят не е посочен",
+      category: categoryName.get(machine.category_id) ?? (categories ?? []).find((category) => category.id === machine.category_id)?.slug ?? "—",
+      identity: machineLabel(machine.identity_state), condition: machineLabel(machine.condition), review: machineLabel(machine.review_status),
+      publication: machineLabel(machine.publication_status), source: machine.catalog_number.startsWith("M09-") ? "Импортирано от стария сайт" : "Друг източник",
+      offers: listingError ? "Временно недостъпни" : offerLabels.join(" · ") || "Без активна оферта",
+      availability: availability.length ? availability.join(" · ") : "Неизвестна",
+      image, imageProvisional: imageSelection?.provisional ?? false,
+      imageAlt: image ? `${titleName.get(machine.id) ?? machine.model ?? "Машина"} — ${imageSelection?.provisional ? "временна административна визуализация" : "основна снимка"}` : "Няма налична снимка",
+      keySpecs: specsByMachine.get(machine.id) ?? [],
+    };
+  });
+  const total = count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const activeFilters = Boolean(q || s.category || s.manufacturer || s.offer || s.state || s.identity || s.publication || s.source || s.archived);
+  const returnSearch = { ...s, page: String(page), size: String(pageSize), layout };
+  const tableHref = buildCatalogueHref(returnSearch, { layout: "table", page: "1" });
+  const cardsHref = buildCatalogueHref(returnSearch, { layout: "cards", page: "1" });
+
   return <AdminFrame signedIn staff={{ email: staff.email, roles: staff.roles }}>
-    <div className={styles.pageHeading}><div><p className={styles.eyebrow}>PHASE 08.1 · КАТАЛОГ</p><h1>Досие на машините</h1><p className={styles.muted}>Един физически актив може да има отделни оферти за наем и продажба.</p></div><StatusBadge tone="ready">Чернови</StatusBadge></div>
-    {errorMessage ? <StatePanel state="unavailable">{errorMessage}</StatePanel> : <>
-      <section className={styles.section}>
-        <h2>Създай досие</h2>
-        {createAvailable ? <form action={saveMachineDossier} className={styles.form}>
-          <div className={styles.grid}>
-            <label className={styles.field}>Инвентарен номер<input className={styles.control} name="catalogNumber" required maxLength={80}/></label>
-            <label className={styles.field}>Заглавие<input className={styles.control} name="title" maxLength={240}/></label>
-            <label className={styles.field}>Категория<select className={styles.control} name="categoryId" required defaultValue=""><option value="" disabled>Изберете категория</option>{(categories ?? []).map((item) => <option value={item.id} key={item.id}>{item.slug}</option>)}</select></label>
-            <label className={styles.field}>Производител<select className={styles.control} name="manufacturerId" defaultValue=""><option value="">Непосочен</option>{(manufacturers ?? []).map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}</select></label>
-            <label className={styles.field}>Модел<input className={styles.control} name="model" maxLength={160}/></label>
-            {staff.roles.some((role) => role === "owner" || role === "admin") ? <label className={styles.field}>Техническо състояние<select className={styles.control} name="condition"><option value="unknown">Неизвестно</option><option value="operational">Работоспособна</option><option value="maintenance">В сервиз</option><option value="retired">Изведена от употреба</option></select></label> : <input type="hidden" name="condition" value="unknown"/>}
-            {staff.roles.includes("owner") && <fieldset className={styles.section}><legend>Поверителен сериен номер</legend><label className={styles.field}>Действие<select className={styles.control} name="serialAction" defaultValue="unchanged"><option value="unchanged">Без промяна</option><option value="replace">Задай или замени</option><option value="clear">Изчисти</option></select></label><label className={styles.field}>Сериен номер<input className={styles.control} name="serialNumber" autoComplete="off"/></label></fieldset>}
+    <div className={styles.pageHeading}>
+      <div><p className={styles.eyebrow}>КАТАЛОГ И МАШИННИ ДОСИЕТА</p><h1>{archived ? "Архивирани машини" : "Всички машини"}</h1><p className={styles.muted}>{s.create === "sale" ? "Изберете досие за оферта за продажба." : s.create === "rental" ? "Изберете досие за оферта за наем." : "Намерете машина и отворете досието ѝ за работа."}</p></div>
+      <Link className={styles.button} href="/admin/workspace/machines/new">Нова машина</Link>
+    </div>
+    {error ? <StatePanel state="unavailable">Списъкът с машини временно не е достъпен.</StatePanel> : <section className={`${styles.section} ${styles.catalogue}`}>
+      <form method="get" className={styles.catalogueFilters}>
+        <div className={styles.cataloguePrimaryFilters}>
+          <label className={`${styles.field} ${styles.catalogueSearch}`}>Търсене<input className={styles.control} type="search" name="q" defaultValue={s.q ?? ""} placeholder="Заглавие, модел или инвентарен №" /></label>
+          <label className={styles.field}>Оферта<select className={styles.control} name="offer" defaultValue={s.offer ?? ""}><option value="">Всички</option><option value="sale">Продажба</option><option value="rental">Наем</option></select></label>
+          <label className={styles.field}>Преглед<select className={styles.control} name="state" defaultValue={s.state ?? ""}><option value="">Всички</option>{["draft", "in_review", "approved", "rejected"].map((value) => <option key={value} value={value}>{machineLabel(value)}</option>)}</select></label>
+          <label className={styles.field}>Източник<select className={styles.control} name="source" defaultValue={s.source ?? ""}><option value="">Всички</option><option value="m09">Импортирано от стария сайт</option><option value="other">Друг източник</option></select></label>
+          <label className={styles.field}>На страница<select className={styles.control} name="size" defaultValue={String(pageSize)}><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></label>
+        </div>
+        <details className={styles.advancedFilters} open={Boolean(s.category || s.manufacturer || s.identity || s.publication || s.sort || s.dir)}>
+          <summary>Допълнителни филтри и сортиране</summary>
+          <div className={styles.advancedFilterGrid}>
+            <label className={styles.field}>Категория<select className={styles.control} name="category" defaultValue={s.category ?? ""}><option value="">Всички категории</option>{(categories ?? []).map((category) => <option key={category.id} value={category.id}>{categoryName.get(category.id) ?? category.slug}</option>)}</select></label>
+            <label className={styles.field}>Производител<select className={styles.control} name="manufacturer" defaultValue={s.manufacturer ?? ""}><option value="">Всички производители</option>{(manufacturers ?? []).map((manufacturer) => <option key={manufacturer.id} value={manufacturer.id}>{manufacturer.name}</option>)}</select></label>
+            <label className={styles.field}>Идентичност<select className={styles.control} name="identity" defaultValue={s.identity ?? ""}><option value="">Всички</option>{["unverified", "provisional", "confirmed", "rejected"].map((value) => <option key={value} value={value}>{machineLabel(value)}</option>)}</select></label>
+            <label className={styles.field}>Публикация<select className={styles.control} name="publication" defaultValue={s.publication ?? ""}><option value="">Всички</option>{["draft", "published", "archived"].map((value) => <option key={value} value={value}>{machineLabel(value)}</option>)}</select></label>
+            <label className={styles.field}>Подреди по<select className={styles.control} name="sort" defaultValue={sort}><option value="updated_at">Последна промяна</option><option value="catalog_number">Инвентарен №</option><option value="model">Модел</option><option value="review_status">Преглед</option></select></label>
+            <label className={styles.field}>Посока<select className={styles.control} name="dir" defaultValue={ascending ? "asc" : "desc"}><option value="desc">Намаляваща</option><option value="asc">Нарастваща</option></select></label>
           </div>
-          <label className={styles.field}>Описание<textarea className={styles.control} name="description" maxLength={5000} rows={3}/></label>
-          <div className={styles.grid}>{(["rental", "sale"] as const).map((kind) => <fieldset className={styles.section} key={kind}><legend>{kind === "rental" ? "Оферта за наем" : "Оферта за продажба"}</legend><label><input type="checkbox" name={`${kind}Enabled`}/> Създай оферта</label><label className={styles.field}>Код<input className={styles.control} name={`${kind}Code`} maxLength={80}/></label><label className={styles.field}>Заглавие<input className={styles.control} name={`${kind}Title`} maxLength={240}/></label><label className={styles.field}>Описание<input className={styles.control} name={`${kind}Description`} maxLength={5000}/></label></fieldset>)}</div>
-          <button className={styles.button} type="submit">Запази чернова</button>
-        </form> : <StatePanel state="unavailable">Категориите или производителите не са достъпни, или липсва категория за ново досие.</StatePanel>}
-      </section>
-      <section className={styles.section}><h2>Съществуващи машини</h2>
-        <form method="get" className={styles.grid}>
-          <SearchField id="machine-q" label="Търсене по инвентарен номер или модел" name="q" placeholder="номер или модел"/>
-          <FilterField id="machine-category" label="Категория" name="category" options={(categories ?? []).map((item) => ({ value: item.id, label: item.slug }))}/>
-          <FilterField id="machine-state" label="Преглед" name="state" options={[{ value: "draft", label: "Чернова" }, { value: "in_review", label: "За преглед" }, { value: "approved", label: "Одобрена" }, { value: "rejected", label: "Отхвърлена" }]}/>
-          <FilterField id="machine-sort" label="Подреди по" name="sort" options={[{ value: "updated_at", label: "Последна промяна" }, { value: "catalog_number", label: "Инвентарен номер" }, { value: "model", label: "Модел" }, { value: "review_status", label: "Статус на преглед" }]}/>
-          <FilterField id="machine-dir" label="Посока" name="dir" options={[{ value: "desc", label: "Низходящо" }, { value: "asc", label: "Възходящо" }]}/>
-          <label className={styles.field}>Архивирани<input type="checkbox" name="archived" value="1" defaultChecked={archived === "1"}/></label><button className={styles.secondary}>Филтрирай</button>
-        </form>
-        {titlesError && <StatePanel state="unavailable">Заглавията на машините не са достъпни.</StatePanel>}
-        <p className={styles.muted}>{count ?? "—"} записа · страница {currentPage}</p>
-        {count === null ? <StatePanel state="unavailable">Броят записи не е достъпен.</StatePanel> : <DataTable rows={rows} getRowKey={(row) => row.id} caption="Каталог машини" emptyMessage="Няма машини за избраните филтри." columns={[
-          { key: "code", label: "Инвентарен №", render: (row) => <Link href={`/admin/workspace/machines/${row.id}`}>{row.code}</Link> },
-          { key: "title", label: "Заглавие / модел", render: (row) => row.title }, { key: "category", label: "Категория", render: (row) => row.category },
-          { key: "manufacturer", label: "Производител", render: (row) => row.manufacturer }, { key: "identity", label: "Идентичност", render: (row) => row.identity },
-          { key: "condition", label: "Състояние", render: (row) => row.condition }, { key: "offerings", label: "Оферти", render: (row) => row.offerings },
-          { key: "review", label: "Преглед", render: (row) => row.review }, { key: "archived", label: "Статус", render: (row) => row.archived },
-        ]}/>}
-        <nav className={styles.pagination} aria-label="Страници"><span>Страница {currentPage} от {Math.max(1, Math.ceil((count ?? 0) / pageSize))}</span>{currentPage > 1 && <Link href={`?q=${encodeURIComponent(q)}&category=${category}&state=${state}&sort=${sortColumn}&dir=${dir}&page=${currentPage - 1}&archived=${archived}`}>Предишна</Link>}{currentPage * pageSize < (count ?? 0) && <Link href={`?q=${encodeURIComponent(q)}&category=${category}&state=${state}&sort=${sortColumn}&dir=${dir}&page=${currentPage + 1}&archived=${archived}`}>Следваща</Link>}</nav>
-      </section>
-    </>}
+        </details>
+        <input type="hidden" name="layout" value={layout} />
+        <div className={styles.catalogueFilterActions}><button className={styles.button} type="submit">Приложи филтрите</button>{activeFilters && <Link className={styles.secondary} href={buildCatalogueHref({}, { layout, page: "1", size: String(pageSize) })}>Изчисти филтрите</Link>}</div>
+      </form>
+
+      <div className={styles.catalogueResultsBar}>
+        <p><strong>{total.toLocaleString("bg-BG")}</strong> {archived ? "архивирани досиета" : "машинни досиета"}{activeFilters ? " по зададените критерии" : ""}</p>
+        <nav className={styles.viewToggle} aria-label="Изглед на каталога">
+          <Link href={tableHref} aria-current={layout === "table" ? "page" : undefined}>Таблица</Link>
+          <Link href={cardsHref} aria-current={layout === "cards" ? "page" : undefined}>Карти</Link>
+        </nav>
+      </div>
+      {translationError || categoryError || manufacturerError ? <StatePanel state="unavailable">Част от имената за филтрите временно липсват; наличните машини остават видими.</StatePanel> : null}
+
+      {layout === "cards" ? <div className={styles.machineCards}>
+        {rows.map((row) => <article className={styles.machineCard} key={row.id}>
+          {row.image ? <div className={styles.machineCardPreviewWrap}><CataloguePhotoPreview src={`/api/admin/media/${row.image}/preview?machineId=${row.id}&variant=thumbnail`} alt={row.imageAlt}/>{row.imageProvisional && <span className={styles.provisionalImageBadge}>Временен преглед</span>}</div> : <div className={styles.machineCardPreviewFallback}><span>Няма налична снимка</span></div>}
+          <div className={styles.machineCardBody}>
+            <div className={styles.machineCardMeta}><StatusBadge tone="neutral">{row.code}</StatusBadge><span>{row.source}</span></div>
+            <h2><Link href={buildMachineDossierHref(row.id, returnSearch)}>{row.title}</Link></h2>
+            <p>{row.maker} · {row.model}</p><p>{row.category}</p>
+            {row.keySpecs.length > 0 && <ul className={styles.machineCardSpecs}>{row.keySpecs.map((spec) => <li key={spec}>{spec}</li>)}</ul>}
+            <div className={styles.machineCardStatuses}><StatusBadge tone={row.review === "Одобрена" ? "ready" : "planned"}>{row.review}</StatusBadge><StatusBadge tone={row.publication === "Публикувана" ? "ready" : "neutral"}>{row.publication}</StatusBadge><span>{row.offers} · {row.availability}</span></div>
+            <Link className={styles.secondary} href={buildMachineDossierHref(row.id, returnSearch)}>Отвори досието</Link>
+          </div>
+        </article>)}
+      </div> : <DataTable rows={rows} getRowKey={(row) => row.id} caption="Каталог с машинни досиета" emptyMessage="Няма машини по зададените критерии." columns={[
+        { key: "image", label: "Снимка", render: (row) => row.image ? <span className={styles.catalogueThumbCell}><Link className={styles.catalogueThumb} href={buildMachineDossierHref(row.id, returnSearch)} aria-label={`Отвори досието за ${row.title}${row.imageProvisional ? " · временен административен преглед" : ""}`}><CataloguePhotoPreview compact src={`/api/admin/media/${row.image}/preview?machineId=${row.id}&variant=thumbnail`} alt={row.imageAlt}/></Link>{row.imageProvisional && <small className={styles.provisionalImageBadge}>Преглед</small>}</span> : <span className={styles.catalogueThumbFallback} aria-label="Няма снимка">—</span> },
+        { key: "code", label: "Инвентарен №", render: (row) => <Link className={styles.machineCodeLink} href={buildMachineDossierHref(row.id, returnSearch)}>{row.code}</Link> },
+        { key: "title", label: "Машина", render: (row) => <><Link className={styles.machineTitleLink} href={buildMachineDossierHref(row.id, returnSearch)}>{row.title}</Link><small>{row.maker} · {row.model}</small></> },
+        { key: "category", label: "Категория", render: (row) => row.category },
+        { key: "offer", label: "Продажба / наем", render: (row) => row.offers },
+        { key: "availability", label: "Наличност", render: (row) => row.availability },
+        { key: "review", label: "Преглед", render: (row) => row.review },
+        { key: "publication", label: "Публикация", render: (row) => row.publication },
+        { key: "action", label: "Действие", render: (row) => <Link className={styles.tableAction} href={buildMachineDossierHref(row.id, returnSearch)}>Отвори досието</Link> },
+      ]} />}
+
+      <nav className={styles.cataloguePagination} aria-label="Страници на каталога">
+        <span>Страница <strong>{page}</strong> от <strong>{totalPages}</strong></span>
+        <div className={styles.paginationLinks}>
+          {page > 1 && <Link href={buildCataloguePageHref(1, returnSearch)}>Първа</Link>}
+          {page > 1 && <Link href={buildCataloguePageHref(page - 1, returnSearch)}>Предишна</Link>}
+          <span aria-current="page">{page}</span>
+          {page < totalPages && <Link href={buildCataloguePageHref(page + 1, returnSearch)}>Следваща</Link>}
+          {page < totalPages && <Link href={buildCataloguePageHref(totalPages, returnSearch)}>Последна</Link>}
+        </div>
+      </nav>
+    </section>}
   </AdminFrame>;
 }

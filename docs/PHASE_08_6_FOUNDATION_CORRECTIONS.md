@@ -1,0 +1,52 @@
+# Phase 08.6 — Independent Review Corrections
+
+## Scope
+
+This correction is forward-only. The accepted `20261212000700_phase086_document_intelligence.sql` migration remains unchanged. Migration `20261212000800_phase086_foundation_corrections.sql` adds the corrected trust boundary, review snapshots, and validation rules. Package metadata and lockfiles were not changed during this correction round.
+
+## F086 resolution
+
+| Finding | Resolution |
+| --- | --- |
+| F086-01 | Extraction page persistence and terminal failure writes require a service-role JWT and EXECUTE is revoked from public, anon, and authenticated. Authenticated Owner/Admin/Editor routes still start, claim, inspect cancellation and cancel operations. The trusted route downloads the immutable version through the service client, compares byte size and SHA-256, then persists results. The database validates page and line shapes, unique page/line IDs, text-line binding and bounded numeric geometry. Failure to persist either terminal outcome returns `status_unknown` and reconciliation guidance; it is not reported as completed. Actor attribution remains the initiating staff member; event details identify the trusted processor. |
+| F086-02 | Review stores the final corrected proposal, machine row version, existing-value comparison, specification-definition snapshot, reviewer and timestamp. Validation is performed on the corrected payload through the Phase 08.2 save RPC inside a rolled-back PL/pgSQL subtransaction. Apply requires exact candidate/machine versions and snapshots; changes to proposal, machine, comparison or definition reject apply and require review again. The accepted save RPC remains the only write path for machine specifications. |
+| F086-03 | Candidate creation now checks document category associations and existing manufacturer/model restrictions, then validates the proposal through the Phase 08.2 typed specification RPC without retaining the dry-run write. Invalid proposals stay `unresolved` with a safe validation code and cannot be confirmed until corrected. Applicability is rechecked at review and apply. Source excerpts and original values remain unchanged; human review is still mandatory. |
+| F086-04 | Document detail lists durable extraction history for each available family version, status, result/error, timestamps, digest, and links to the operation workspace. Staff can reopen completed/failed/cancelled runs; authorized staff can cancel active runs. Owner/Admin recovery invokes the existing stale-operation reconciler. The processing control distinguishes persisted completion/failure/cancellation from an unknown persistence/transport state. |
+| F086-05 | Candidate creation and review use typed value editors, including row-based dimension components with explicit units. Searchable 25-row server selectors paginate machine drafts and category-scoped specification definitions. Review comparison states are presented in Bulgarian. Empty selector results and selector failures have separate states. |
+
+## OCR architecture proposal (not implemented)
+
+The earlier browser/WASM Tesseract.js proposal is superseded. Prefer one isolated, offline native worker using Tesseract 5.5.5, pinned from the signed upstream release tag at commit `4292f68` (release dated 26 November 2026). The upstream release notes describe fixes for nine security advisories and crafted-image/model crashes; this supports preferring the native worker as a controllable process boundary, but does not constitute a security guarantee. See the [Tesseract 5.5.5 release](https://github.com/tesseract-ocr/tesseract/releases/tag/5.5.5).
+
+| Component | Proposed pin | Purpose / constraint |
+| --- | --- | --- |
+| OCR engine | Tesseract 5.5.5; signed upstream tag `5.5.5`, commit prefix `4292f68`; build one x86_64 Linux binary and record the full commit and binary SHA-256 in the approved build manifest | One persistent worker process; no network at runtime; one job at a time until benchmarked. |
+| PDF rasterizer | Poppler `pdftoppm` from Poppler 26.11.0, built from the official 26.11.0 release source archive on an immutable Debian base; record the archive SHA-256 and built binary SHA-256 before release | Render one bounded page at a time at fixed DPI and pixel limits; reject unsupported/encrypted PDFs before rendering. |
+| Container base | `debian@sha256:97df7a62b82338f3c67d3a6f6c847ba44759f9c1b825cf58d3239d95a5478700` (official Debian stable-slim linux/amd64 manifest, dated 23 November 2026; Debian 13 Trixie) | Non-root UID, read-only root filesystem, no network, bounded memory/CPU/PIDs/temp storage, seccomp/AppArmor, timeout enforced by parent process. A mutable image tag alone is not acceptable. |
+| Runtime interface | Existing application submits an internal job containing immutable document-version ID and digest; worker receives bytes through a private, bounded handoff and returns page text/geometry plus engine provenance | Worker cannot access Supabase credentials, public internet, arbitrary paths or application database credentials. Server verifies source digest and persists results. |
+| Language models | `tessdata_fast` commit `87416418657359cb625c412a48b6e1d6d41c29bd`; files `bul`, `eng`, `ell`, `srp`, and `srp_latn`; record a SHA-256 for each `.traineddata` file in the build lock | This covers Bulgarian, English, Modern Greek, Serbian Cyrillic and Serbian Latin. Model digests must be resolved from one commit before implementation; do not mix model revisions. |
+| Raster formats | PPM output from `pdftoppm`, fixed monochrome/grayscale policy documented and benchmarked | No shell interpolation; invoke binary with an argument array and fixed executable path. |
+
+The upstream fast model repository is maintained separately; the pinned repository revision states compatibility with Tesseract 4 and 5 in its [commit](https://github.com/tesseract-ocr/tessdata_fast/commit/87416418657359cb625c412a48b6e1d6d41c29bd). The engine release is the signed upstream [Tesseract 5.5.5 release](https://github.com/tesseract-ocr/tesseract/releases/tag/5.5.5); Poppler 26.11.0 is listed in the [official release archive](https://poppler.freedesktop.org/releases/). The container manifest and model repository commit are pinned above. Poppler release archive SHA-256, compiled Tesseract/Poppler binary SHA-256 values, and the five model file SHA-256 values must be captured in the reproducible build lock before implementation; they are not guessed or represented as verified here. Resolve those from signed/reproducible upstream artifacts before requesting installation authorization. No packages, binary, container or models were installed in this correction round.
+
+### Required infrastructure
+
+A separate worker service/container, private queue or bounded synchronous job channel, private source-byte handoff, ephemeral encrypted scratch space, health/timeout supervision, concurrency limit, worker image registry with immutable digest, offline model packaging, logs without source text, and a retention/recovery policy. The worker must not be co-located inside a request handler where timeout cannot terminate CPU work. This preserves the existing distinction between application resource limits and hard process isolation.
+
+### Benchmark and acceptance plan
+
+Before OCR implementation, assemble synthetic and rights-cleared PDFs stratified by scan quality, skew, orientation, font size, tables, multi-column pages and all five requested language/script cases. Record truth transcripts and bounding boxes. Measure character/word error rate, field-value exact match only as an evaluation metric (never auto-approval), page latency p50/p95, peak RSS, CPU time, timeout and malformed-input behavior, and output reproducibility. Compare `tessdata_fast` with `tessdata_best` only if deployment size and latency permit; freeze the chosen model set before acceptance. Require no-network integration tests, resource-limit tests, source-digest binding, worker-crash recovery, audit verification and human review before any extracted candidate can be applied.
+
+OCR, automatic field identification, table reconstruction, DOCX and XLSX are not implemented or accepted. No publication workflow is introduced.
+
+
+## Correction-round acceptance evidence
+
+- Fresh no-volume PostgreSQL container `staiger-bg-phase086-corrections-20261212`; the full synthetic chain of 20 SQL files, including all prior Phase 04–08.6 migrations and this forward migration, executed successfully: `evidence/phase086-local/20261212_086_corrections-migration-chain.log`.
+- Actual PostgreSQL F086 targeted matrix passed: authenticated result-write denial; service-role-only complete/fail; malformed evidence rejection; initiating-staff event attribution; typed proposal dry-run and unresolved state; category/model applicability rejection; conflict acknowledgment; and rejection of apply after machine-version drift. `evidence/phase086-local/20261212_086_targeted-postgresql-corrections_06.log`. Earlier unsuccessful attempts remain in the neighboring `_01` through `_05` logs and are not represented as passes.
+- Phase 08.1 correction SQL group passed in the same disposable database and seeded only synthetic data: `evidence/phase086-local/20261212_086_f081-correction-fixture-and-regression.log`.
+- The corrected Phase 08.1 media-race runner passed in that isolated database: one main-image update, one expected stale-write rejection, one active main image; `evidence/phase086-local/phase086-phase081-media-race-detail-20261212_01.log` and `evidence/phase086-local/20261212_086_phase081-media-race-runner.log`. The earlier blocked rerun remains preserved.
+- Phase 08 source/regression tests: 58 passed, 0 failed (`evidence/phase086-local/20261212_086_phase08-tests_final2.log`). The targeted native-text PDF and source-boundary suite reports 10 passed (`evidence/phase086-local/20261212_086_corrections-targeted-tests_02.log`). These are Node tests, not browser acceptance.
+- Typecheck and lint passed (`20261212_086_typecheck_final.log`, `20261212_086_lint_final.log`). The standard Turbopack build passed (`20261212_086_turbopack-build_final.log`). Rendered-route acceptance passed for 150 HTML pages (`20261212_086_rendered-routes_final.log`).
+
+No real GoTrue-issued MFA/AAL2, PostgREST, Storage API or authenticated-browser acceptance was performed. No OCR engine/model, DOCX/XLSX parser, automatic field identification, table reconstruction, M10 import or publication workflow was implemented.

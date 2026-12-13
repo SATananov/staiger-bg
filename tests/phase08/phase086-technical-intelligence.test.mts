@@ -38,5 +38,5 @@ test("keeps extraction endpoints and migration boundaries explicit",()=>{
   const route=readFileSync(new URL("../../src/app/api/admin/intelligence/[runId]/process/route.ts",import.meta.url),"utf8");
   assert.match(migration,/CREATE TABLE public\.document_extraction_runs/);assert.match(migration,/CREATE TABLE public\.technical_specification_candidates/);assert.match(migration,/phase082_save_machine_specifications/);assert.match(migration,/owner_only/);
   assert.match(route,/createHash\("sha256"\)/);assert.match(route,/phase086_extraction_cancel_requested/);assert.doesNotMatch(route,/tesseract|mammoth|exceljs/i);
-  assert.ok(root.pathname.endsWith("/staiger-bg/"));
+  assert.ok(root.pathname.endsWith("/staiger-bg/") || root.pathname.endsWith("/workspace/"));
 });

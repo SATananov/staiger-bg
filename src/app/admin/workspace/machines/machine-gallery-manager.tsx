@@ -3,12 +3,13 @@ import galleryStyles from "@/app/admin/machine-gallery.module.css";
 import { StatePanel } from "@/app/admin/ui/components";
 import { ImageUploadControl } from "./image-upload-control";
 import { PrivateGalleryPreview } from "./private-gallery-preview";
+import { ReusableImagePicker } from "./reusable-image-picker";
 import { attachExistingMachineImage, classifyStaleMachineImageRecovery, moveMachineGalleryImage, removeMachineImageAssociation, saveMachineImageText, setMachineMainImage, retireUnassociatedMachineImage } from "./actions";
 
 const locales = [["bg-BG", "Български"], ["en-GB", "English"], ["el-GR", "Ελληνικά"], ["sr-Latn-RS", "Srpski"]] as const;
-type Asset = { id: string; original_filename: string | null; review_status: string; processing_status: string; ingest_recovery_status?: string; width_px: number | null; height_px: number | null; source_provenance?: Record<string, unknown> | null };
+type Asset = { id: string; original_filename: string | null; sha256?: string | null; review_status: string; processing_status: string; ingest_recovery_status?: string; width_px: number | null; height_px: number | null; source_provenance?: Record<string, unknown> | null };
 type GalleryImage = { media_id: string; sort_order: number; is_main: boolean; alt_text_by_locale: Record<string, string>; caption_by_locale: Record<string, string>; asset: Asset | null };
-type ReusableImage = { asset_id: string; original_filename: string; review_status: string; processing_status: string; width_px: number | null; height_px: number | null };
+type ReusableImage = { asset_id: string; original_filename: string; label: string; provisional: boolean; review_status: string; processing_status: string; width_px: number | null; height_px: number | null };
 type OrphanImage = { asset_id: string; original_filename: string; processing_status: string; ingest_recovery_status: string; created_at: string };
 
 function classificationLabel(asset: Asset | null) {
@@ -58,7 +59,8 @@ export function MachineGalleryManager({ machineId, rowVersion, images, reusableI
               {image.is_main && <span className="machine-gallery-card__main">{classificationLabel(asset) === "Снимка на машина" ? "Основно" : "Основно · преглед"}</span>}
             </div>
             <div className="machine-gallery-card__body">
-              <strong>{fileName}</strong>
+              <strong className={styles.galleryHumanLabel}>{image.is_main ? "Основна снимка" : `Изображение ${String(index + 1).padStart(2, "0")}`} · {classificationLabel(asset)}</strong>
+              <details className={styles.galleryTechnicalDetails}><summary>Име на източника и идентификатор</summary><p>{fileName}{images.filter((row) => row.asset?.original_filename === fileName).length > 1 ? ` · повтаря се ${images.filter((row) => row.asset?.original_filename === fileName).length} пъти в това досие` : ""}</p><code>{image.media_id}</code>{asset?.sha256 && <code>SHA-256 · {asset.sha256}</code>}</details>
               <p>{statusLabel(asset?.processing_status ?? "unavailable")} · {statusLabel(asset?.review_status ?? "unavailable")}</p>
               <p className="machine-gallery-card__classification">{classificationLabel(asset)}</p>
               {asset?.width_px && asset.height_px && <p>{asset.width_px} × {asset.height_px} px</p>}
@@ -94,10 +96,7 @@ export function MachineGalleryManager({ machineId, rowVersion, images, reusableI
         {orphanImages.length > 0 && <div><h3>Изображения за възстановяване или преглед</h3><p className={styles.muted}>Състоянието в хранилището се показва отделно. След 15 минути Owner или Administrator може да маркира изоставен опит за проверка. Потвърдено неуспешни, неприкачени записи могат да бъдат оттеглени без изтриване на Storage обекта.</p><ul>{orphanImages.map((asset) => {const canRetireAsset=canRetire&&asset.processing_status==="failed"&&["source_outcome_unknown","source_preserved","derivatives_incomplete"].includes(asset.ingest_recovery_status);const canClassify=canRetire&&["queued","processing"].includes(asset.processing_status);return <li key={asset.asset_id}>{asset.original_filename} · {statusLabel(asset.ingest_recovery_status)} · {statusLabel(asset.processing_status)} · {asset.asset_id}{canClassify && <form action={classifyStaleMachineImageRecovery} className={styles.actions}><input type="hidden" name="machineId" value={machineId}/><input type="hidden" name="mediaId" value={asset.asset_id}/><button className={styles.secondary}>Маркирай изчакващия опит за проверка</button></form>}{canRetireAsset && <form action={retireUnassociatedMachineImage} className={styles.actions}><input type="hidden" name="machineId" value={machineId}/><input type="hidden" name="mediaId" value={asset.asset_id}/><button className={styles.secondary}>Оттегли метаданните без изтриване на файла</button></form>}</li>})}</ul></div>}
         <ImageUploadControl machineId={machineId}/>
         <h3>Свържи съществуващо изображение</h3>
-        {reusableImages.length === 0 ? <p className={styles.muted}>Няма други обработени изображения, достъпни за тази роля.</p> : <ul>{reusableImages.map((asset) => <li key={asset.asset_id}>
-          {asset.original_filename} · {statusLabel(asset.processing_status)} · {statusLabel(asset.review_status)}
-          <form action={attachExistingMachineImage} className={styles.actions}><input type="hidden" name="machineId" value={machineId}/><input type="hidden" name="rowVersion" value={rowVersion}/><input type="hidden" name="mediaId" value={asset.asset_id}/><button className={styles.secondary}>Свържи</button></form>
-        </li>)}</ul>}
+        {reusableImages.length === 0 ? <p className={styles.muted}>Няма други обработени изображения, достъпни за тази роля.</p> : <ReusableImagePicker machineId={machineId} rowVersion={rowVersion} images={reusableImages} attachAction={attachExistingMachineImage}/>}
       </> : <p className={styles.muted}>Публикуваните изображения се управляват чрез одобрена редакция; тук са само за преглед.</p>}
       <p className={styles.muted}>Премахването засяга само връзката с това досие. Оригиналът и останалите му връзки се запазват. Не се публикуват оригинали; прегледът използва краткоживееща връзка към WebP миниатюра. Съществуващият одобрен воден знак е само за презентация и не променя качения оригинал.</p>
     </>}

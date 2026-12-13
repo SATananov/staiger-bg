@@ -1,24 +1,119 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStaffPage } from "@/lib/admin/access";
 import { WORKSPACE_MODULES } from "@/lib/admin/phase07-navigation";
 import { AdminFrame, adminStyles as styles } from "../../admin-ui";
-import { StatePanel, StatusBadge } from "../../ui/components";
-import { FileSelectionFoundation } from "../../ui/file-selection-foundation";
+import { DataTable, FilterField, SearchField, StatePanel, StatusBadge } from "../../ui/components";
+import { machineLabel } from "../machines/labels";
 
-export default async function WorkspaceModulePage({ params }: { params: Promise<{ module: string }> }) {
+type Search = { q?: string; state?: string; status?: string; publication?: string; classification?: string; create?: string; page?: string };
+const pageSize = 24;
+type Listing = { id: string; machine_id: string; kind: "sale" | "rental"; listing_code: string; review_status: string; publication_status: string; rental_status: string | null; sale_status: string | null; amount: number | null; currency: string | null; price_mode: string | null; price_unit: string | null; vat_included: boolean | null; updated_at: string };
+
+function pagerHref(page: number, search: Search) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(search)) if (value) params.set(key, value);
+  params.set("page", String(page));
+  return `?${params}`;
+}
+
+async function offerPage(slug: "sales" | "rentals", search: Search) {
+  const kind = slug === "sales" ? "sale" : "rental";
   const staff = await requireStaffPage("admin:read");
-  const { module: slug } = await params;
-  const item = WORKSPACE_MODULES.find((module) => module.slug === slug);
-  if (!item) notFound();
-  if (item.permission !== "admin:read") await requireStaffPage(item.permission);
-
+  const page = Math.max(1, Math.min(10000, Number(search.page) || 1));
+  const q = (search.q ?? "").replace(/[,%()]/g, " ").trim().slice(0, 100);
+  let ids: string[] | null = null;
+  if (q) {
+    const [{ data: codes }, { data: texts }] = await Promise.all([
+      staff.client.from("listings").select("id").eq("kind", kind).ilike("listing_code", `%${q}%`).limit(500),
+      staff.client.from("listing_translations").select("listing_id").eq("locale", "bg-BG").ilike("title", `%${q}%`).limit(500),
+    ]);
+    ids = [...new Set([...(codes ?? []).map((r) => r.id), ...(texts ?? []).map((r) => r.listing_id)])];
+    if (!ids.length) return <AdminFrame signedIn staff={{ email: staff.email, roles: staff.roles }}><StatePanel state="ready">Няма оферти, отговарящи на търсенето.</StatePanel><Link href={`/admin/workspace/${slug}`}>Изчисти търсенето</Link></AdminFrame>;
+  }
+  let query = staff.client.from("listings").select("id,machine_id,kind,listing_code,review_status,publication_status,rental_status,sale_status,amount,currency,price_mode,price_unit,vat_included,updated_at", { count: "exact" }).eq("kind", kind).is("deleted_at", null);
+  if (ids) query = query.in("id", ids);
+  if (search.state) query = query.eq("review_status", search.state);
+  if (search.status) query = query.eq(kind === "sale" ? "sale_status" : "rental_status", search.status);
+  if (["draft", "published", "archived"].includes(search.publication ?? "")) query = query.eq("publication_status", search.publication!);
+  const { data: listings, count, error } = await query.order("updated_at", { ascending: false }).range((page - 1) * pageSize, page * pageSize - 1);
+  const rows = (listings ?? []) as Listing[];
+  const machineIds = [...new Set(rows.map((r) => r.machine_id))];
+  const listingIds = rows.map((r) => r.id);
+  const [{ data: machines }, { data: titles }, { data: translations }, { data: gallery }] = machineIds.length ? await Promise.all([
+    staff.client.from("machines").select("id,catalog_number,model,category_id,manufacturer_id,identity_state,condition").in("id", machineIds),
+    staff.client.from("machine_translations").select("machine_id,title").eq("locale", "bg-BG").in("machine_id", machineIds),
+    staff.client.from("listing_translations").select("listing_id,title").eq("locale", "bg-BG").in("listing_id", listingIds),
+    staff.client.from("machine_media").select("machine_id,media_id,is_main").in("machine_id", machineIds).order("is_main", { ascending: false }).order("sort_order").limit(machineIds.length * 5),
+  ]) : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
+  const machineMap = new Map((machines ?? []).map((m) => [m.id, m]));
+  const titleMap = new Map((titles ?? []).map((t) => [t.machine_id, t.title]));
+  const listingTitleMap = new Map((translations ?? []).map((t) => [t.listing_id, t.title]));
+  const mainMedia = new Map<string, string>();
+  for (const media of gallery ?? []) if (!mainMedia.has(media.machine_id)) mainMedia.set(media.machine_id, media.media_id);
+  const displayRows = rows.map((r) => {
+    const machine = machineMap.get(r.machine_id);
+    return { ...r, machineTitle: titleMap.get(r.machine_id) ?? machine?.model ?? "Без заглавие", machineModel: machine?.model ?? "Моделът не е посочен", machineCode: machine?.catalog_number ?? "—", title: listingTitleMap.get(r.id) ?? titleMap.get(r.machine_id) ?? machine?.model ?? r.listing_code, status: kind === "sale" ? r.sale_status : r.rental_status };
+  });
+  const mediaIds = [...new Set([...mainMedia.values()])];
+  const { data: assets } = mediaIds.length ? await staff.client.from("media_assets").select("id,ingest_recovery_status,processing_status,source_provenance").in("id", mediaIds) : { data: [] };
+  const readyAssets = new Set((assets ?? []).filter((a) => {const provenance=a.source_provenance as Record<string,unknown>|null;const role=String(provenance?.source_media_classification??provenance?.content_role??"").toLowerCase().replaceAll("-","_");return a.ingest_recovery_status === "ready" && a.processing_status !== "failed" && ["machine_photo","machine_photograph","full_machine_photo","equipment_photo"].includes(role)}).map((a) => a.id));
+  const totalPages = Math.max(1, Math.ceil((count ?? 0) / pageSize));
   return <AdminFrame signedIn staff={{ email: staff.email, roles: staff.roles }}>
-    <div className={styles.pageHeading}><div><p className={styles.eyebrow}>РАБОТНА ОБЛАСТ</p><h1>{item.title}</h1><p className={styles.muted}>{item.summary}</p></div><StatusBadge tone="planned">{item.phase}</StatusBadge></div>
+    <div className={styles.pageHeading}><div><h1>{kind === "sale" ? "Продажби" : "Под наем"}</h1><p className={styles.muted}>{kind === "sale" ? "Историческите цени не потвърждават текуща оферта." : "Наличността е показана само когато е записана; липсата ѝ означава неизвестно."}</p></div><StatusBadge tone="ready">{count ?? "—"} оферти</StatusBadge></div>
     <section className={styles.section}>
-      <h2>Състояние на модула</h2>
-      <div className={styles.plannedBanner}><StatusBadge tone="planned">Предстои</StatusBadge><span>Този маршрут е защитен и подготвен за бъдеща интеграция. Той не чете или променя каталожни записи и не предлага нефункционални действия.</span></div>
-      <StatePanel state="not_implemented">Работният процес ще бъде добавен в посочената фаза след одобрение на схемата, разрешенията и тестовете.</StatePanel>
+      <form method="get" className={styles.moduleFilters}><SearchField id={`${slug}-q`} name="q" label="Търсене по оферта или машина" placeholder="Заглавие, модел или код"/><FilterField id={`${slug}-state`} name="state" label="Преглед" options={[{value:"",label:"Всички статуси"},{value:"draft",label:"Чернова"},{value:"in_review",label:"За преглед"},{value:"approved",label:"Одобрена"},{value:"rejected",label:"Отхвърлена"}]}/><FilterField id={`${slug}-availability`} name="status" label="Наличност" options={[{value:"",label:"Всички"},...(kind==="sale"?["unknown","available","reserved","sold","withdrawn"]:["unknown","available","reserved","rented","unavailable"]).map(v=>({value:v,label:machineLabel(v)}))]}/><FilterField id={`${slug}-publication`} name="publication" label="Публикация" options={[{value:"",label:"Всички"},{value:"draft",label:"Чернова"},{value:"published",label:"Публикувана"},{value:"archived",label:"Архивирана"}]}/><button className={styles.button}>Приложи филтри</button>{(search.q||search.state||search.status||search.publication)&&<Link className={styles.secondary} href={`/admin/workspace/${slug}`}>Изчисти</Link>}</form>
+      {error ? <StatePanel state="unavailable">Офертите временно не са достъпни чрез текущите права.</StatePanel> : <DataTable rows={displayRows} getRowKey={(r)=>r.id} caption={kind==="sale"?"Оферти за продажба":"Оферти за наем"} emptyMessage="Няма оферти за избраните критерии." columns={[
+        {key:"machine",label:"Машина",render:r=><div className={styles.offerMachine}>{mainMedia.get(r.machine_id)&&readyAssets.has(mainMedia.get(r.machine_id)!)&&<div className={styles.offerThumb} role="img" aria-label="Потвърдена снимка на машината" style={{backgroundImage:`url(/api/admin/media/${mainMedia.get(r.machine_id)}/preview?machineId=${r.machine_id}&variant=thumbnail)`}}/>}<span><Link href={`/admin/workspace/machines/${r.machine_id}`}><strong>{r.machineTitle}</strong></Link><small>{r.machineCode} · {r.machineModel}</small></span></div>},
+        {key:"offer",label:"Оферта",render:r=><><strong>{r.title}</strong><small>{r.listing_code}</small></>},
+        {key:"price",label:"Цена",render:r=>r.amount==null?(r.price_mode==="on_request"?"По запитване":"Не е посочена"):`${Number(r.amount).toLocaleString("bg-BG")} ${r.currency?.trim()??""}${r.price_unit?` / ${r.price_unit}`:""}${r.vat_included===null?"":" · ДДС "+(r.vat_included?"включен":"не е включен")}`},
+        {key:"availability",label:"Наличност",render:r=><StatusBadge tone={r.status==="available"?"ready":r.status==="unknown"||!r.status?"planned":"neutral"}>{machineLabel(r.status)}</StatusBadge>},
+        {key:"review",label:"Преглед",render:r=>machineLabel(r.review_status)},
+        {key:"edit",label:"Действие",render:r=><Link className={styles.secondary} href={`/admin/workspace/machines/${r.machine_id}?tab=${kind}`}>Отвори досието</Link>},
+      ]}/>}
+      <nav className={styles.pagination} aria-label="Страници"><span>Страница {page} от {totalPages}</span>{page>1&&<Link href={pagerHref(page-1,search)}>Предишна</Link>}{page<totalPages&&<Link href={pagerHref(page+1,search)}>Следваща</Link>}</nav>
     </section>
-    {(slug === "media" || slug === "documents") && <FileSelectionFoundation />}
+    <section className={styles.section}><h2>Създаване на оферта</h2><p className={styles.muted}>Офертите принадлежат към съществуващо машинно досие. Отворете досието и включете офертата в съответната секция; така не се създава дублирана машина.</p><Link className={styles.secondary} href={`/admin/workspace/machines?create=${kind}`}>Изберете машинно досие за офертата</Link></section>
   </AdminFrame>;
+}
+
+async function availabilityPage(search: Search) {
+  const staff = await requireStaffPage("admin:read");
+  const page = Math.max(1, Number(search.page) || 1);
+  let availabilityQuery=staff.client.from("listings").select("id,machine_id,kind,listing_code,rental_status,sale_status,review_status,updated_at", { count: "exact" }).is("deleted_at", null);
+  if(search.status==="unknown") availabilityQuery=availabilityQuery.or("and(kind.eq.rental,rental_status.eq.unknown),and(kind.eq.sale,sale_status.eq.unknown)");
+  if(search.status==="available") availabilityQuery=availabilityQuery.or("and(kind.eq.rental,rental_status.eq.available),and(kind.eq.sale,sale_status.eq.available)");
+  if(search.status==="reserved") availabilityQuery=availabilityQuery.or("and(kind.eq.rental,rental_status.eq.reserved),and(kind.eq.sale,sale_status.eq.reserved)");
+  if(search.status==="rented"||search.status==="unavailable") availabilityQuery=availabilityQuery.eq("kind","rental").eq("rental_status",search.status);
+  if(search.status==="sold"||search.status==="withdrawn") availabilityQuery=availabilityQuery.eq("kind","sale").eq("sale_status",search.status);
+  const { data: listings, count, error } = await availabilityQuery.order("updated_at", { ascending: false }).range((page-1)*pageSize,page*pageSize-1);
+  const rows = listings ?? [];
+  const ids = [...new Set(rows.map(r=>r.machine_id))];
+  const [{data:machines},{data:titles}] = ids.length ? await Promise.all([staff.client.from("machines").select("id,catalog_number,model").in("id",ids),staff.client.from("machine_translations").select("machine_id,title").eq("locale","bg-BG").in("machine_id",ids)]) : [{data:[]},{data:[]}];
+  const machineMap = new Map((machines??[]).map(m=>[m.id,m]));const titleMap=new Map((titles??[]).map(t=>[t.machine_id,t.title]));
+  const confirmed=rows.filter(r=>(r.kind==="rental"?r.rental_status:r.sale_status)!=="unknown"&&(r.kind==="rental"?r.rental_status:r.sale_status)!=null).length;
+  const unknown=rows.length-confirmed;
+  return <AdminFrame signedIn staff={{email:staff.email,roles:staff.roles}}><div className={styles.pageHeading}><div><h1>Наличност</h1><p className={styles.muted}>Състоянието на търговската оферта е отделно от физическото състояние и публикацията.</p></div></div><form method="get" className={styles.section}><FilterField id="availability-status" name="status" label="Записан статус" options={[{value:"",label:"Всички статуси"},...["unknown","available","reserved","rented","unavailable","sold","withdrawn"].map(value=>({value,label:machineLabel(value)}))]}/><button className={styles.button}>Филтрирай</button>{search.status&&<Link className={styles.secondary} href="/admin/workspace/availability">Изчисти</Link>}</form><div className={styles.metricGrid}><div className={styles.metricCard}><h2>Записан статус · тази страница</h2><strong className={styles.metricValue}>{confirmed}</strong></div><div className={styles.metricCard}><h2>Неизвестен статус · тази страница</h2><strong className={styles.metricValue}>{unknown}</strong><p className={styles.metricNote}>Неизвестно не означава неналично.</p></div></div><section className={styles.section}>{error?<StatePanel state="unavailable">Статусите не са достъпни.</StatePanel>:<DataTable rows={rows.map(r=>({ ...r,title:titleMap.get(r.machine_id)??machineMap.get(r.machine_id)?.model??"Без заглавие",code:machineMap.get(r.machine_id)?.catalog_number??"—",status:r.kind==="rental"?r.rental_status:r.sale_status }))} getRowKey={r=>r.id} caption="Наличност на търговските оферти" emptyMessage="Няма оферти." columns={[{key:"machine",label:"Машина",render:r=><Link href={`/admin/workspace/machines/${r.machine_id}`}>{r.title} · {r.code}</Link>},{key:"kind",label:"Вид",render:r=>r.kind==="sale"?"Продажба":"Наем"},{key:"status",label:"Записан статус",render:r=><StatusBadge tone={r.status==="unknown"||!r.status?"planned":"ready"}>{machineLabel(r.status)}</StatusBadge>},{key:"review",label:"Преглед",render:r=>machineLabel(r.review_status)},{key:"edit",label:"Действие",render:r=><Link className={styles.secondary} href={`/admin/workspace/machines/${r.machine_id}?tab=${r.kind}`}>Управлявай офертата</Link>}]}/>}<nav className={styles.pagination}><span>Страница {page} от {Math.max(1,Math.ceil((count??0)/pageSize))}</span>{page>1&&<Link href={pagerHref(page-1,search)}>Предишна</Link>}{page*pageSize<(count??0)&&<Link href={pagerHref(page+1,search)}>Следваща</Link>}</nav></section><StatePanel state="not_implemented">Резервациите се съхраняват като периоди и състояния. Календарно управление не е включено, защото изисква отделни правила за конфликти и отговорност.</StatePanel></AdminFrame>;
+}
+
+async function mediaPage(search: Search) {
+  const staff = await requireStaffPage("media:manage");
+  const page = Math.max(1, Number(search.page) || 1);const q=(search.q??"").replace(/[,%()]/g," ").trim().slice(0,100);
+  let query=staff.client.from("media_assets").select("id,original_filename,mime_type,byte_size,review_status,processing_status,ingest_recovery_status,source_provenance,created_at",{count:"exact"}).eq("media_kind","image");
+  if(q)query=query.ilike("original_filename",`%${q}%`);if(search.state)query=query.eq("review_status",search.state);
+  const allowedClasses=["machine_photo","detail_photo","technical_diagram"] as const;
+  if(allowedClasses.includes(search.classification as typeof allowedClasses[number])) query=query.filter("source_provenance->>source_media_classification","eq",search.classification!);
+  const {data:assets,count,error}=await query.order("created_at",{ascending:false}).range((page-1)*pageSize,page*pageSize-1);
+  const ids=(assets??[]).map(a=>a.id);const {data:links}=ids.length?await staff.client.from("machine_media").select("media_id,machine_id,is_main,sort_order").in("media_id",ids).order("sort_order"): {data:[]};
+  const machineIds=[...new Set((links??[]).map(l=>l.machine_id))];const {data:machines}=machineIds.length?await staff.client.from("machines").select("id,catalog_number,model").in("id",machineIds):{data:[]};const map=new Map((machines??[]).map(m=>[m.id,m]));
+  return <AdminFrame signedIn staff={{email:staff.email,roles:staff.roles}}><div className={styles.pageHeading}><div><h1>Медиен център</h1><p className={styles.muted}>Изображенията се показват само чрез упълномощен преглед. Оригиналите остават частни.</p></div><StatusBadge tone="ready">{count??"—"} файла</StatusBadge></div><section className={styles.section}><form method="get" className={styles.moduleFilters}><SearchField id="media-q" name="q" label="Оригинално име" placeholder="Име на файл"/><FilterField id="media-state" name="state" label="Преглед" options={[{value:"",label:"Всички"},{value:"draft",label:"Чернова"},{value:"in_review",label:"За преглед"},{value:"approved",label:"Одобрена"},{value:"rejected",label:"Отхвърлена"}]}/><FilterField id="media-classification" name="classification" label="Класификация" options={[{value:"",label:"Всички"},{value:"machine_photo",label:"Снимка на машина"},{value:"detail_photo",label:"Детайлна снимка"},{value:"technical_diagram",label:"Техническа схема"}]}/><button className={styles.button}>Филтрирай</button></form>{error?<StatePanel state="unavailable">Медийната библиотека не е достъпна.</StatePanel>:<div className={styles.mediaLibrary}>{(assets??[]).map(asset=>{const associations=(links??[]).filter(l=>l.media_id===asset.id);const ready=asset.ingest_recovery_status==="ready"&&asset.processing_status!=="failed";const provenance=asset.source_provenance as Record<string,unknown>|null;const role=String(provenance?.source_media_classification??provenance?.content_role??"").toLowerCase().replaceAll("-","_");const className=["machine_photo","machine_photograph","full_machine_photo","equipment_photo"].includes(role)?"Снимка на машина":["detail_photo","detail_photograph","component_photo","closeup"].includes(role)?"Детайлна снимка":["technical_diagram","diagram","schematic","technical_drawing","load_chart"].includes(role)?"Техническа схема":"Класификацията не е потвърдена";return <article className={styles.mediaCard} key={asset.id}>{ready&&associations[0]?<div className={styles.mediaCardPreview} role="img" aria-label={className} style={{backgroundImage:`url(/api/admin/media/${asset.id}/preview?machineId=${associations[0].machine_id}&variant=thumbnail)`}}/>:<div className={styles.mediaUnavailable}>Прегледът не е наличен</div>}<div><strong>{asset.original_filename??"Изображение без име"}</strong><small>{className}</small><small>{asset.mime_type??"Типът не е известен"} · {Number(asset.byte_size??0).toLocaleString("bg-BG")} байта</small><small>Проверка: {machineLabel(asset.review_status)} · {asset.processing_status??asset.ingest_recovery_status??"неизвестно"}</small><small>{associations.length?associations.map(a=><span key={a.machine_id}><Link href={`/admin/workspace/machines/${a.machine_id}?tab=gallery`}>{map.get(a.machine_id)?.catalog_number??"Машина"}{a.is_main?" · основно": ""}</Link><a href={`/api/admin/media/${asset.id}/preview?machineId=${a.machine_id}&variant=main`} target="_blank" rel="noreferrer">Отвори преглед</a></span>):"Без машинна връзка"}</small></div></article>})}</div>}<nav className={styles.pagination}><span>Страница {page} от {Math.max(1,Math.ceil((count??0)/pageSize))}</span>{page>1&&<Link href={pagerHref(page-1,search)}>Предишна</Link>}{page*pageSize<(count??0)&&<Link href={pagerHref(page+1,search)}>Следваща</Link>}</nav></section><StatePanel state="not_implemented">Качване и класификация се извършват от машинното досие, където запазват асоциации, ред и основно изображение.</StatePanel></AdminFrame>;
+}
+
+export default async function WorkspaceModulePage({ params, searchParams }: { params: Promise<{ module: string }>; searchParams: Promise<Search> }) {
+  const { module: slug } = await params;const item=WORKSPACE_MODULES.find(module=>module.slug===slug);if(!item)notFound();const search=await searchParams;
+  if(slug==="sales"||slug==="rentals")return offerPage(slug,search);
+  if(slug==="availability")return availabilityPage(search);
+  if(slug==="media")return mediaPage(search);
+  const staff=await requireStaffPage(item.permission);
+  return <AdminFrame signedIn staff={{email:staff.email,roles:staff.roles}}><div className={styles.pageHeading}><div><h1>{item.title}</h1><p className={styles.muted}>{item.summary}</p></div>{item.phase&&<StatusBadge tone="planned">{item.phase}</StatusBadge>}</div><section className={styles.section}><StatePanel state="not_implemented">Този модул все още няма поддържан административен работен процес.</StatePanel></section></AdminFrame>;
 }
