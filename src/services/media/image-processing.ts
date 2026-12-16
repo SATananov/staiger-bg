@@ -4,7 +4,7 @@ import { sha256 } from "./object-path.ts";
 import type { ImageVariant, ValidatedMediaFile } from "./types.ts";
 
 export interface ImageDerivative {
-  variant: ImageVariant;
+  variant: Exclude<ImageVariant, "branded">;
   bytes: Buffer;
   mimeType: "image/webp";
   sha256: string;
@@ -22,7 +22,7 @@ export async function generateImageDerivatives(
 ): Promise<[ImageDerivative, ImageDerivative]> {
   if (!source.mimeType.startsWith("image/")) throw new Error("Image derivatives require a validated image.");
   const keepTransparency = source.hasAlpha && !options.approvedTransparentCutout;
-  const build = async (variant: ImageVariant): Promise<ImageDerivative> => {
+  const build = async (variant: Exclude<ImageVariant, "branded">): Promise<ImageDerivative> => {
     const dimensions = variant === "main" ? MEDIA_LIMITS.main : MEDIA_LIMITS.thumbnail;
     const resized = await sharp(source.bytes, { failOn: "error", limitInputPixels: MEDIA_LIMITS.maxPixels })
       .rotate()

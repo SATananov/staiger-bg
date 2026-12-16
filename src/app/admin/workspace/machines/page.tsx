@@ -161,7 +161,7 @@ export default async function MachinesPage({ searchParams }: { searchParams: Pro
           <label className={styles.field}>Източник<select className={styles.control} name="source" defaultValue={s.source ?? ""}><option value="">Всички</option><option value="m09">Импортирано от стария сайт</option><option value="other">Друг източник</option></select></label>
           <label className={styles.field}>На страница<select className={styles.control} name="size" defaultValue={String(pageSize)}><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></label>
         </div>
-        <details className={styles.advancedFilters} open={Boolean(s.category || s.manufacturer || s.identity || s.publication || s.sort || s.dir)}>
+        <details className={styles.advancedFilters} open={Boolean(s.category || s.manufacturer || s.identity || s.publication || (s.sort && s.sort!=="updated_at") || s.dir==="asc")}>
           <summary>Допълнителни филтри и сортиране</summary>
           <div className={styles.advancedFilterGrid}>
             <label className={styles.field}>Категория<select className={styles.control} name="category" defaultValue={s.category ?? ""}><option value="">Всички категории</option>{(categories ?? []).map((category) => <option key={category.id} value={category.id}>{categoryName.get(category.id) ?? category.slug}</option>)}</select></label>
@@ -193,7 +193,7 @@ export default async function MachinesPage({ searchParams }: { searchParams: Pro
             <h2><Link href={buildMachineDossierHref(row.id, returnSearch)}>{row.title}</Link></h2>
             <p>{row.maker} · {row.model}</p><p>{row.category}</p>
             {row.keySpecs.length > 0 && <ul className={styles.machineCardSpecs}>{row.keySpecs.map((spec) => <li key={spec}>{spec}</li>)}</ul>}
-            <div className={styles.machineCardStatuses}><StatusBadge tone={row.review === "Одобрена" ? "ready" : "planned"}>{row.review}</StatusBadge><StatusBadge tone={row.publication === "Публикувана" ? "ready" : "neutral"}>{row.publication}</StatusBadge><span>{row.offers} · {row.availability}</span></div>
+            <div className={styles.machineCardStatuses}><StatusBadge tone={row.review === "Одобрена" ? "ready" : "planned"}>Преглед · {row.review}</StatusBadge><StatusBadge tone={row.publication === "Публикувана" ? "ready" : "neutral"}>Публикация · {row.publication}</StatusBadge><span>{row.offers} · {row.availability}</span></div>
             <Link className={styles.secondary} href={buildMachineDossierHref(row.id, returnSearch)}>Отвори досието</Link>
           </div>
         </article>)}

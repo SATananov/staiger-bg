@@ -5,8 +5,8 @@ export const MACHINE_PHOTO_ROLES = new Set([
   "equipment_photo",
 ]);
 
-const EXCLUDED_MEDIA_ROLES = /(?:technical[_ -]?(?:drawing|datasheet|document|documentation)|drawing|diagram|schematic|manual|catalog(?:ue)?|certificate|inspection[_ -]?document|identification[_ -]?plate|data[_ -]?plate|serial[_ -]?plate|nameplate|vin[_ -]?plate|license[_ -]?plate|plate|document)/;
-const EXCLUDED_FILE_NAMES = /(?:technical[_ -]?(?:drawing|datasheet|document)|drawing|diagram|schematic|manual|catalog(?:ue)?|certificate|inspection|identification[_ -]?plate|data[_ -]?plate|serial[_ -]?plate|nameplate|vin[_ -]?plate|license[_ -]?plate|plate|\.pdf$)/i;
+const EXCLUDED_MEDIA_ROLES = /(?:technical[_ -]?(?:drawing|datasheet|document|documentation)|drawing|diagram|schematic|manual|catalog(?:ue)?|certificate|inspection[_ -]?document|identification[_ -]?plate|data[_ -]?plate|serial[_ -]?plate|nameplate|vin[_ -]?plate|license[_ -]?plate|plate|document|diagnostic(?:[_ -]?evidence)?|service[_ -]?evidence)/;
+const EXCLUDED_FILE_NAMES = /(?:technical[_ -]?(?:drawing|datasheet|document)|drawing|diagram|schematic|manual|catalog(?:ue)?|certificate|inspection|identification[_ -]?plate|data[_ -]?plate|serial[_ -]?plate|nameplate|vin[_ -]?plate|license[_ -]?plate|diagnostic|plate|\.pdf$)/i;
 
 export function normalizedMediaRole(provenance: unknown): string {
   if (!provenance || typeof provenance !== "object") return "";
@@ -17,10 +17,14 @@ export function normalizedMediaRole(provenance: unknown): string {
   // These two unclassified SMK 80 legacy assets were visually confirmed as a
   // dimensioned machine drawing and a load chart in the authenticated gallery.
   const confirmedLegacyDiagram = /\/upload\/images\/products\/(?:80-151|80-17)\.jpg(?:[?#].*)?$/i.test(sourceUrl);
-  if (confirmedLegacyDiagram || /(?:technical[_ -]?(?:drawing|datasheet|document)|drawing|diagram|schematic|manual|catalog(?:ue)?|certificate|inspection|identification[_ -]?plate|data[_ -]?plate|serial[_ -]?plate|nameplate|vin[_ -]?plate|license[_ -]?plate|plate|\.pdf$)/i.test(sourceUrl)) {
+  if (confirmedLegacyDiagram || /(?:technical[_ -]?(?:drawing|datasheet|document)|drawing|diagram|schematic|manual|catalog(?:ue)?|certificate|inspection|identification[_ -]?plate|data[_ -]?plate|serial[_ -]?plate|nameplate|vin[_ -]?plate|license[_ -]?plate|diagnostic|service[_ -]?evidence|plate|\.pdf$)/i.test(sourceUrl)) {
     return "technical_document";
   }
   return role;
+}
+
+export function isMachineBrandingCandidate(input: MachineImageCandidate): boolean {
+  return isSafeMachinePhotoCandidate(input) && ["image/jpeg", "image/png", "image/webp"].includes(input.mimeType?.toLowerCase() ?? "");
 }
 
 export function isSafeMachinePhotoCandidate(input: {

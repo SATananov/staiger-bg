@@ -1,13 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import styles from "@/app/admin/admin.module.css";
 
-export function DossierNavigationGuard() {
+export function DossierNavigationGuard({ externalDirty = false, externalLocked = false, authoritative = false }: { externalDirty?: boolean; externalLocked?: boolean; authoritative?: boolean }) {
   const [dirtyCount, setDirtyCount] = useState(0);
+  const externalDirtyRef = useRef(externalDirty);
+  const externalLockedRef = useRef(externalLocked);
+  useEffect(() => { externalDirtyRef.current = externalDirty; }, [externalDirty]);
+  useEffect(() => { externalLockedRef.current = externalLocked; }, [externalLocked]);
   useEffect(() => {
     const dirtyForms = new Set<HTMLFormElement>();
     const markDirty = (event: Event) => {
+      if (authoritative) return;
       const target = event.target;
       if (target instanceof Element) {
         const form = target.closest("form");
@@ -15,20 +20,22 @@ export function DossierNavigationGuard() {
       }
     };
     const allowSubmit = (event: Event) => {
+      if (authoritative) return;
       if (event.target instanceof HTMLFormElement) { dirtyForms.delete(event.target); setDirtyCount(dirtyForms.size); }
     };
     const protectNavigation = (event: MouseEvent) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
       const anchor = target.closest("a[href]");
-      if (!anchor || dirtyForms.size === 0 || anchor.getAttribute("href")?.startsWith("#")) return;
+      if (anchor && externalLockedRef.current) { event.preventDefault(); event.stopPropagation(); return; }
+      if (!anchor || ((authoritative || dirtyForms.size === 0) && !externalDirtyRef.current) || anchor.getAttribute("href")?.startsWith("#")) return;
       if (!window.confirm("Имате незапазени промени. Да напуснете ли раздела без запис?")) {
         event.preventDefault();
         event.stopPropagation();
       } else { dirtyForms.clear(); setDirtyCount(0); }
     };
     const protectUnload = (event: BeforeUnloadEvent) => {
-      if (dirtyForms.size === 0) return;
+      if ((authoritative || dirtyForms.size === 0) && !externalDirtyRef.current && !externalLockedRef.current) return;
       event.preventDefault();
       event.returnValue = "";
     };
@@ -44,6 +51,6 @@ export function DossierNavigationGuard() {
       document.removeEventListener("click", protectNavigation, true);
       window.removeEventListener("beforeunload", protectUnload);
     };
-  }, []);
-  return <p className={styles.dirtyIndicator} aria-live="polite">{dirtyCount ? "Имате незапазени промени." : ""}</p>;
+  }, [authoritative]);
+  return <p className={styles.dirtyIndicator} aria-live="polite">{(!authoritative && dirtyCount > 0) || externalDirty ? "Имате незапазени промени." : ""}</p>;
 }

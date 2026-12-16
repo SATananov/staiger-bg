@@ -55,7 +55,7 @@ export function InteractiveDataTable({ rows, columns, filters = [], pageSize = 2
       {filters.map((filter) => <label className={styles.field} key={filter.key}>{filter.label}<select className={styles.control} value={filterValues[filter.key] ?? ""} onChange={(event) => { setFilterValues((values) => ({ ...values, [filter.key]: event.target.value })); setPage(1); }}><option value="">Всички</option>{filter.options.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}</select></label>)}
     </div>
     {filtered.length === 0 ? <StatePanel state="empty">Няма записи, които съвпадат с търсенето и филтрите.</StatePanel> : <>
-      <div className={`${styles.tableWrap} ${styles.responsiveTableDesktop}`}>
+      <div tabIndex={0} role="region" aria-label="Таблица с хоризонтално превъртане" className={`${styles.tableWrap} ${styles.responsiveTableDesktop}`}>
         <table className={styles.table}><caption className={styles.srOnly}>{caption}</caption>
           <thead><tr>{columns.map((column) => <th scope="col" key={column.key} aria-sort={sortKey === column.key ? (descending ? "descending" : "ascending") : "none"}>{column.sortable === false ? column.label : <button className={styles.sortButton} type="button" onClick={() => sortBy(column.key)}>{column.label}<span aria-hidden="true">{sortKey === column.key ? (descending ? " ↓" : " ↑") : " ↕"}</span></button>}</th>)}</tr></thead>
           <tbody>{visible.map((row) => <tr key={row.id}>{columns.map((column) => <td key={column.key}>{renderCell(row, column.key)}</td>)}</tr>)}</tbody>

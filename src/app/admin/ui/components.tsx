@@ -33,7 +33,7 @@ export function DataTable<Row>({ rows, columns, getRowKey, caption, emptyMessage
 }) {
   if (rows.length === 0) return <StatePanel state="empty">{emptyMessage}</StatePanel>;
   return <>
-    <div className={`${styles.tableWrap} ${styles.responsiveTableDesktop}`}>
+    <div tabIndex={0} role="region" aria-label="Таблица с хоризонтално превъртане" className={`${styles.tableWrap} ${styles.responsiveTableDesktop}`}>
       <table className={styles.table}>
         <caption className={styles.srOnly}>{caption}</caption>
         <thead><tr>{columns.map((column) => <th scope="col" key={column.key}>{column.label}</th>)}</tr></thead>

@@ -14,8 +14,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const { assetId } = await params;
   const machineId = request.nextUrl.searchParams.get("machineId") ?? "";
   const variant = request.nextUrl.searchParams.get("variant") ?? "thumbnail";
+  const derivativeId = request.nextUrl.searchParams.get("derivativeId") ?? "";
   const scope = request.nextUrl.searchParams.get("scope");
-  if (!UUID.test(assetId) || !UUID.test(machineId) || !["main", "thumbnail"].includes(variant) || (scope && scope !== "reusable")) {
+  if (!UUID.test(assetId) || !UUID.test(machineId) || !["main", "thumbnail", "branded"].includes(variant) || (scope && scope !== "reusable")
+    || (variant === "branded" && !UUID.test(derivativeId)) || (variant !== "branded" && derivativeId)) {
     return NextResponse.json({ error: "not_found" }, { status: 404, headers: noStore });
   }
   let row: { storage_bucket: string; storage_key: string } | null = null;
@@ -39,6 +41,15 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       .is("deleted_at", null).maybeSingle();
     lookupFailed = Boolean(derivativeError);
     if (!lookupFailed && derivative) row = derivative;
+  } else if (variant === "branded") {
+    const { data, error } = await access.context.client.rpc("phase121_authorized_branded_preview", {
+      p_machine_id: machineId, p_source_id: assetId, p_derivative_id: derivativeId,
+    }).maybeSingle();
+    lookupFailed = Boolean(error);
+    if (!lookupFailed && data) {
+      const exact = data as unknown as { derivative_id: string; storage_bucket: string; storage_key: string };
+      if (exact.derivative_id === derivativeId) row = exact;
+    }
   } else {
     const { data, error } = await access.context.client.rpc("phase083_authorized_machine_image_preview", {
       p_machine_id: machineId, p_media_id: assetId, p_variant: variant,

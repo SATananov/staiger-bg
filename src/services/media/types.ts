@@ -1,7 +1,7 @@
 import type { MediaBucketId } from "./buckets.ts";
 
 export type MediaKind = "image" | "document" | "private_document" | "company" | "project" | "category";
-export type ImageVariant = "main" | "thumbnail";
+export type ImageVariant = "main" | "thumbnail" | "branded";
 export type SupportedMediaMime = "image/jpeg" | "image/png" | "image/webp" | "application/pdf";
 export type Locale = "bg-BG" | "en-GB" | "el-GR" | "sr-Latn-RS";
 
@@ -57,7 +57,7 @@ export interface MediaRepositoryPort {
   createAsset(record: MediaAssetRecord): Promise<void>;
   setProcessingStatus(assetId: string, status: "processing" | "review" | "failed"): Promise<void>;
   setIngestRecoveryStatus(assetId: string, status: "source_outcome_unknown" | "source_preserved" | "derivatives_incomplete" | "ready"): Promise<void>;
-  findApprovedDerivative(assetId: string, variant: ImageVariant): Promise<MediaAssetRecord | null>;
+  findApprovedDerivative(assetId: string, variant: Exclude<ImageVariant, "branded">): Promise<MediaAssetRecord | null>;
   findAuthorizedDocument(assetId: string, verifiedActorId: string): Promise<MediaAssetRecord | null>;
   getMachineGallery(machineId: string): Promise<Array<{
     asset: MediaAssetRecord;

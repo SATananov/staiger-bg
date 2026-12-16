@@ -166,6 +166,7 @@ export async function getControlledMediaUrl(input: {
   variant?: ImageVariant;
 }): Promise<string> {
   const variant = input.variant ?? "main";
+  if (variant === "branded") throw new Error("Branded drafts are private and cannot receive a public media URL.");
   const asset = await input.services.repository.findApprovedDerivative(input.assetId, variant);
   if (!asset || asset.originalAssetId === null || asset.variant !== variant || asset.reviewStatus !== "approved") {
     throw new Error("Approved public derivative was not found.");

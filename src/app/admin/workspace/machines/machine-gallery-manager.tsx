@@ -1,13 +1,17 @@
+import Link from "next/link";
 import styles from "@/app/admin/admin.module.css";
 import galleryStyles from "@/app/admin/machine-gallery.module.css";
 import { StatePanel } from "@/app/admin/ui/components";
 import { ImageUploadControl } from "./image-upload-control";
 import { PrivateGalleryPreview } from "./private-gallery-preview";
+import type { GalleryLightboxItem } from "./private-gallery-preview";
 import { ReusableImagePicker } from "./reusable-image-picker";
 import { attachExistingMachineImage, classifyStaleMachineImageRecovery, moveMachineGalleryImage, removeMachineImageAssociation, saveMachineImageText, setMachineMainImage, retireUnassociatedMachineImage } from "./actions";
+import { isMachineBrandingCandidate, normalizedMediaRole } from "./image-selection";
+import type { StaffRole } from "@/lib/admin/permissions";
 
 const locales = [["bg-BG", "Български"], ["en-GB", "English"], ["el-GR", "Ελληνικά"], ["sr-Latn-RS", "Srpski"]] as const;
-type Asset = { id: string; original_filename: string | null; sha256?: string | null; review_status: string; processing_status: string; ingest_recovery_status?: string; width_px: number | null; height_px: number | null; source_provenance?: Record<string, unknown> | null };
+type Asset = { id: string; original_filename: string | null; mime_type: string | null; sha256?: string | null; review_status: string; processing_status: string; ingest_recovery_status?: string; width_px: number | null; height_px: number | null; source_provenance?: Record<string, unknown> | null };
 type GalleryImage = { media_id: string; sort_order: number; is_main: boolean; alt_text_by_locale: Record<string, string>; caption_by_locale: Record<string, string>; asset: Asset | null };
 type ReusableImage = { asset_id: string; original_filename: string; label: string; provisional: boolean; review_status: string; processing_status: string; width_px: number | null; height_px: number | null };
 type OrphanImage = { asset_id: string; original_filename: string; processing_status: string; ingest_recovery_status: string; created_at: string };
@@ -25,8 +29,9 @@ function statusLabel(status: string) {
   return ({ queued: "Изчаква обработка", processing: "Обработва се", review: "Обработена · чака преглед", ready: "Готова", failed: "Обработката не завърши", draft: "Чернова", in_review: "За преглед", approved: "Одобрена", rejected: "Отхвърлена", upload_pending: "Качването не е потвърдено", source_outcome_unknown: "Резултатът в хранилището е неизвестен", source_preserved: "Оригиналът е запазен · обработката изисква проверка", derivatives_incomplete: "Оригиналът е запазен · визуализациите са непълни" } as Record<string, string>)[status] ?? status;
 }
 
-export function MachineGalleryManager({ machineId, rowVersion, images, reusableImages, orphanImages, canRetire, editable, loadUnavailable, feedback }: {
+export function MachineGalleryManager({ machineId, rowVersion, images, reusableImages, orphanImages, canRetire, editable, loadUnavailable, feedback, machineLabel = "Машина", userId = "", roles = [] }: {
   machineId: string; rowVersion: number; images: GalleryImage[]; reusableImages: ReusableImage[]; orphanImages: OrphanImage[]; canRetire: boolean; editable: boolean; loadUnavailable: boolean; feedback?: string;
+  machineLabel?: string; userId?: string; roles?: StaffRole[];
 }) {
   const message = feedback === "conflict" ? "Досието се промени паралелно. Обновете страницата и опитайте отново."
     : feedback === "revision_required" ? "Публикуваните изображения изискват одобрена редакция."
@@ -44,6 +49,21 @@ export function MachineGalleryManager({ machineId, rowVersion, images, reusableI
     : feedback === "retired" ? "Непълният оригинал е маркиран за контролирано разчистване; файлът не е изтрит от хранилището."
     : null;
 
+  const previewItems: GalleryLightboxItem[] = images.flatMap((image, index) => {
+    const asset = image.asset;
+    if (!asset || asset.ingest_recovery_status !== "ready" || !["ready", "review"].includes(asset.processing_status)) return [];
+    const previewIndex = images.slice(0, index + 1).filter((candidate) => candidate.asset?.ingest_recovery_status === "ready" && ["ready", "review"].includes(candidate.asset.processing_status)).length;
+    const caption = `${machineLabel} — Снимка ${previewIndex} от ${images.filter((candidate) => candidate.asset?.ingest_recovery_status === "ready" && ["ready", "review"].includes(candidate.asset.processing_status)).length}`;
+    const alt = image.alt_text_by_locale?.["bg-BG"] || caption;
+    return [{
+      src: `/api/admin/media/${image.media_id}/preview?machineId=${machineId}&variant=thumbnail`,
+      alt,
+      caption,
+      filename: asset.original_filename ?? "Име на източника не е налично",
+      id: image.media_id,
+    }];
+  });
+
   return <section className={styles.section + " " + galleryStyles.root}>
     <h2>Галерия с изображения</h2>
     {message && <StatePanel state={feedback === "conflict" ? "error" : "ready"}>{message}</StatePanel>}
@@ -53,9 +73,16 @@ export function MachineGalleryManager({ machineId, rowVersion, images, reusableI
           const asset = image.asset;
           const fileName = asset?.original_filename ?? image.media_id;
           const altBg = image.alt_text_by_locale?.["bg-BG"] ?? "";
+          const lightboxIndex = previewItems.findIndex((item) => item.id === image.media_id);
+          const caption = lightboxIndex >= 0 ? previewItems[lightboxIndex]!.caption : `${machineLabel} — Снимка ${index + 1} от ${images.length}`;
+          const canPreview = Boolean(asset?.ingest_recovery_status === "ready" && ["ready", "review"].includes(asset.processing_status));
+          const canBrand = Boolean(asset && canPreview && isMachineBrandingCandidate({
+            id: asset.id, isMain: image.is_main, reviewStatus: asset.review_status, role: normalizedMediaRole(asset.source_provenance) ?? null,
+            filename: asset.original_filename, mimeType: asset.mime_type, ingestStatus: asset.ingest_recovery_status ?? null, processingStatus: asset.processing_status,
+          }) && (roles.some((role) => role === "owner" || role === "admin") || (editable && roles.includes("editor") && asset.source_provenance?.uploaded_by === userId)));
           return <article className="machine-gallery-card" key={image.media_id}>
             <div className="machine-gallery-card__preview">
-              {asset?.processing_status !== "failed" && asset?.ingest_recovery_status === "ready" ? <PrivateGalleryPreview src={`/api/admin/media/${image.media_id}/preview?machineId=${machineId}&variant=thumbnail`} alt={altBg || fileName}/> : <span>{statusLabel(asset?.ingest_recovery_status ?? asset?.processing_status ?? "unavailable")}</span>}
+              {canPreview && lightboxIndex >= 0 ? <PrivateGalleryPreview src={previewItems[lightboxIndex]!.src} alt={altBg || caption} items={previewItems} itemIndex={lightboxIndex}/> : <span>{statusLabel(asset?.ingest_recovery_status ?? asset?.processing_status ?? "unavailable")}</span>}
               {image.is_main && <span className="machine-gallery-card__main">{classificationLabel(asset) === "Снимка на машина" ? "Основно" : "Основно · преглед"}</span>}
             </div>
             <div className="machine-gallery-card__body">
@@ -64,6 +91,7 @@ export function MachineGalleryManager({ machineId, rowVersion, images, reusableI
               <p>{statusLabel(asset?.processing_status ?? "unavailable")} · {statusLabel(asset?.review_status ?? "unavailable")}</p>
               <p className="machine-gallery-card__classification">{classificationLabel(asset)}</p>
               {asset?.width_px && asset.height_px && <p>{asset.width_px} × {asset.height_px} px</p>}
+              {canBrand && <Link className={styles.secondary} href={`/admin/workspace/media-studio?machineId=${encodeURIComponent(machineId)}&assetId=${encodeURIComponent(image.media_id)}`}>Обработи снимката</Link>}
               {editable && <>
                 <div className="machine-gallery-card__actions">
                   <form action={moveMachineGalleryImage}>

@@ -20,6 +20,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
   ] },
   { label: "Документи и медии", items: [
     { label: "Медиен център", href: "/admin/workspace/media", permission: "media:manage" },
+    { label: "Медийно студио", href: "/admin/workspace/media-studio", permission: "content:draft" },
     { label: "Технически документи", href: "/admin/workspace/documents", permission: "admin:read" },
   ] },
   { label: "Бизнес дейности", items: [

@@ -6,7 +6,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 
 $env:M09_IMPORT_SUPABASE_URL = $api
 $env:M09_IMPORT_DOCKER_PROJECT = $project
-$env:M09_IMPORT_EXPECTED_MIGRATIONS = '21'
+$env:M09_IMPORT_EXPECTED_MIGRATIONS = '23'
 node (Join-Path $root 'scripts/m09-local-import-preflight.mjs')
 if ($LASTEXITCODE -ne 0) { throw 'Local M09 preflight did not pass.' }
 

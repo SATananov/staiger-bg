@@ -136,7 +136,7 @@ class SupabaseMediaRepository implements MediaRepositoryPort {
     failIf(error);
   }
 
-  async findApprovedDerivative(assetId: string, variant: ImageVariant): Promise<MediaAssetRecord | null> {
+  async findApprovedDerivative(assetId: string, variant: Exclude<ImageVariant, "branded">): Promise<MediaAssetRecord | null> {
     const { data, error } = await this.requestClient.rpc("phase06_approved_media_object", {
       p_asset_id: assetId,
       p_variant: variant,
