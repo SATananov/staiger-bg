@@ -134,3 +134,7 @@
 .settings .actions>button { grid-row:auto; grid-column:auto; }
 .settings .actions>.primary,.settings .actions>.hint { grid-column:1/-1; }
 @container (max-width:390px) { .settings .actions { grid-template-columns:minmax(0,1fr); } .settings .actions>button { grid-column:1/-1; } }
+
+.enginePicker { min-width: 0; border: 1px solid #d5dee8; border-radius: 8px; padding: 10px; display: grid; gap: 8px; }
+.enginePicker legend { font-weight: 600; padding: 0 4px; }
+.enginePicker label { display: flex; align-items: center; gap: 8px; font-size: .9rem; }

@@ -70,6 +70,7 @@ export default async function MediaStudioPage({ searchParams }: { searchParams: 
   return <AdminFrame signedIn staff={{ email: staff.email, roles: staff.roles }}>
     <header className={styles.pageHeading}><div><p className={styles.eyebrow}>ПОДГОТОВКА НА СНИМКИ</p><h1>Медийно студио</h1><p className={styles.muted}>{machine.catalog_number} · {machineLabel}</p></div><Link className={styles.secondary} href={returnTo}>Назад към галерията</Link></header>
     {eligibility === "excluded" ? <StatePanel state="permission_denied">Този файл не е допустима машинна снимка за обработка. Оригиналът и останалите медийни доказателства са запазени.</StatePanel> : <MediaStudioClient
+      key={`${machineId}:${assetId}`}
       machineId={machineId}
       sourceId={assetId}
       initialMode={mode === "studio" ? "studio" : "branded"}
@@ -85,7 +86,6 @@ export default async function MediaStudioPage({ searchParams }: { searchParams: 
       requiresConfirmation={eligibility === "requires_confirmation"}
       existingVariants={existingVariants}
       existingVariantsUnavailable={Boolean(brandedError)}
-      key={assetId}
     />}
   </AdminFrame>;
 }

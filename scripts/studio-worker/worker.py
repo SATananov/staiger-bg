@@ -6,6 +6,8 @@ import json
 import os
 import sys
 import time
+import threading
+import gc
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
@@ -77,12 +79,12 @@ def model_file() -> Path:
     return path
 
 
-def load_source(path: Path) -> Image.Image:
+def load_source(path: Path, max_pixels: int = MAX_IMAGE_PIXELS) -> Image.Image:
     try:
         if not path.is_file() or path.stat().st_size < 1 or path.stat().st_size > MAX_SOURCE_BYTES:
             raise WorkerFailure("image_decode")
         with Image.open(path) as raw:
-            if raw.format not in {"JPEG", "PNG", "WEBP"} or raw.width < 1 or raw.height < 1 or raw.width * raw.height > MAX_IMAGE_PIXELS:
+            if raw.format not in {"JPEG", "PNG", "WEBP"} or raw.width < 1 or raw.height < 1 or raw.width * raw.height > max_pixels:
                 raise WorkerFailure("image_decode")
             return ImageOps.exif_transpose(raw).convert("RGB")
     except WorkerFailure:
@@ -164,6 +166,158 @@ def segment(source_path: Path, mask_path: Path) -> dict[str, object]:
             "process_peak_working_set_bytes": getattr(process_memory, "peak_wset", None),
             "available_memory_bytes_before": memory.available,
         }
+
+
+
+# M12.3B.1B: pinned benchmark models. No downloads or fallback.
+AI_MODELS = {
+    "fast": ("u2netp", "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8", "u2netp.onnx", 320),
+    "precise": ("birefnet-lite-512-fp32", "1cb0fb360dadd15af77c639085d77a9df67db0c64315560c3de005f676345ac2", "birefnet-lite-512-962e67969ec6acec9c19fab76acee4f5e22e990c.onnx", 512),
+    "hybrid": ("hybrid-union-experimental", "2183d45b184acf94be1c67497489e299dc1f7c19c02686fb9f56548385ecc6b5", "", 0),
+}
+AI_VERSION = "staiger-studio-segmentation-v3"
+AI_MAX_PIXELS = 10_000_000
+
+
+def ai_prepare(image: Image.Image, mode: str) -> np.ndarray:
+    side = AI_MODELS[mode][3]
+    pixels = np.asarray(image.resize((side, side), Image.Resampling.LANCZOS), dtype=np.float32)
+    pixels /= max(float(pixels.max()), 1e-8) if mode == "fast" else 255.0
+    pixels = (pixels - np.array([.485,.456,.406], dtype=np.float32)) / np.array([.229,.224,.225], dtype=np.float32)
+    return np.ascontiguousarray(pixels.transpose(2, 0, 1)[None])
+
+
+def ai_mask(prediction: np.ndarray, size: tuple[int, int], mode: str) -> Image.Image:
+    side = AI_MODELS[mode][3]
+    pred = np.asarray(prediction, dtype=np.float32)
+    if pred.shape != (1, 1, side, side) or not np.isfinite(pred).all():
+        raise WorkerFailure("segmentation_failed")
+    pred = pred[0, 0]
+    if mode == "precise":
+        pred = 1.0 / (1.0 + np.exp(-np.clip(pred, -80, 80)))
+    low, high = float(pred.min()), float(pred.max())
+    if high - low <= 1e-6:
+        raise WorkerFailure("segmentation_failed")
+    if mode == "fast":
+        pred = (pred - low) / (high - low)
+    resample = Image.Resampling.LANCZOS if mode == "fast" else Image.Resampling.BILINEAR
+    return Image.fromarray(np.rint(pred * 255).astype("uint8")).resize(size, resample)
+
+
+def hybrid_union(fast: Image.Image, precise: Image.Image) -> Image.Image:
+    # Experimental recall-first union, NOT the unrecovered Hybrid Refined algorithm.
+    from PIL import ImageChops
+    if fast.mode != "L" or precise.mode != "L" or fast.size != precise.size:
+        raise WorkerFailure("artifact_invalid")
+    return ImageChops.lighter(fast, precise)
+
+
+def ai_model_file(home: Path, mode: str) -> Path:
+    _, expected, filename, _ = AI_MODELS[mode]
+    path = home / "models" / filename
+    try:
+        if not path.is_file() or digest(path) != expected:
+            raise WorkerFailure("model_unavailable")
+        if mode == "fast" and (path.stat().st_size > 6_000_000 or digest(path, "md5") != "8e83ca70e441ab06c318d82300c84806"):
+            raise WorkerFailure("model_unavailable")
+        if mode == "precise" and path.stat().st_size != 191877254:
+            raise WorkerFailure("model_unavailable")
+    except OSError as exc:
+        raise WorkerFailure("model_unavailable") from exc
+    return path
+
+
+@contextmanager
+def ai_memory_guard(mode: str) -> Iterator[None]:
+    minimum = (2.5 if mode == "fast" else 4) * 1024**3
+    floor = (1 if mode == "fast" else 1.5) * 1024**3
+    if psutil.virtual_memory().available < minimum:
+        raise WorkerFailure("memory_pressure")
+    stop = threading.Event()
+    def monitor() -> None:
+        proc = psutil.Process()
+        while not stop.wait(.05):
+            if psutil.virtual_memory().available < floor or proc.memory_info().rss > 2.5 * 1024**3:
+                # Dedicated worker process: terminate even if ONNX is inside native inference.
+                print(json.dumps({"error": "memory_pressure"}), file=sys.stderr, flush=True)
+                os._exit(2)
+    thread = threading.Thread(target=monitor, daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        thread.join()
+
+
+def ai_infer(image: Image.Image, model: Path, mode: str) -> tuple[Image.Image, float, float]:
+    import onnxruntime as ort
+    side = AI_MODELS[mode][3]
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = 2
+    options.inter_op_num_threads = 1
+    options.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
+    options.enable_mem_pattern = False
+    options.enable_cpu_mem_arena = False
+    start = time.perf_counter()
+    try:
+        session = ort.InferenceSession(str(model), sess_options=options, providers=["CPUExecutionProvider"])
+    except Exception as exc:
+        raise WorkerFailure("model_unavailable") from exc
+    loaded = time.perf_counter()
+    inputs = session.get_inputs()
+    if len(inputs) != 1 or inputs[0].type != "tensor(float)" or len(inputs[0].shape) != 4 or inputs[0].shape[1:] != [3, side, side] or (isinstance(inputs[0].shape[0], int) and inputs[0].shape[0] != 1) or session.get_providers() != ["CPUExecutionProvider"]:
+        raise WorkerFailure("model_unavailable")
+    try:
+        prediction = session.run([session.get_outputs()[0].name], {inputs[0].name: ai_prepare(image, mode)})[0]
+        inferred = time.perf_counter()
+        mask = ai_mask(prediction, image.size, mode)
+    except WorkerFailure:
+        raise
+    except Exception as exc:
+        raise WorkerFailure("segmentation_failed") from exc
+    finally:
+        del session
+        gc.collect()
+    return mask, loaded - start, inferred - loaded
+
+
+def segment_ai(source: Path, output: Path, home: Path, mode: str) -> dict[str, object]:
+    if mode not in AI_MODELS or not home.is_absolute():
+        raise WorkerFailure("configuration")
+    def deny_network(event: str, args: tuple[object, ...]) -> None:
+        if event in {"socket.connect", "socket.getaddrinfo", "urllib.Request"}:
+            raise WorkerFailure("model_unavailable")
+    sys.addaudithook(deny_network)
+    with inference_mutex(), ai_memory_guard(mode):
+        before = digest(source)
+        original = load_source(source, AI_MAX_PIXELS)
+        available = psutil.virtual_memory().available
+        selected = ("precise", "fast") if mode == "hybrid" else (mode,)
+        files = {name: ai_model_file(home, name) for name in selected}
+        masks = {}
+        init_seconds = inference_seconds = 0.0
+        for name in selected:
+            # Recheck available memory before loading each sequential session.
+            if psutil.virtual_memory().available < (4 if name == "precise" else 2.5) * 1024**3:
+                raise WorkerFailure("memory_pressure")
+            masks[name], init, inference = ai_infer(original, files[name], name)
+            init_seconds += init
+            inference_seconds += inference
+        mask = hybrid_union(masks["fast"], masks["precise"]) if mode == "hybrid" else masks[mode]
+        if mask.size != original.size or digest(source) != before:
+            raise WorkerFailure("artifact_invalid")
+        mask.save(output, "PNG", optimize=False)
+        memory = psutil.Process().memory_info()
+        model, checksum, _, _ = AI_MODELS[mode]
+        return {"engine_version": AI_VERSION, "model": model, "model_sha256": checksum,
+                 "model_bytes": sum(path.stat().st_size for path in files.values()),
+                 "providers": ["CPUExecutionProvider"], "threads": {"intra_op": 2, "inter_op": 1},
+                 "width": original.width, "height": original.height,
+                 "inference_seconds": round(inference_seconds, 4), "session_init_seconds": round(init_seconds, 4),
+                 "mask_sha256": digest(output), "mask_bytes": output.stat().st_size,
+                 "process_rss_bytes": memory.rss, "process_peak_working_set_bytes": getattr(memory, "peak_wset", None),
+                 "available_memory_bytes_before": available}
 
 
 def make_background(size: tuple[int, int], preset: str) -> Image.Image:
@@ -278,8 +432,13 @@ def compose(source_path: Path, mask_path: Path, output_path: Path, logo_path: Pa
 def main() -> None:
     if len(sys.argv) >= 2 and sys.argv[1] == "segment" and len(sys.argv) == 4:
         result = segment(Path(sys.argv[2]), Path(sys.argv[3]))
+    elif len(sys.argv) == 6 and sys.argv[1] == "segment-ai":
+        result = segment_ai(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), sys.argv[5])
     elif len(sys.argv) in (11,12) and sys.argv[1] == "compose":
         result = compose(*(Path(arg) for arg in sys.argv[2:6]), *sys.argv[6:])
+    elif len(sys.argv) == 13 and sys.argv[1] == "compose-ai" and sys.argv[12] in AI_MODELS:
+        result = compose(*(Path(arg) for arg in sys.argv[2:6]), *sys.argv[6:12])
+        result.update(model=AI_MODELS[sys.argv[12]][0], model_sha256=AI_MODELS[sys.argv[12]][1], engine_version=AI_VERSION)
     else:
         raise WorkerFailure("configuration")
     print(json.dumps(result, separators=(",", ":")))

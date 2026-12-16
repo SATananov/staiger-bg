@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import styles from "./studio.module.css";
 import { DEFAULT_BRANDING_SETTINGS, type BrandingSettings } from "@/services/media/branding-settings";
+import { type StudioAiMode } from "@/services/media/studio-ai-modes";
 import { DEFAULT_STUDIO_SETTINGS, STUDIO_POSITIONS, type StudioRenderSettings } from "@/services/media/studio-preview-settings";
 import { STUDIO_PREFERENCE_KEY, STUDIO_SWATCHES, parseStudioPreference, canAutoRefreshStudio, variantReviewLabel } from "./studio-ux";
 import { getLiveLogoStyle, getRendererCanvasDimensions } from "./live-preview";
@@ -64,7 +65,12 @@ export function MediaStudioClient(props: Props) {
   const router = useRouter();
   const [mode, setMode] = useState<"branded" | "studio">(props.initialMode);
   const [studioSettings, setStudioSettings] = useState<StudioRenderSettings>({ ...DEFAULT_STUDIO_SETTINGS });
+  const [aiMode, setAiMode] = useState<StudioAiMode>("fast");
   const studioMaskToken = useRef("");
+  const modeTokens = useRef<Partial<Record<StudioAiMode, string>>>({});
+  const [previewSeconds, setPreviewSeconds] = useState<number | null>(null);
+  const [previewStale, setPreviewStale] = useState(false);
+
   const autoRefreshTimer = useRef<number | null>(null);
   const [rememberStudio, setRememberStudio] = useState(false);
   const [studioPreferenceReady, setStudioPreferenceReady] = useState(false);
@@ -142,6 +148,15 @@ export function MediaStudioClient(props: Props) {
     setMessage("");
     setSavedNotice("");
     setMaskReused(false);
+    setPreviewSeconds(null); setPreviewStale(false);
+  }
+
+  function changeAiMode(next: StudioAiMode) {
+    if (next === aiMode || busy !== null || saveInFlight.current) return;
+    invalidatePreview();
+    setAiMode(next);
+    studioMaskToken.current = modeTokens.current[next] ?? "";
+    setMaskReady(Boolean(studioMaskToken.current));
   }
 
   function changeMode(next: "branded" | "studio") {
@@ -153,13 +168,17 @@ export function MediaStudioClient(props: Props) {
     setSettingsDirty(false);
     setConfirmUnclassified(false);
     setMode(next);
-    studioMaskToken.current = "";
+    studioMaskToken.current = ""; modeTokens.current = {};
     setMaskReady(false);
   }
 
   function changeStudioSetting<K extends keyof StudioRenderSettings>(key: K, value: StudioRenderSettings[K]) {
     if (saveInFlight.current) return;
-    invalidatePreview();
+    clearAutoRefresh();
+    previewRevision.current += 1;
+    activePreview.current?.abort(); activePreview.current = null;
+    setBusy(current => current === "preview" ? null : current);
+    setMessage(""); setPreviewStale(Boolean(previewUrl));
     const next = { ...studioSettings, [key]: value };
     setStudioSettings(next);
     setSettingsDirty(true);
@@ -278,13 +297,13 @@ export function MediaStudioClient(props: Props) {
         credentials: "same-origin",
         headers: { "Content-Type": "application/json", Accept: action === "preview" ? "image/webp" : "application/json" },
         signal: controller?.signal,
-        body: JSON.stringify({ machineId: props.machineId, sourceId: props.sourceId, settings: studioPreview ? (studioOverride ?? studioSettings) : settings, confirmUnclassified, ...(studioPreview ? { maskToken: studioMaskToken.current } : {}) }),
+        body: JSON.stringify({ machineId: props.machineId, sourceId: props.sourceId, settings: studioPreview ? (studioOverride ?? studioSettings) : settings, confirmUnclassified, ...(studioPreview ? { maskToken: studioMaskToken.current, aiMode } : {}) }),
       });
       if (!response.ok) {
         let code = studioPreview ? "studio_failed" : action === "preview" ? "preview_failed" : "save_unavailable";
         try { const body = await response.json() as { error?: string }; code = body.error ?? code; } catch { /* Keep action-specific fallback. */ }
         if (mounted.current && (action !== "preview" || revision === previewRevision.current)) {
-          if (studioPreview && code === "studio_mask_expired") { studioMaskToken.current = ""; setMaskReady(false); }
+          if (studioPreview && code === "studio_mask_expired") { studioMaskToken.current = ""; delete modeTokens.current[aiMode]; setMaskReady(false); }
           setMessage(errorText[code] ?? (studioPreview ? errorText.studio_failed! : errorText.save_unavailable!));
         }
         return;
@@ -296,8 +315,13 @@ export function MediaStudioClient(props: Props) {
         if (!mounted.current || revision !== previewRevision.current) { URL.revokeObjectURL(nextUrl); return; }
         if (studioPreview) {
           const token = response.headers.get("X-Studio-Mask-Token") ?? "";
-          if (!/^[0-9a-f]{64}$/.test(token)) { URL.revokeObjectURL(nextUrl); setMessage(errorText.studio_failed!); return; }
+          if (response.headers.get("X-Studio-AI-Mode") !== aiMode || !/^[0-9a-f]{64}$/.test(token)) { URL.revokeObjectURL(nextUrl); setMessage(errorText.studio_failed!); return; }
           studioMaskToken.current = token;
+          modeTokens.current[aiMode] = token;
+          const elapsedHeader = response.headers.get("X-Studio-Elapsed-Ms");
+          const elapsedMs = elapsedHeader === null ? NaN : Number(elapsedHeader);
+          setPreviewSeconds(Number.isFinite(elapsedMs) && elapsedMs >= 0 ? elapsedMs / 1000 : null);
+          setPreviewStale(false);
           setMaskReady(true);
           setMaskReused(response.headers.get("X-Studio-Mask-Reused") === "true");
         }
@@ -316,7 +340,7 @@ export function MediaStudioClient(props: Props) {
       setSavedNotice(result.idempotent ? "Същата брандирана версия вече е запазена за преглед." : "Брандираната версия е запазена като частна чернова. Тя не е публикувана.");
       router.refresh();
     } catch {
-      if (mounted.current && !(controller?.signal.aborted)) setMessage(action === "preview" ? (mode === "studio" ? errorText.studio_failed! : errorText.preview_failed!) : errorText.save_unavailable!);
+      if (mounted.current && !(controller?.signal.aborted) && (action !== "preview" || revision === previewRevision.current)) setMessage(action === "preview" ? (mode === "studio" ? errorText.studio_failed! : errorText.preview_failed!) : errorText.save_unavailable!);
     } finally {
       if (action === "save") saveInFlight.current = false;
       if (mounted.current && (action !== "preview" || revision === previewRevision.current)) setBusy(null);
@@ -340,7 +364,8 @@ export function MediaStudioClient(props: Props) {
     setBusy((current) => current === "preview" ? null : current);
     if (mode === "branded") setSettings({ ...DEFAULT_BRANDING_SETTINGS });
     else setStudioSettings({ ...DEFAULT_STUDIO_SETTINGS });
-    studioMaskToken.current = ""; setMaskReady(false); setMaskReused(false);
+    studioMaskToken.current = ""; modeTokens.current = {}; setMaskReady(false); setMaskReused(false);
+    setPreviewSeconds(null); setPreviewStale(false);
     setSettingsDirty(false);
     setConfirmUnclassified(false);
     setPreviewUrl(null);
@@ -401,8 +426,15 @@ export function MediaStudioClient(props: Props) {
         <button type="button" className={mode === "studio" ? styles.primary : styles.secondary} aria-pressed={mode === "studio"} disabled={busy !== null} onClick={() => changeMode("studio")}>Студийна обработка</button>
       </div>
       <p className={styles.hint}>{mode === "studio" ? "Премахване на оригиналния фон. Само временен преглед, без запис в хранилището." : "Оригиналът остава непроменен. Брандирането запазва фона и пропорциите."}</p>
-    {props.requiresConfirmation && <label className={`${styles.confirm} ${confirmUnclassified ? styles.confirmed : ""}`}><input type="checkbox" disabled={busy === "save"} checked={confirmUnclassified} onChange={(event) => { if (saveInFlight.current) return; clearAutoRefresh(); previewRevision.current += 1; activePreview.current?.abort(); activePreview.current = null; setBusy((current) => current === "preview" ? null : current); setConfirmUnclassified(event.target.checked); if (!event.target.checked) { studioMaskToken.current = ""; setMaskReady(false); setMaskReused(false); } setPreviewUrl(null); setPreviewKind(null); setMessage(""); }} />Потвърждавам: снимка на машина, не чертеж, документ, табелка или диагностично доказателство.</label>}
+    {props.requiresConfirmation && <label className={`${styles.confirm} ${confirmUnclassified ? styles.confirmed : ""}`}><input type="checkbox" disabled={busy === "save"} checked={confirmUnclassified} onChange={(event) => { if (saveInFlight.current) return; clearAutoRefresh(); previewRevision.current += 1; activePreview.current?.abort(); activePreview.current = null; setBusy((current) => current === "preview" ? null : current); setConfirmUnclassified(event.target.checked); if (!event.target.checked) { studioMaskToken.current = ""; modeTokens.current = {}; setMaskReady(false); setMaskReused(false); } setPreviewUrl(null); setPreviewKind(null); setPreviewSeconds(null); setPreviewStale(false); setMessage(""); }} />Потвърждавам: снимка на машина, не чертеж, документ, табелка или диагностично доказателство.</label>}
       {mode === "studio" && <>
+        <fieldset className={styles.enginePicker} disabled={busy !== null || !studioPreferenceReady}>
+          <legend>Режим на AI обработка</legend>
+          {([{ value: "fast", label: "Бърз — U²-NetP" }, { value: "precise", label: "Прецизен — BiRefNet Lite" }, { value: "hybrid", label: "Комбиниран — Hybrid (експериментален)" }] as const).map(item => <label key={item.value}><input type="radio" name="studio-ai-mode" checked={aiMode === item.value} onChange={() => changeAiMode(item.value)} />{item.label}</label>)}
+          {aiMode === "hybrid" && <p className={styles.hint}>Обединява двете маски; възможни остатъци от стария фон. Задължителен визуален преглед.</p>}
+        </fieldset>
+        {previewSeconds !== null && <p className={styles.hint}>Последен преглед: {previewSeconds.toFixed(1)} сек. (сървърна обработка)</p>}
+        {previewStale && <p role="status" className={styles.hint}>Показан е предишният резултат. Новите настройки още не са потвърдени в прегледа.</p>}
         <fieldset className={styles.presetPicker}><legend>Студиен фон</legend>
           <div className={styles.presetGrid}>{STUDIO_SWATCHES.map(({ preset, label, background }) => <button type="button" key={preset} disabled={busy !== null || !studioPreferenceReady} aria-pressed={studioSettings.preset === preset} className={styles.presetOption} onClick={() => changeStudioSetting("preset", preset)}><span className={styles.presetSwatch} style={{ background }} aria-hidden="true"/><span>{label}</span></button>)}</div>
         </fieldset>

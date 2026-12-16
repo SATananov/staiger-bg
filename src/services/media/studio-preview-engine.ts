@@ -2,10 +2,11 @@ import "server-only";
 
 import { spawn } from "node:child_process";
 import { access, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { sha256 } from "./object-path.ts";
 
+import { STUDIO_AI_IDENTITIES, STUDIO_AI_ENGINE_VERSION, type StudioAiMode } from "./studio-ai-modes.ts";
 import type { StudioPreset, StudioRenderSettings } from "./studio-preview-settings.ts";
 export const STUDIO_MODEL = "birefnet-general" as const;
 export const STUDIO_MODEL_SHA256 = "58f621f00f5d756097615970a88a791584600dcf7c45b18a0a6267535a1ebd3c";
@@ -67,15 +68,13 @@ function parseWorkerCode(stderr: string): StudioWorkerErrorCode {
 
 async function runWorker(args: string[], input: { signal?: AbortSignal; timeoutMs: number; stage: string }): Promise<string> {
   const python = process.env.STAIGER_STUDIO_PYTHON;
-  const modelHome = process.env.STAIGER_STUDIO_MODEL_HOME;
-  if (!python || !modelHome || !isAbsolute(python) || !isAbsolute(modelHome)) throw new StudioWorkerError("configuration");
-  const modelPath = join(modelHome, "models", STUDIO_MODEL, `${STUDIO_MODEL}.onnx`);
+  if (!python || !isAbsolute(python)) throw new StudioWorkerError("configuration");
   const workerPath = join(process.cwd(), "scripts", "studio-worker", "worker.py");
-  try { await Promise.all([access(python), access(workerPath), access(modelPath)]); }
+  try { await Promise.all([access(python), access(workerPath)]); }
   catch { throw new StudioWorkerError("configuration"); }
   if (input.signal?.aborted) throw new StudioWorkerError("cancelled");
 
-  const workerEnv: NodeJS.ProcessEnv = { NODE_ENV:"production", ...Object.fromEntries(["SystemRoot","PATH","TEMP","TMP","USERPROFILE","LOCALAPPDATA"].map(k=>[k,process.env[k]])), U2NET_HOME: modelHome, OMP_NUM_THREADS: "2" };
+  const workerEnv: NodeJS.ProcessEnv = { NODE_ENV:"production", ...Object.fromEntries(["SystemRoot","PATH","TEMP","TMP","USERPROFILE","LOCALAPPDATA"].map(k=>[k,process.env[k]])), OMP_NUM_THREADS: "2" };
   delete workerEnv.MODEL_CHECKSUM_DISABLED;
   return new Promise<string>((resolve, reject) => {
     const child = spawn(python, ["-I", workerPath, ...args], { cwd: process.cwd(), windowsHide: true, env: workerEnv, stdio: ["ignore", "pipe", "pipe"] });
@@ -114,7 +113,7 @@ async function runWorker(args: string[], input: { signal?: AbortSignal; timeoutM
 }
 
 export async function segmentStudioLocally(input: {
-  originalBytes: Buffer; signal?: AbortSignal; timeoutMs?: number;
+  originalBytes: Buffer; mode: StudioAiMode; signal?: AbortSignal; timeoutMs?: number;
 }): Promise<{ maskBytes: Buffer; metrics: StudioSegmentationMetrics }> {
   if (input.originalBytes.length < 1 || input.originalBytes.length > 20 * 1024 * 1024) throw new StudioWorkerError("image_decode");
   const directory = await mkdtemp(join(tmpdir(), "staiger-studio-segment-"));
@@ -122,16 +121,19 @@ export async function segmentStudioLocally(input: {
     const sourcePath = join(directory, "source.bin");
     const maskPath = join(directory, "mask.png");
     await writeFile(sourcePath, input.originalBytes, { flag: "wx", mode: 0o600 });
-    const stdout = await runWorker(["segment", sourcePath, maskPath], { signal: input.signal, timeoutMs: input.timeoutMs ?? 120_000, stage: "segment" });
+    const modelHome = process.env.STAIGER_STUDIO_BENCHMARK_HOME || join(homedir(), "Documents", "STAIGER_BG_AI_BENCHMARK");
+    if (!isAbsolute(modelHome)) throw new StudioWorkerError("configuration");
+    const identity = STUDIO_AI_IDENTITIES[input.mode];
+    const stdout = await runWorker(["segment-ai", sourcePath, maskPath, modelHome, input.mode], { signal: input.signal, timeoutMs: input.timeoutMs ?? 120_000, stage: "segment" });
     let metrics: StudioSegmentationMetrics;
     try { metrics = JSON.parse(stdout) as StudioSegmentationMetrics; } catch { throw new StudioWorkerError("output_invalid"); }
     const maskStat = await stat(maskPath).catch(() => { throw new StudioWorkerError("output_invalid"); });
     if (!maskStat.isFile() || maskStat.size < 1 || maskStat.size > 32 * 1024 * 1024) throw new StudioWorkerError("output_invalid");
     const maskBytes = await readFile(maskPath).catch(() => { throw new StudioWorkerError("output_invalid"); });
-    if (metrics.engine_version !== STUDIO_ENGINE_VERSION || metrics.model !== STUDIO_MODEL || metrics.model_sha256 !== STUDIO_MODEL_SHA256
+    if (metrics.engine_version !== STUDIO_AI_ENGINE_VERSION || metrics.model !== identity.model || metrics.model_sha256 !== identity.sha256
       || !Array.isArray(metrics.providers) || metrics.providers.length !== 1 || metrics.providers[0] !== "CPUExecutionProvider"
       || maskBytes.length < 1 || maskBytes.length > 32 * 1024 * 1024 || metrics.mask_bytes !== maskBytes.length || sha256(maskBytes) !== metrics.mask_sha256
-      || !Number.isInteger(metrics.width) || !Number.isInteger(metrics.height) || metrics.width < 1 || metrics.height < 1 || metrics.width * metrics.height > 40_000_000) {
+      || !Number.isInteger(metrics.width) || !Number.isInteger(metrics.height) || metrics.width < 1 || metrics.height < 1 || metrics.width * metrics.height > 10_000_000) {
       throw new StudioWorkerError("output_invalid");
     }
     return { maskBytes, metrics };
@@ -139,7 +141,7 @@ export async function segmentStudioLocally(input: {
 }
 
 export async function composeStudioLocally(input: {
-  originalBytes: Buffer; maskBytes: Buffer; logoPngBytes: Buffer; settings: StudioRenderSettings; signal?: AbortSignal;
+  originalBytes: Buffer; maskBytes: Buffer; logoPngBytes: Buffer; mode: StudioAiMode; settings: StudioRenderSettings; signal?: AbortSignal;
 }): Promise<{ bytes: Buffer; sha256: string; width: number; height: number; metrics: StudioCompositionMetrics }> {
   if (input.originalBytes.length < 1 || input.originalBytes.length > 20 * 1024 * 1024 || input.maskBytes.length < 1 || input.maskBytes.length > 32 * 1024 * 1024) {
     throw new StudioWorkerError("artifact_invalid");
@@ -157,19 +159,20 @@ export async function composeStudioLocally(input: {
       ...(input.settings.includeLogo ? [writeFile(logoPath, input.logoPngBytes, { flag: "wx", mode: 0o600 })] : []),
     ]);
     const { preset, includeLogo, logoWidthPercent, opacityPercent, marginPercent } = input.settings;
-    const stdout = await runWorker(["compose", sourcePath, maskPath, outputPath, logoPath, preset, String(includeLogo),
-      String(logoWidthPercent), String(opacityPercent), String(marginPercent),input.settings.position],
+    const identity = STUDIO_AI_IDENTITIES[input.mode];
+    const stdout = await runWorker(["compose-ai", sourcePath, maskPath, outputPath, logoPath, preset, String(includeLogo),
+      String(logoWidthPercent), String(opacityPercent), String(marginPercent),input.settings.position,input.mode],
     { signal: input.signal, timeoutMs: 30_000, stage: "compose" });
     let metrics: StudioCompositionMetrics;
     try { metrics = JSON.parse(stdout) as StudioCompositionMetrics; } catch { throw new StudioWorkerError("output_invalid"); }
     const outputStat = await stat(outputPath).catch(() => { throw new StudioWorkerError("output_invalid"); });
     if (!outputStat.isFile() || outputStat.size < 1 || outputStat.size > 20 * 1024 * 1024) throw new StudioWorkerError("output_invalid");
     const bytes = await readFile(outputPath).catch(() => { throw new StudioWorkerError("output_invalid"); });
-    if (bytes.length < 1 || bytes.length > 20 * 1024 * 1024 || metrics.model !== STUDIO_MODEL || metrics.model_sha256 !== STUDIO_MODEL_SHA256
-      || metrics.engine_version !== STUDIO_ENGINE_VERSION || metrics.preset !== preset || metrics.logo_enabled !== includeLogo
+    if (bytes.length < 1 || bytes.length > 20 * 1024 * 1024 || metrics.model !== identity.model || metrics.model_sha256 !== identity.sha256
+      || metrics.engine_version !== STUDIO_AI_ENGINE_VERSION || metrics.preset !== preset || metrics.logo_enabled !== includeLogo
       || metrics.position !== input.settings.position || metrics.logo_width_percent !== logoWidthPercent || metrics.opacity_percent !== opacityPercent || metrics.margin_percent !== marginPercent
       || metrics.output_bytes !== bytes.length || sha256(bytes) !== metrics.output_sha256
-      || !Number.isInteger(metrics.width) || !Number.isInteger(metrics.height) || metrics.width < 1 || metrics.height < 1 || metrics.width * metrics.height > 40_000_000) {
+      || !Number.isInteger(metrics.width) || !Number.isInteger(metrics.height) || metrics.width < 1 || metrics.height < 1 || metrics.width * metrics.height > 10_000_000) {
       throw new StudioWorkerError("output_invalid");
     }
     return { bytes, sha256: metrics.output_sha256, width: metrics.width, height: metrics.height, metrics };
