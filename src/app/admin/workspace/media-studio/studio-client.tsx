@@ -6,12 +6,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import styles from "./studio.module.css";
 import { DEFAULT_BRANDING_SETTINGS, type BrandingSettings } from "@/services/media/branding-settings";
+import { DEFAULT_STUDIO_SETTINGS, STUDIO_POSITIONS, type StudioRenderSettings } from "@/services/media/studio-preview-settings";
+import { STUDIO_PREFERENCE_KEY, STUDIO_SWATCHES, parseStudioPreference, canAutoRefreshStudio, variantReviewLabel } from "./studio-ux";
 import { getLiveLogoStyle, getRendererCanvasDimensions } from "./live-preview";
 import { DossierNavigationGuard } from "../machines/dossier-navigation-guard";
 
 type Props = {
   machineId: string;
   sourceId: string;
+  initialMode: "branded" | "studio";
   machineLabel: string;
   catalogNumber: string;
   sourceName: string;
@@ -34,6 +37,8 @@ type Props = {
 };
 
 const errorText: Record<string, string> = {
+  request_denied: "Заявката е отказана. Презаредете страницата и опитайте отново.",
+  invalid_request: "Невалидна заявка за обработка.",
   confirmation_required: "Потвърдете, че сте прегледали тази неопределена снимка и тя не е чертеж, документ, табелка или диагностично доказателство.",
   excluded: "Този файл не е допустим за брандиране.",
   invalid_settings: "Настройките са извън разрешените граници.",
@@ -45,10 +50,26 @@ const errorText: Record<string, string> = {
   preview_failed: "Прегледът не беше създаден. Оригиналът не е променен.",
   not_found: "Снимката не е достъпна за тази роля или досие.",
   unavailable: "Оригиналът временно не е достъпен.",
+  studio_unavailable: "Студийната обработка още не е конфигурирана. Можете да използвате брандирането.",
+  studio_memory_pressure: "Недостатъчно свободна памет за студийна обработка. Брандирането остава достъпно.",
+  studio_busy: "Друга студийна обработка е в ход. Опитайте след нейното приключване.",
+  studio_timeout: "Студийната обработка надхвърли разрешеното време.",
+  studio_cancelled: "Студийният преглед е отменен.",
+  studio_mask_expired: "Временната маска изтече или сървърът беше рестартиран. Създайте нов преглед.",
+  image_unsupported: "Изображението не може да бъде обработено в студиото.",
+  studio_failed: "Студийният преглед не беше създаден. Оригиналът е непроменен.",
 };
 
 export function MediaStudioClient(props: Props) {
   const router = useRouter();
+  const [mode, setMode] = useState<"branded" | "studio">(props.initialMode);
+  const [studioSettings, setStudioSettings] = useState<StudioRenderSettings>({ ...DEFAULT_STUDIO_SETTINGS });
+  const studioMaskToken = useRef("");
+  const autoRefreshTimer = useRef<number | null>(null);
+  const [rememberStudio, setRememberStudio] = useState(false);
+  const [studioPreferenceReady, setStudioPreferenceReady] = useState(false);
+  const [maskReady, setMaskReady] = useState(false);
+  const [maskReused, setMaskReused] = useState(false);
   const [settings, setSettings] = useState<BrandingSettings>({ ...DEFAULT_BRANDING_SETTINGS });
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewKind, setPreviewKind] = useState<"temporary" | "saved" | null>(null);
@@ -98,14 +119,68 @@ export function MediaStudioClient(props: Props) {
     if (id === props.sourceId) return;
     if (dirty && !window.confirm("Имате незапазени настройки. Да смените снимката и да ги отхвърлите?")) return;
     if (dirty) discardCurrentChanges();
-    router.push(`/admin/workspace/media-studio?machineId=${encodeURIComponent(props.machineId)}&assetId=${encodeURIComponent(id)}`);
+    router.push(`/admin/workspace/media-studio?machineId=${encodeURIComponent(props.machineId)}&assetId=${encodeURIComponent(id)}${mode === "studio" ? "&mode=studio" : ""}`);
   }
 
   const liveLogoStyle = getLiveLogoStyle(settings, renderCanvas);
+  const activeSettings = mode === "studio" ? studioSettings : settings;
+
+  function clearAutoRefresh() {
+    if (autoRefreshTimer.current !== null) window.clearTimeout(autoRefreshTimer.current);
+    autoRefreshTimer.current = null;
+  }
+
+  function invalidatePreview() {
+    clearAutoRefresh();
+    previewRevision.current += 1;
+    activePreview.current?.abort();
+    activePreview.current = null;
+    setBusy(current => current === "preview" ? null : current);
+    setPreviewUrl(null);
+    setPreviewKind(null);
+    setSelectedExistingId("");
+    setMessage("");
+    setSavedNotice("");
+    setMaskReused(false);
+  }
+
+  function changeMode(next: "branded" | "studio") {
+    if (next === mode || saveInFlight.current) return;
+    if (dirty && !window.confirm("Имате незапазен преглед или настройки. Да смените режима?")) return;
+    if (dirty && mode === "branded") setSettings({ ...DEFAULT_BRANDING_SETTINGS });
+    invalidatePreview();
+    if (!rememberStudio) setStudioSettings({ ...DEFAULT_STUDIO_SETTINGS });
+    setSettingsDirty(false);
+    setConfirmUnclassified(false);
+    setMode(next);
+    studioMaskToken.current = "";
+    setMaskReady(false);
+  }
+
+  function changeStudioSetting<K extends keyof StudioRenderSettings>(key: K, value: StudioRenderSettings[K]) {
+    if (saveInFlight.current) return;
+    invalidatePreview();
+    const next = { ...studioSettings, [key]: value };
+    setStudioSettings(next);
+    setSettingsDirty(true);
+    if (canAutoRefreshStudio(studioMaskToken.current, props.requiresConfirmation, confirmUnclassified)) {
+      autoRefreshTimer.current = window.setTimeout(() => {
+        autoRefreshTimer.current = null;
+        // Never start fresh inference from an automatic refresh.
+        if (canAutoRefreshStudio(studioMaskToken.current, props.requiresConfirmation, confirmUnclassified)) void submit("preview", next);
+      }, 500);
+    }
+  }
+
+  function cancelPreview() {
+    if (saveInFlight.current) return;
+    invalidatePreview();
+    setMessage("Прегледът е отменен.");
+  }
 
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; activePreview.current?.abort(); };
+    return () => { mounted.current = false; activePreview.current?.abort(); if (autoRefreshTimer.current !== null) window.clearTimeout(autoRefreshTimer.current); autoRefreshTimer.current = null; };
   }, []);
 
   useEffect(() => {
@@ -142,12 +217,32 @@ export function MediaStudioClient(props: Props) {
   }, [preferenceReady, rememberSettings, settings]);
 
   useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      try {
+        const value = parseStudioPreference(window.localStorage.getItem(STUDIO_PREFERENCE_KEY));
+        if (value) { setStudioSettings(value); setRememberStudio(true); }
+      } catch { /* Optional local preference. */ }
+      setStudioPreferenceReady(true);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  useEffect(() => {
+    if (!studioPreferenceReady) return;
+    try {
+      if (rememberStudio) window.localStorage.setItem(STUDIO_PREFERENCE_KEY, JSON.stringify(studioSettings));
+      else window.localStorage.removeItem(STUDIO_PREFERENCE_KEY);
+    } catch { /* Optional local preference. */ }
+  }, [studioPreferenceReady, rememberStudio, studioSettings]);
+
+  useEffect(() => {
     if (!previewUrl?.startsWith("blob:")) return;
     return () => URL.revokeObjectURL(previewUrl);
   }, [previewUrl]);
 
   function changeSetting(key: keyof BrandingSettings, value: number) {
     if (saveInFlight.current) return;
+    if (mode === "studio") { changeStudioSetting(key, value); return; }
     previewRevision.current += 1;
     activePreview.current?.abort();
     activePreview.current = null;
@@ -161,8 +256,9 @@ export function MediaStudioClient(props: Props) {
     setSavedNotice("");
   }
 
-  async function submit(action: "preview" | "save") {
-    if (saveInFlight.current) return;
+  async function submit(action: "preview" | "save", studioOverride?: StudioRenderSettings) {
+    clearAutoRefresh();
+    if (saveInFlight.current || (mode === "studio" && action === "save")) return;
     if (action === "preview" || action === "save") {
       if (action === "save") previewRevision.current += 1;
       activePreview.current?.abort();
@@ -176,17 +272,21 @@ export function MediaStudioClient(props: Props) {
     setMessage("");
     setSavedNotice("");
     try {
-      const response = await fetch(`/api/admin/media-studio/${action}`, {
+      const studioPreview = mode === "studio";
+      const response = await fetch(`/api/admin/media-studio/${studioPreview ? "studio-preview" : action}`, {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json", Accept: action === "preview" ? "image/webp" : "application/json" },
         signal: controller?.signal,
-        body: JSON.stringify({ machineId: props.machineId, sourceId: props.sourceId, settings, confirmUnclassified }),
+        body: JSON.stringify({ machineId: props.machineId, sourceId: props.sourceId, settings: studioPreview ? (studioOverride ?? studioSettings) : settings, confirmUnclassified, ...(studioPreview ? { maskToken: studioMaskToken.current } : {}) }),
       });
       if (!response.ok) {
-        let code = "save_unavailable";
-        try { const body = await response.json() as { error?: string }; code = body.error ?? code; } catch { code = "save_unavailable"; }
-        if (mounted.current && (action !== "preview" || revision === previewRevision.current)) setMessage(errorText[code] ?? errorText.save_unavailable!);
+        let code = studioPreview ? "studio_failed" : action === "preview" ? "preview_failed" : "save_unavailable";
+        try { const body = await response.json() as { error?: string }; code = body.error ?? code; } catch { /* Keep action-specific fallback. */ }
+        if (mounted.current && (action !== "preview" || revision === previewRevision.current)) {
+          if (studioPreview && code === "studio_mask_expired") { studioMaskToken.current = ""; setMaskReady(false); }
+          setMessage(errorText[code] ?? (studioPreview ? errorText.studio_failed! : errorText.save_unavailable!));
+        }
         return;
       }
       if (action === "preview") {
@@ -194,6 +294,13 @@ export function MediaStudioClient(props: Props) {
         if (type !== "image/webp") { if (mounted.current && revision === previewRevision.current) setMessage(errorText.preview_failed!); return; }
         const nextUrl = URL.createObjectURL(await response.blob());
         if (!mounted.current || revision !== previewRevision.current) { URL.revokeObjectURL(nextUrl); return; }
+        if (studioPreview) {
+          const token = response.headers.get("X-Studio-Mask-Token") ?? "";
+          if (!/^[0-9a-f]{64}$/.test(token)) { URL.revokeObjectURL(nextUrl); setMessage(errorText.studio_failed!); return; }
+          studioMaskToken.current = token;
+          setMaskReady(true);
+          setMaskReused(response.headers.get("X-Studio-Mask-Reused") === "true");
+        }
         setPreviewUrl(nextUrl);
         setPreviewKind("temporary");
         return;
@@ -209,7 +316,7 @@ export function MediaStudioClient(props: Props) {
       setSavedNotice(result.idempotent ? "Същата брандирана версия вече е запазена за преглед." : "Брандираната версия е запазена като частна чернова. Тя не е публикувана.");
       router.refresh();
     } catch {
-      if (mounted.current && !(controller?.signal.aborted)) setMessage(action === "preview" ? errorText.preview_failed! : errorText.save_unavailable!);
+      if (mounted.current && !(controller?.signal.aborted)) setMessage(action === "preview" ? (mode === "studio" ? errorText.studio_failed! : errorText.preview_failed!) : errorText.save_unavailable!);
     } finally {
       if (action === "save") saveInFlight.current = false;
       if (mounted.current && (action !== "preview" || revision === previewRevision.current)) setBusy(null);
@@ -226,11 +333,14 @@ export function MediaStudioClient(props: Props) {
 
   function discardCurrentChanges() {
     if (saveInFlight.current) return;
+    clearAutoRefresh();
     previewRevision.current += 1;
     activePreview.current?.abort();
     activePreview.current = null;
     setBusy((current) => current === "preview" ? null : current);
-    setSettings({ ...DEFAULT_BRANDING_SETTINGS });
+    if (mode === "branded") setSettings({ ...DEFAULT_BRANDING_SETTINGS });
+    else setStudioSettings({ ...DEFAULT_STUDIO_SETTINGS });
+    studioMaskToken.current = ""; setMaskReady(false); setMaskReused(false);
     setSettingsDirty(false);
     setConfirmUnclassified(false);
     setPreviewUrl(null);
@@ -285,42 +395,58 @@ export function MediaStudioClient(props: Props) {
     </div>
     <div className={styles.editor}>
     <form className={styles.settings} onSubmit={(event) => event.preventDefault()}>
-      <h2 id="media-studio-title">Настройки на фирменото лого</h2>
-      <p className={styles.hint}>Оригиналът остава непроменен. Брандирането запазва фона и пропорциите.</p>
-    {props.requiresConfirmation && <label className={`${styles.confirm} ${confirmUnclassified ? styles.confirmed : ""}`}><input type="checkbox" disabled={busy === "save"} checked={confirmUnclassified} onChange={(event) => { if (saveInFlight.current) return; previewRevision.current += 1; activePreview.current?.abort(); activePreview.current = null; setBusy((current) => current === "preview" ? null : current); setConfirmUnclassified(event.target.checked); setPreviewUrl(null); setPreviewKind(null); setMessage(""); }} />Прегледах снимката. Това е машинна фотография, а не технически чертеж, документ, идентификационна табелка или диагностично доказателство.</label>}
-      <label className={styles.control}>Ширина на логото <output>{settings.logoWidthPercent}%</output><input disabled={busy === "save"} type="range" min={8} max={24} step={1} value={settings.logoWidthPercent} onChange={(event) => changeSetting("logoWidthPercent", Number(event.target.value))} /></label>
-      <label className={styles.control}>Плътност <output>{settings.opacityPercent}%</output><input disabled={busy === "save"} type="range" min={30} max={90} step={5} value={settings.opacityPercent} onChange={(event) => changeSetting("opacityPercent", Number(event.target.value))} /></label>
-      <label className={styles.control}>Отстъп от ръба <output>{settings.marginPercent}%</output><input disabled={busy === "save"} type="range" min={1} max={8} step={1} value={settings.marginPercent} onChange={(event) => changeSetting("marginPercent", Number(event.target.value))} /></label>
-      <p className={styles.hint}>Позиция: горе вдясно · пълноцветно прозрачно графично лого · запазени пропорции</p>
-      <label className={styles.remember}><input type="checkbox" disabled={busy === "save"} checked={rememberSettings} onChange={(event) => { if (!saveInFlight.current) setRememberSettings(event.target.checked); }} />Запомни настройките на това устройство</label>
+      <h2 id="media-studio-title">Обработка на снимка</h2>
+      <div className={styles.modeTabs} role="group" aria-label="Режим на обработка">
+        <button type="button" className={mode === "branded" ? styles.primary : styles.secondary} aria-pressed={mode === "branded"} disabled={busy !== null} onClick={() => changeMode("branded")}>Брандиране</button>
+        <button type="button" className={mode === "studio" ? styles.primary : styles.secondary} aria-pressed={mode === "studio"} disabled={busy !== null} onClick={() => changeMode("studio")}>Студийна обработка</button>
+      </div>
+      <p className={styles.hint}>{mode === "studio" ? "Премахване на оригиналния фон. Само временен преглед, без запис в хранилището." : "Оригиналът остава непроменен. Брандирането запазва фона и пропорциите."}</p>
+    {props.requiresConfirmation && <label className={`${styles.confirm} ${confirmUnclassified ? styles.confirmed : ""}`}><input type="checkbox" disabled={busy === "save"} checked={confirmUnclassified} onChange={(event) => { if (saveInFlight.current) return; clearAutoRefresh(); previewRevision.current += 1; activePreview.current?.abort(); activePreview.current = null; setBusy((current) => current === "preview" ? null : current); setConfirmUnclassified(event.target.checked); if (!event.target.checked) { studioMaskToken.current = ""; setMaskReady(false); setMaskReused(false); } setPreviewUrl(null); setPreviewKind(null); setMessage(""); }} />Потвърждавам: снимка на машина, не чертеж, документ, табелка или диагностично доказателство.</label>}
+      {mode === "studio" && <>
+        <fieldset className={styles.presetPicker}><legend>Студиен фон</legend>
+          <div className={styles.presetGrid}>{STUDIO_SWATCHES.map(({ preset, label, background }) => <button type="button" key={preset} disabled={busy !== null || !studioPreferenceReady} aria-pressed={studioSettings.preset === preset} className={styles.presetOption} onClick={() => changeStudioSetting("preset", preset)}><span className={styles.presetSwatch} style={{ background }} aria-hidden="true"/><span>{label}</span></button>)}</div>
+        </fieldset>
+        <label className={styles.remember}><input type="checkbox" checked={studioSettings.includeLogo} disabled={busy !== null || !studioPreferenceReady} onChange={event => changeStudioSetting("includeLogo", event.target.checked)} />Добави фирмено лого</label>
+        {studioSettings.includeLogo && <div className={styles.positionPicker} role="group" aria-label="Позиция на логото">{STUDIO_POSITIONS.map((position, index) => <button type="button" key={position} className={position === studioSettings.position ? styles.primary : styles.secondary} disabled={busy !== null || !studioPreferenceReady} aria-pressed={position === studioSettings.position} aria-label={`${["Горе", "В средата", "Долу"][Math.floor(index / 3)]} — ${["вляво", "център", "вдясно"][index % 3]}`} onClick={() => changeStudioSetting("position", position)}>{["↖", "↑", "↗", "←", "•", "→", "↙", "↓", "↘"][index]}</button>)}</div>}
+      </>}
+      {(mode === "branded" || studioSettings.includeLogo) && <>
+      <label className={styles.control}>Ширина на логото <output>{activeSettings.logoWidthPercent}%</output><input disabled={busy === "save" || (mode === "studio" && (busy === "preview" || !studioPreferenceReady))} type="range" min={8} max={24} step={1} value={activeSettings.logoWidthPercent} onChange={(event) => changeSetting("logoWidthPercent", Number(event.target.value))} /></label>
+      <label className={styles.control}>Плътност <output>{activeSettings.opacityPercent}%</output><input disabled={busy === "save" || (mode === "studio" && (busy === "preview" || !studioPreferenceReady))} type="range" min={30} max={90} step={5} value={activeSettings.opacityPercent} onChange={(event) => changeSetting("opacityPercent", Number(event.target.value))} /></label>
+      <label className={styles.control}>Отстъп от ръба <output>{activeSettings.marginPercent}%</output><input disabled={busy === "save" || (mode === "studio" && (busy === "preview" || !studioPreferenceReady))} type="range" min={1} max={8} step={1} value={activeSettings.marginPercent} onChange={(event) => changeSetting("marginPercent", Number(event.target.value))} /></label>
+      </>}
+      {mode === "branded" && <><p className={styles.hint}>Позиция: горе вдясно · запазени пропорции</p>
+      <label className={styles.remember}><input type="checkbox" disabled={busy === "save"} checked={rememberSettings} onChange={(event) => { if (!saveInFlight.current) setRememberSettings(event.target.checked); }} />Запомни настройките на това устройство</label></>}
+      {mode === "studio" && <label className={styles.remember}><input type="checkbox" disabled={!studioPreferenceReady || busy !== null} checked={rememberStudio} onChange={(event) => setRememberStudio(event.target.checked)} />Запомни студийните настройки на това устройство</label>}
+      {message && <p className={styles.error} role="alert">{message}</p>}
       <div className={styles.actions}>
-        <button type="button" className={styles.primary} disabled={busy !== null || (props.requiresConfirmation && !confirmUnclassified)} onClick={() => void submit("preview")}>{busy === "preview" ? "Създава се преглед…" : "Създай преглед"}</button>
-        <button type="button" className={styles.secondary} disabled={busy !== null || (props.requiresConfirmation && !confirmUnclassified)} onClick={() => void submit("save")}>{busy === "save" ? "Записва се…" : "Запази брандираната версия"}</button>
+        <button type="button" className={styles.primary} disabled={busy !== null || (mode === "studio" && !studioPreferenceReady) || (props.requiresConfirmation && !confirmUnclassified)} onClick={() => void submit("preview")}>{busy === "preview" ? "Създава се преглед…" : mode === "studio" && maskReady ? "Обнови студийния преглед" : mode === "studio" ? "Създай студиен преглед" : "Създай преглед"}</button>
+        {mode === "branded" && <button type="button" className={styles.secondary} disabled={busy !== null || (props.requiresConfirmation && !confirmUnclassified)} onClick={() => void submit("save")}>{busy === "save" ? "Записва се…" : "Запази брандираната версия"}</button>}
+        {busy === "preview" && <button type="button" className={styles.cancel} onClick={cancelPreview}>Отмени прегледа</button>}
+        {mode === "studio" && <p className={styles.hint}>{maskReady ? "При промяна на настройките прегледът се обновява автоматично с наличната маска." : "Първият преглед изисква работещ модел за премахване на фона."} Запазването и публикуването на студийни снимки още не са достъпни.</p>}
         <button type="button" className={styles.secondary} disabled={busy !== null} onClick={discardCurrentChanges}>Възстанови настройките</button>
         <button type="button" className={styles.cancel} disabled={busy !== null} onClick={cancel}>Откажи</button>
       </div>
     </form>
-    <div className={styles.workspace} aria-label="Работно пространство за обработка на снимка">
+    <div className={styles.workspace} aria-busy={busy === "preview"} aria-label="Работно пространство за обработка на снимка">
       <nav className={styles.photoStrip} aria-label="Снимки на машината"><button type="button" className={styles.secondary} disabled={busy === "save" || photoIndex <= 0} onClick={() => { if (photoIndex > 0) navigatePhoto(props.photos[photoIndex - 1]!.id); }}>Предишна</button><div ref={thumbnailStrip} className={styles.thumbnailStrip}>{props.photos.map((photo, index) => <button type="button" key={photo.id} disabled={busy === "save"} className={photo.id === props.sourceId ? styles.photoSelected : styles.photoThumb} aria-current={photo.id === props.sourceId ? "true" : undefined} aria-label={`Отвори снимка ${index + 1}: ${photo.label}`} onClick={() => navigatePhoto(photo.id)}><img src={photo.thumbnailUrl} alt="" /><span>{index + 1}</span></button>)}</div><button type="button" className={styles.secondary} disabled={busy === "save" || photoIndex < 0 || photoIndex >= props.photos.length - 1} onClick={() => { if (photoIndex >= 0 && photoIndex < props.photos.length - 1) navigatePhoto(props.photos[photoIndex + 1]!.id); }}>Следваща</button></nav>
-      <figure><figcaption>ORIGINAL · {props.sourceDimensions}</figcaption><div className={styles.imageFrame}><img onLoad={(event) => recordSourceDimensions(event.currentTarget)} src={props.sourceUrl} alt={`${props.machineLabel} — оригинална снимка`} /></div><button type="button" className={styles.secondary} onClick={() => { setViewerZoom(1); setViewerImage("source"); }}>Увеличи оригинала</button><details><summary>Технически данни на оригинала</summary><p>{props.sourceName}</p><p>Файлът е частен и не се променя от обработката.</p></details></figure>
-      <figure><figcaption>{previewKind === "saved" ? "BRANDED · ЗАПАЗЕНА ЧАСТНА ЧЕРНОВА" : previewKind === "temporary" ? "BRANDED · СЪРВЪРЕН ПРЕГЛЕД" : "BRANDED · ЖИВ ПРЕГЛЕД"}</figcaption><div className={styles.imageFrame}>{previewUrl ? <img src={previewUrl} alt={`${props.machineLabel} — потвърден сървърен резултат`} /> : <div className={styles.liveCanvas} style={{ aspectRatio: sourceRatio, width: `min(100%, ${100 * sourceRatio}cqh)` }}><img className={styles.liveOriginal} onLoad={(event) => recordSourceDimensions(event.currentTarget)} src={props.sourceUrl} alt={`${props.machineLabel} — жив преглед върху оригинала`} /><img className={styles.liveLogo} src="/images/brand/logo-vector.svg" alt="" aria-hidden="true" style={liveLogoStyle} /></div>}</div><button type="button" className={styles.secondary} onClick={() => { setViewerZoom(1); setViewerImage("result"); }}>Увеличи брандирания резултат</button><p className={styles.hint}>{previewKind === "saved" ? "Версията е частна и чака отделно одобрение." : previewKind === "temporary" ? "Сървърно изобразяване от оригинала. Временно, без запис." : "Интерактивен локален преглед. Запазването изобразява отново с авторитетния сървърен рендерер."}</p></figure>
+      <figure><figcaption>ОРИГИНАЛ · {props.sourceDimensions}</figcaption><div className={styles.imageFrame}><img onLoad={(event) => recordSourceDimensions(event.currentTarget)} src={props.sourceUrl} alt={`${props.machineLabel} — оригинална снимка`} /></div><button type="button" className={styles.secondary} onClick={() => { setViewerZoom(1); setViewerImage("source"); }}>Увеличи оригинала</button><details><summary>Технически данни на оригинала</summary><p>{props.sourceName}</p><p>Файлът е частен и не се променя от обработката.</p></details></figure>
+      <figure><figcaption>{mode === "studio" ? "СТУДИЙНА СНИМКА · ПРЕГЛЕД" : previewKind === "saved" ? "БРАНДИРАНА СНИМКА · ЧАСТНА ЧЕРНОВА" : previewKind === "temporary" ? "БРАНДИРАНА СНИМКА · СЪРВЪРЕН ПРЕГЛЕД" : "БРАНДИРАНА СНИМКА · ЖИВ ПРЕГЛЕД"}</figcaption><div className={styles.imageFrame}>{previewUrl ? <img src={previewUrl} alt={`${props.machineLabel} — потвърден сървърен резултат`} /> : mode === "studio" ? <div className={styles.placeholder} role="status">{busy === "preview" ? "Обработва се студийната снимка…" : "Изберете фон и създайте студиен преглед."}</div> : <div className={styles.liveCanvas} style={{ aspectRatio: sourceRatio, width: `min(100%, ${100 * sourceRatio}cqh)` }}><img className={styles.liveOriginal} onLoad={(event) => recordSourceDimensions(event.currentTarget)} src={props.sourceUrl} alt={`${props.machineLabel} — жив преглед върху оригинала`} /><img className={styles.liveLogo} src="/images/brand/logo-vector.svg" alt="" aria-hidden="true" style={liveLogoStyle} /></div>}</div><button type="button" className={styles.secondary} disabled={mode === "studio" && !previewUrl} onClick={() => { setViewerZoom(1); setViewerImage("result"); }}>Увеличи резултата</button><p className={styles.hint}>{mode === "studio" ? (previewUrl ? (maskReused ? "Временен резултат · повторно използвана маска · без запис" : "Временен резултат · нова маска · без запис") : "Оригиналната снимка остава непроменена.") : previewKind === "saved" ? "Версията е частна и чака отделно одобрение." : previewKind === "temporary" ? "Сървърно изобразяване от оригинала. Временно, без запис." : "Интерактивен локален преглед. Запазването изобразява отново с авторитетния сървърен рендерер."}</p></figure>
 
     </div>
     </div>
-    {message && <p className={styles.error} role="alert">{message}</p>}
     {savedNotice && <p className={styles.success} role="status">{savedNotice}</p>}
-    <div className={styles.savedVersions}>
+    {mode === "branded" && <div className={styles.savedVersions}>
       <label className={styles.savedVersionsLabel} htmlFor="saved-branding-version">Запазени брандирани версии</label>
       <select id="saved-branding-version" className={styles.savedVersionsSelect} value={selectedExistingId} onChange={(event) => selectExistingVariant(event.target.value)} disabled={busy === "save" || props.existingVariantsUnavailable || props.existingVariants.length === 0}>
         <option value="">{props.existingVariants.length ? "Изберете запазена версия…" : "Няма запазени версии за тази снимка"}</option>
         {props.existingVariants.map((variant, index) => <option value={variant.id} key={variant.id}>{existingVariantLabel(variant, index)}</option>)}
       </select>
-      <div className={styles.variantStrip} aria-label="Визуални запазени версии">{props.existingVariants.map((variant, index) => <button type="button" key={variant.id} disabled={busy === "save"} className={selectedExistingId === variant.id ? styles.variantSelected : styles.variantCard} aria-pressed={selectedExistingId === variant.id} onClick={() => selectExistingVariant(variant.id)}><img src={variant.previewUrl} alt="" /><span>BRANDED {index + 1}</span><small>{variant.reviewStatus} · {variant.dimensions}</small></button>)}</div>
+      <div className={styles.variantStrip} aria-label="Визуални запазени версии">{props.existingVariants.map((variant, index) => <button type="button" key={variant.id} disabled={busy === "save"} className={selectedExistingId === variant.id ? styles.variantSelected : styles.variantCard} aria-pressed={selectedExistingId === variant.id} onClick={() => selectExistingVariant(variant.id)}><img src={variant.previewUrl} alt="" /><span>Брандирана версия {index + 1}</span><small>{variantReviewLabel(variant.reviewStatus)} · {variant.dimensions}</small></button>)}</div>
       {props.existingVariantsUnavailable && <p className={styles.hint}>Списъкът със запазени версии временно не е достъпен.</p>}
-    </div>
+    </div>}
     <dialog ref={viewerDialog} className={styles.viewer} aria-label="Увеличен изглед на снимка" onCancel={(event) => { event.preventDefault(); setViewerImage(null); }}>
       <div className={styles.viewerActions}><button type="button" className={styles.secondary} onClick={() => setViewerZoom((zoom) => Math.max(1, zoom - .25))} disabled={viewerZoom <= 1}>−</button><span aria-live="polite">{Math.round(viewerZoom * 100)}%</span><button type="button" className={styles.secondary} onClick={() => setViewerZoom((zoom) => Math.min(3, zoom + .25))} disabled={viewerZoom >= 3}>+</button><button type="button" className={styles.secondary} onClick={() => setViewerZoom(1)}>По размер</button><button type="button" className={styles.primary} onClick={() => setViewerImage(null)}>Затвори</button></div>
-      {viewerImage && <div className={styles.viewerViewport}><div className={styles.viewerStage} style={{ aspectRatio: sourceRatio, width: `min(${viewerZoom * 100}%, ${viewerZoom * 100 * sourceRatio}cqh)` }}><img onLoad={(event) => { if (viewerImage === "source" || !previewUrl) recordSourceDimensions(event.currentTarget); }} src={viewerImage === "source" || !previewUrl ? props.sourceUrl : previewUrl} alt={viewerImage === "source" ? "Оригинална снимка" : "Брандиран резултат"} />{viewerImage === "result" && !previewUrl && <img className={styles.liveLogo} src="/images/brand/logo-vector.svg" alt="" aria-hidden="true" style={liveLogoStyle} />}</div></div>}
+      {viewerImage && <div className={styles.viewerViewport}><div className={styles.viewerStage} style={{ aspectRatio: sourceRatio, width: `min(${viewerZoom * 100}%, ${viewerZoom * 100 * sourceRatio}cqh)` }}><img onLoad={(event) => { if (viewerImage === "source" || !previewUrl) recordSourceDimensions(event.currentTarget); }} src={viewerImage === "source" || !previewUrl ? props.sourceUrl : previewUrl} alt={viewerImage === "source" ? "Оригинална снимка" : mode === "studio" ? "Студиен резултат" : "Брандиран резултат"} />{viewerImage === "result" && mode === "branded" && !previewUrl && <img className={styles.liveLogo} src="/images/brand/logo-vector.svg" alt="" aria-hidden="true" style={liveLogoStyle} />}</div></div>}
     </dialog>
   </section>;
 }

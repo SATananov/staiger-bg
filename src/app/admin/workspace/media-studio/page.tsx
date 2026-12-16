@@ -8,12 +8,12 @@ import { MediaStudioClient } from "./studio-client";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-export default async function MediaStudioPage({ searchParams }: { searchParams: Promise<{ machineId?: string; assetId?: string }> }) {
+export default async function MediaStudioPage({ searchParams }: { searchParams: Promise<{ machineId?: string; assetId?: string; mode?: string }> }) {
   const staff = await requireStaffPage("content:draft");
-  const { machineId = "", assetId = "" } = await searchParams;
+  const { machineId = "", assetId = "", mode = "branded" } = await searchParams;
   if (!machineId || !assetId) return <AdminFrame signedIn staff={{ email: staff.email, roles: staff.roles }}>
     <h1>Медийно студио</h1>
-    <p className={styles.muted}>Изберете конкретна снимка от галерията на машинно досие, за да прегледате оригинала и да създадете частна брандирана версия.</p>
+    <p className={styles.muted}>Изберете конкретна снимка от галерията на машинно досие, за да прегледате оригинала и да създадете частна брандирана версия или временен студиен преглед.</p>
     <StatePanel state="empty">Изходният кадър се избира в досието; снимки и документи не се класифицират автоматично.</StatePanel>
     <p><Link className={styles.secondary} href="/admin/workspace/machines">Отвори машинните досиета</Link></p>
   </AdminFrame>;
@@ -40,7 +40,7 @@ export default async function MediaStudioPage({ searchParams }: { searchParams: 
   const eligibility = getBrandingSourceEligibility(sourceMetadata);
   const machineLabel = title?.title || machine.model || `Машина ${machine.catalog_number}`;
   const returnTo = `/admin/workspace/machines/${machineId}?tab=gallery`;
-  const { data: galleryRows, count } = await staff.client.from("machine_media").select("media_id,sort_order", { count: "exact" }).eq("machine_id", machineId).is("deleted_at", null).order("sort_order", { ascending: true }).order("media_id", { ascending: true });
+  const { data: galleryRows } = await staff.client.from("machine_media").select("media_id,sort_order").eq("machine_id", machineId).is("deleted_at", null).order("sort_order", { ascending: true }).order("media_id", { ascending: true });
   const orderedIds = (galleryRows ?? []).map((row) => row.media_id as string);
   const { data: galleryImages } = orderedIds.length
     ? await staff.client.from("media_assets").select("id,original_filename,variant_name,media_kind").in("id", orderedIds).eq("variant_name", "original").eq("media_kind", "image").is("deleted_at", null)
@@ -51,9 +51,6 @@ export default async function MediaStudioPage({ searchParams }: { searchParams: 
     const image = (galleryImages ?? []).find((row) => row.id === id);
     return { id, label: image?.original_filename ?? `Снимка ${index + 1}`, thumbnailUrl: `/api/admin/media/${encodeURIComponent(id)}/preview?machineId=${encodeURIComponent(machineId)}&variant=thumbnail` };
   });
-  const photoIndex = photoIds.indexOf(assetId);
-  const position = photoIndex >= 0 ? photoIndex + 1 : (association.sort_order ?? 0) + 1;
-  const photoCount = photoIds.length || count || position;
   const { data: brandedRaw, error: brandedError } = await staff.client.rpc("phase121_list_branded_variants", {
     p_machine_id: machineId, p_source_id: assetId,
   });
@@ -71,10 +68,11 @@ export default async function MediaStudioPage({ searchParams }: { searchParams: 
   }));
 
   return <AdminFrame signedIn staff={{ email: staff.email, roles: staff.roles }}>
-    <header className={styles.pageHeading}><div><p className={styles.eyebrow}>ПОДГОТОВКА НА СНИМКИ</p><h1>Медийно студио</h1><p className={styles.muted}>{machine.catalog_number} · {machineLabel} · Снимка {position} от {photoCount}</p></div><Link className={styles.secondary} href={returnTo}>Назад към галерията</Link></header>
-    {eligibility === "excluded" ? <StatePanel state="permission_denied">Този файл не е допустима машинна снимка за брандиране. Оригиналът и останалите медийни доказателства са запазени.</StatePanel> : <MediaStudioClient
+    <header className={styles.pageHeading}><div><p className={styles.eyebrow}>ПОДГОТОВКА НА СНИМКИ</p><h1>Медийно студио</h1><p className={styles.muted}>{machine.catalog_number} · {machineLabel}</p></div><Link className={styles.secondary} href={returnTo}>Назад към галерията</Link></header>
+    {eligibility === "excluded" ? <StatePanel state="permission_denied">Този файл не е допустима машинна снимка за обработка. Оригиналът и останалите медийни доказателства са запазени.</StatePanel> : <MediaStudioClient
       machineId={machineId}
       sourceId={assetId}
+      initialMode={mode === "studio" ? "studio" : "branded"}
       machineLabel={machineLabel}
       catalogNumber={machine.catalog_number}
       sourceName={source.original_filename ?? "Избрана машинна снимка"}
