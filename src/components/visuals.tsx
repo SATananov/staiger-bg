@@ -27,7 +27,7 @@ export function CategoryCover({ image }: { image?: Visual }) {
   const watermark = shouldUsePublicWatermark(image, "auto");
   const variant = normalizePublicVisualVariant(image) ?? "default";
   return <div className="category-cover" data-public-visual-variant={variant} data-public-watermark={watermark ? "on" : "off"}>
-    <Image src={image.src} alt={image.alt} fill sizes="(max-width: 600px) 50vw, (max-width: 1023px) 45vw, 25vw" unoptimized={image.src.endsWith(".svg") || image.src.startsWith("/api/legacy-catalog-image/")} className="visual-photo" onError={() => setFailedSrc(image.src)} />
+    <Image src={image.src} alt={image.alt} fill sizes="(max-width: 600px) 50vw, (max-width: 1023px) 45vw, 25vw" unoptimized={image.src.endsWith(".svg") || image.src.startsWith("/api/legacy-catalog-image/") || image.src.startsWith("/api/public-catalog-media/")} className="visual-photo" onError={() => setFailedSrc(image.src)} />
     {watermark && <Watermark />}
   </div>;
 }
@@ -43,7 +43,7 @@ function GalleryThumbnails({ images, selected, label, onChoose, inDialog = false
 }) {
   if (images.length <= 1) return null;
   return <div ref={ref} className={`gallery-thumbs${inDialog ? " gallery-thumbs--dialog" : ""}`} aria-label={label}>
-    {images.map((image, i) => <button key={`${image.src}-${i}`} type="button" aria-label={`${i + 1}: ${image.alt}`} aria-pressed={i === selected} onClick={() => onChoose(i)}><Image src={image.thumbnailSrc ?? image.src} alt="" width={96} height={64} unoptimized={image.src.endsWith(".svg") || image.src.startsWith("/api/legacy-catalog-image/")} /></button>)}
+    {images.map((image, i) => <button key={`${image.src}-${i}`} type="button" aria-label={`${i + 1}: ${image.alt}`} aria-pressed={i === selected} onClick={() => onChoose(i)}><Image src={image.thumbnailSrc ?? image.src} alt="" width={96} height={64} unoptimized={image.src.endsWith(".svg") || image.src.startsWith("/api/legacy-catalog-image/") || image.src.startsWith("/api/public-catalog-media/")} /></button>)}
   </div>;
 }
 
@@ -176,7 +176,7 @@ export function VisualMedia({ images, locale, className = "", priority = false, 
       }
     }}>
     {failed ? <BrandPlaceholder className="visual-inline-fallback" /> : <button ref={trigger} className="visual-trigger" type="button" aria-label={`${labels.zoomImage}: ${current.alt}`} onClick={() => setOpened(true)}>
-      <Image src={current.src} alt={current.alt} fill sizes={sizes} priority={priority} unoptimized={current.src.endsWith(".svg") || current.src.startsWith("/api/legacy-catalog-image/")} className="visual-photo" onError={() => { setFailedSrc(current.src); setOpened(false); resetZoom(); }} />
+      <Image src={current.src} alt={current.alt} fill sizes={sizes} priority={priority} unoptimized={current.src.endsWith(".svg") || current.src.startsWith("/api/legacy-catalog-image/") || current.src.startsWith("/api/public-catalog-media/")} className="visual-photo" onError={() => { setFailedSrc(current.src); setOpened(false); resetZoom(); }} />
       {watermarkEnabled && <Watermark />}
       {current.demo && <span className="demo-badge visual-demo">{representative[locale]}</span>}
       {orderedImages.length > 1 && <span className="gallery-count" aria-live="polite" aria-atomic="true">{selected + 1} / {orderedImages.length}</span>}

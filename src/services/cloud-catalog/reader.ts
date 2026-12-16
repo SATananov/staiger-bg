@@ -1,0 +1,74 @@
+import type { Locale } from "../../config/locales";
+import { catalogTables, cloudLocales, projectCloudCatalog, type CatalogRows, type CatalogTable, type Row } from "./model.ts";
+
+type Fetcher = typeof fetch;
+const PAGE = 200;
+const MAX_ROWS = 20000;
+const localizedTables = new Set<CatalogTable>(["category_translations", "machine_translations", "listing_translations", "specification_definition_translations"]);
+// This accepts only the new publishable key format, or a legacy JWT explicitly marked anon.
+// This check is a guard against accidental privileged credentials, not JWT signature verification.
+function anonymousHeaders(key: string): Record<string, string> {
+  if (/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) return { apikey: key };
+  if (/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(key)) {
+    try {
+      const payload = JSON.parse(atob(key.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));
+      if (payload.role === "anon") return { apikey: key, Authorization: `Bearer ${key}` };
+    } catch { /* reject malformed credentials */ }
+  }
+  throw Error("Cloud catalog requires an anonymous public credential");
+}
+export function createAnonymousCatalogReader(config: { url: string; key: string }, fetcher: Fetcher = fetch) {
+  const origin = new URL(config.url);
+  if (origin.protocol !== "https:" || origin.username || origin.password || origin.pathname !== "/" || origin.search || origin.hash) throw Error("Invalid cloud catalog origin");
+  const headers = anonymousHeaders(config.key);
+  return async function read(table: CatalogTable, locale: Locale): Promise<Row[]> {
+    const contract = catalogTables[table];
+    if (!contract || !Object.hasOwn(catalogTables, table) || !Object.hasOwn(cloudLocales, locale)) throw Error("Invalid catalog read scope");
+    const query = new URLSearchParams({ select: contract.columns, ...contract.filters, order: "id.asc" });
+    if (localizedTables.has(table)) query.set("locale", `eq.${cloudLocales[locale]}`);
+    const result: Row[] = [];
+    const seen = new Set<string>();
+    for (let offset = 0; offset < MAX_ROWS; ) {
+      query.set("offset", String(offset)); query.set("limit", String(PAGE));
+      const url = new URL(`/rest/v1/${table}?${query}`, origin);
+      const response = await fetcher(url, { method: "GET", headers: { ...headers, Accept: "application/json" }, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000) });
+      if (!response.ok) throw Error(`Cloud catalog read failed: ${table} (${response.status})`);
+      const page: unknown = await response.json();
+      if (!Array.isArray(page) || page.length > PAGE) throw Error(`Invalid cloud catalog response: ${table}`);
+      if (page.length === 0) return result;
+      for (const row of page) {
+        if (!row || typeof row !== "object" || Array.isArray(row) || typeof row.id !== "string" || seen.has(row.id)) throw Error(`Invalid or repeated cloud catalog row: ${table}`);
+        seen.add(row.id); result.push(row);
+      }
+      // Do not assume that a short page is the end: PostgREST can apply a smaller server row limit.
+      offset += page.length;
+    }
+    throw Error(`Cloud catalog row limit reached: ${table}`);
+  };
+}
+export async function readCloudCatalog(read: ReturnType<typeof createAnonymousCatalogReader>, locale: Locale) {
+  const tables = Object.keys(catalogTables) as CatalogTable[];
+  const entries = await Promise.all(tables.map(async table => [table, await read(table, locale)] as const));
+  return projectCloudCatalog(Object.fromEntries(entries) as CatalogRows, locale);
+}
+
+// Stable SQL RPC: GET only, anonymous credentials, no cookies or cached signed URLs.
+export function createAnonymousGalleryReader(config: {url:string; key:string}, fetcher: Fetcher=fetch) {
+  const origin=new URL(config.url);
+  if(origin.protocol!=="https:" || origin.username || origin.password || origin.pathname!=="/" || origin.search || origin.hash) throw Error("Invalid gallery origin");
+  const headers=anonymousHeaders(config.key);
+  return async (listingId:string):Promise<unknown> => {
+    if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(listingId)) throw Error("Invalid gallery listing");
+    const query=new URLSearchParams({p_listing_id:listingId,order:"is_main.desc.nullslast,sort_order.asc,link_id.asc",limit:"200"});
+    const rows: unknown[]=[];
+    for (;;) {
+      query.set("offset",String(rows.length));
+      const response=await fetcher(new URL(`/rest/v1/rpc/hf15_catalog_gallery?${query}`,origin),{method:"GET",headers:{...headers,Accept:"application/json"},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
+      if(!response.ok) throw Error(`Cloud gallery read failed (${response.status})`);
+      const page:unknown=await response.json();
+      if(!Array.isArray(page)||page.length>200||rows.length+page.length>1000) throw Error("Cloud gallery response limit or shape invalid");
+      if(!page.length) return rows;
+      rows.push(...page);
+    }
+  };
+}
