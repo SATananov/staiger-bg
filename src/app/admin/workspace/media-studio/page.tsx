@@ -4,6 +4,7 @@ import { requireStaffPage } from "@/lib/admin/access";
 import { AdminFrame, adminStyles as styles } from "@/app/admin/admin-ui";
 import { StatePanel } from "@/app/admin/ui/components";
 import { getBrandingSourceEligibility } from "@/services/media/branding-source";
+import { studioPersistenceEnabled } from "@/services/media/studio-version-persistence";
 import { MediaStudioClient } from "./studio-client";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -67,6 +68,9 @@ export default async function MediaStudioPage({ searchParams }: { searchParams: 
     previewUrl: `/api/admin/media/${assetId}/preview?machineId=${encodeURIComponent(machineId)}&variant=branded&derivativeId=${encodeURIComponent(variant.asset_id)}`,
   }));
 
+  const persistenceConfigured = studioPersistenceEnabled();
+  const studioList = persistenceConfigured ? await staff.client.rpc("phase123b3_list_studio_versions", {p_machine_id:machineId,p_source_id:assetId}) : null;
+  const studioVersions = ((studioList?.data ?? []) as Array<{asset_id:string;ai_mode:string;preset:string;manual_mask:boolean;created_at:string}>).map(row=>({id:row.asset_id,aiMode:row.ai_mode,preset:row.preset,manualMask:row.manual_mask,createdAt:row.created_at}));
   return <AdminFrame signedIn staff={{ email: staff.email, roles: staff.roles }}>
     <header className={styles.pageHeading}><div><p className={styles.eyebrow}>ПОДГОТОВКА НА СНИМКИ</p><h1>Медийно студио</h1><p className={styles.muted}>{machine.catalog_number} · {machineLabel}</p></div><Link className={styles.secondary} href={returnTo}>Назад към галерията</Link></header>
     {eligibility === "excluded" ? <StatePanel state="permission_denied">Този файл не е допустима машинна снимка за обработка. Оригиналът и останалите медийни доказателства са запазени.</StatePanel> : <MediaStudioClient
@@ -86,6 +90,8 @@ export default async function MediaStudioPage({ searchParams }: { searchParams: 
       requiresConfirmation={eligibility === "requires_confirmation"}
       existingVariants={existingVariants}
       existingVariantsUnavailable={Boolean(brandedError)}
+      studioPersistenceReady={persistenceConfigured && !studioList?.error}
+      studioVersions={studioVersions}
     />}
   </AdminFrame>;
 }

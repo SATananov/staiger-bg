@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { requireRequestAccess } from "@/lib/admin/access";
+import { studioPersistenceEnabled } from "@/services/media/studio-version-persistence";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 
 export const dynamic = "force-dynamic";
@@ -16,8 +17,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const variant = request.nextUrl.searchParams.get("variant") ?? "thumbnail";
   const derivativeId = request.nextUrl.searchParams.get("derivativeId") ?? "";
   const scope = request.nextUrl.searchParams.get("scope");
-  if (!UUID.test(assetId) || !UUID.test(machineId) || !["main", "thumbnail", "branded"].includes(variant) || (scope && scope !== "reusable")
-    || (variant === "branded" && !UUID.test(derivativeId)) || (variant !== "branded" && derivativeId)) {
+  if (!UUID.test(assetId) || !UUID.test(machineId) || !["main", "thumbnail", "branded", "studio"].includes(variant) || (scope && scope !== "reusable")
+    || (["branded","studio"].includes(variant) && !UUID.test(derivativeId)) || (!["branded","studio"].includes(variant) && derivativeId) || (variant === "studio" && !studioPersistenceEnabled())) {
     return NextResponse.json({ error: "not_found" }, { status: 404, headers: noStore });
   }
   let row: { storage_bucket: string; storage_key: string } | null = null;
@@ -41,6 +42,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       .is("deleted_at", null).maybeSingle();
     lookupFailed = Boolean(derivativeError);
     if (!lookupFailed && derivative) row = derivative;
+  } else if (variant === "studio") {
+    const {data,error}=await access.context.client.rpc("phase123b3_authorized_studio_preview",{p_machine_id:machineId,p_source_id:assetId,p_derivative_id:derivativeId}).maybeSingle();
+    lookupFailed=Boolean(error);
+    if(!lookupFailed&&data){const exact=data as unknown as {derivative_id:string;storage_bucket:string;storage_key:string};if(exact.derivative_id===derivativeId&&exact.storage_key.startsWith(`studio/${assetId}/`))row=exact;}
   } else if (variant === "branded") {
     const { data, error } = await access.context.client.rpc("phase121_authorized_branded_preview", {
       p_machine_id: machineId, p_source_id: assetId, p_derivative_id: derivativeId,

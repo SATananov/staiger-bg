@@ -39,8 +39,8 @@ test("rejects malformed, colored, transparent and wrong-size edited masks",async
 });
 test("editor requests reuse scoped cache after authorization and never overwrite AI mask (source contract)",async()=>{
  const route=await readFile(new URL("../../src/app/api/admin/media-studio/studio-preview/route.ts",import.meta.url),"utf8");
- assert.ok(route.indexOf('requireRequestAccess("content:draft")')<route.indexOf('editorAction === "read"'));
- assert.ok(route.indexOf('cache.get(token, scope)')<route.indexOf('editorAction === "read"'));
- assert.match(route,/if \(editorAction && !token\)/);assert.match(route,/normalizeEditedMask\(body.editedMask, mask\)/);assert.equal((route.match(/cache\.put\(/g)||[]).length,1);
+ assert.ok(route.indexOf('requireRequestAccess("content:draft")')<route.indexOf('if (editorAction === "read")'));
+ assert.ok(route.indexOf('cache.get(token, scope)')<route.indexOf('if (editorAction === "read")'));
+ assert.match(route,/if \(editorAction && !token\)/);assert.match(route,/normalizeEditedMask\(body.editedMask, mask\)/);assert.equal((route.match(/cache\.put\(/g)||[]).length,2);assert.match(route,/cache\.put\(\{\.\.\.scope,mode:restored\.aiMode\},restored\.baseMask\)/);
  assert.match(route,/editorAction === "apply" \? MAX_EDITOR_JSON_BYTES : 4096/);
 });
