@@ -7,6 +7,8 @@ import { StudioPreviewCache, type PreviewScope } from "@/services/media/studio-p
 import { validateStudioRenderSettings } from "@/services/media/studio-preview-settings";
 import { composeStudioLocally, segmentStudioLocally, StudioWorkerError } from "@/services/media/studio-preview-engine";
 import { isStudioAiMode } from "@/services/media/studio-ai-modes";
+import { MAX_EDITOR_JSON_BYTES, MAX_EDITOR_PIXELS, validEditorDimensions } from "@/services/media/studio-mask-edit";
+import { normalizeEditedMask } from "@/services/media/studio-mask-png";
 import { readBoundedJson } from "../request";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -20,7 +22,9 @@ export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request) || request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/json") return fail("request_denied", 403);
   const access = await requireRequestAccess("content:draft");
   if (!access.ok) return fail("not_found", access.status);
-  const parsed = await readBoundedJson(request);
+  const editorAction = request.headers.get("X-Studio-Editor");
+  if (editorAction !== null && editorAction !== "read" && editorAction !== "apply") return fail("invalid_request", 400);
+  const parsed = await readBoundedJson(request, editorAction === "apply" ? MAX_EDITOR_JSON_BYTES : 4096);
   if (!parsed.ok) return fail("invalid_request", parsed.reason === "too_large" ? 413 : 400);
   const body = parsed.body;
   const mode = body.aiMode;
@@ -31,6 +35,8 @@ export async function POST(request: NextRequest) {
   const sourceId = typeof body.sourceId === "string" ? body.sourceId : "";
   const token = typeof body.maskToken === "string" ? body.maskToken : "";
   if (token && !/^[0-9a-f]{64}$/.test(token)) return fail("invalid_request", 400);
+  if (editorAction && !token) return fail("invalid_request", 400);
+  if ((editorAction === "apply") !== (typeof body.editedMask === "string")) return fail("invalid_request", 400);
   if (!process.env.STAIGER_STUDIO_PYTHON) return fail("studio_unavailable", 503);
   if (running) return fail("studio_busy", 429);
   running = true;
@@ -52,10 +58,18 @@ export async function POST(request: NextRequest) {
       mask = segmented.maskBytes;
       maskToken = cache.put(scope, mask);
     }
+    if (editorAction === "read") {
+      const meta = await sharp(mask, {limitInputPixels:MAX_EDITOR_PIXELS}).metadata().catch(() => null);
+      if (!meta || !validEditorDimensions(meta.width ?? 0,meta.height ?? 0)) return fail("studio_editor_size", 422);
+      return new Response(new Uint8Array(mask), {headers:{...noStore,"Content-Type":"image/png","X-Studio-Mask-Token":maskToken,"X-Studio-AI-Mode":mode}});
+    }
+    if (editorAction === "apply") {
+      try { mask = await normalizeEditedMask(body.editedMask, mask); } catch { return fail("studio_editor_invalid", 422); }
+    }
     const logoPngBytes = settings.includeLogo ? await sharp(source.logoBytes, { density: 144 }).png().toBuffer() : Buffer.alloc(0);
     const result = await composeStudioLocally({ originalBytes: source.originalBytes, maskBytes: mask, logoPngBytes, settings, mode, signal: request.signal });
     if (request.signal.aborted) return fail("studio_cancelled", 499);
-    return new Response(new Uint8Array(result.bytes), { headers: { ...noStore, "Content-Type": "image/webp", "X-Studio-Mask-Token": maskToken, "X-Studio-Mask-Reused": String(Boolean(token)), "X-Studio-Preview": "temporary", "X-Studio-AI-Mode": mode, "X-Studio-Elapsed-Ms": String(Math.max(0, Math.round(performance.now() - started))), "X-Image-Width": String(result.width), "X-Image-Height": String(result.height) } });
+    return new Response(new Uint8Array(result.bytes), { headers: { ...noStore, "Content-Type": "image/webp", "X-Studio-Mask-Token": maskToken, "X-Studio-Mask-Reused": String(Boolean(token)), "X-Studio-Preview": "temporary", "X-Studio-Manual-Mask": String(editorAction === "apply"), "X-Studio-AI-Mode": mode, "X-Studio-Elapsed-Ms": String(Math.max(0, Math.round(performance.now() - started))), "X-Image-Width": String(result.width), "X-Image-Height": String(result.height) } });
   } catch (error) {
     if (!(error instanceof StudioWorkerError)) return fail("studio_failed", 503);
     switch (error.code) {

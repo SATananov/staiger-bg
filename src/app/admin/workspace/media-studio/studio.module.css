@@ -138,3 +138,19 @@
 .enginePicker { min-width: 0; border: 1px solid #d5dee8; border-radius: 8px; padding: 10px; display: grid; gap: 8px; }
 .enginePicker legend { font-weight: 600; padding: 0 4px; }
 .enginePicker label { display: flex; align-items: center; gap: 8px; font-size: .9rem; }
+
+/* M12.3B.2 — private, session-only mask correction workspace */
+.maskDialog{margin:auto;box-sizing:border-box;width:min(1200px,96vw);max-width:96vw;max-height:94dvh;padding:18px;border:1px solid #b9c9d8;border-radius:12px;background:#fff;color:#082d58;overflow:auto;box-shadow:0 12px 48px #071d3a66}
+.maskDialog::backdrop{background:#071d3ab8}
+.maskHeader{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.maskHeader h2{font-size:1.2rem;margin:0}.maskHeader p{font-size:.85rem;margin:4px 0;color:#52677b}
+.maskTools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.maskTools button{min-height:40px;padding:8px 12px;flex:0 1 auto}
+.maskSliders{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:10px;background:#f1f5f9;border-radius:8px}
+.maskSliders label{font-size:.85rem;font-weight:600;display:grid;gap:4px}.maskSliders input{width:100%;accent-color:#d71920}
+.maskViewport{height:min(53dvh,620px);min-height:170px;overflow:auto;border:1px solid #b9c9d8;border-radius:6px;background:#e4e9ef;overscroll-behavior:contain}
+.maskCanvas{display:block;max-width:none;height:auto;touch-action:none;user-select:none;image-rendering:auto}
+@media(max-width:680px){.maskDialog{padding:10px}.maskSliders{grid-template-columns:repeat(2,minmax(0,1fr))}.maskTools{gap:5px}.maskTools button{font-size:.8rem;padding:6px 8px}.maskViewport{height:42dvh}.maskHeader h2{font-size:1rem}}
+
+.maskBrushCursor{display:none;position:fixed;z-index:10;pointer-events:none;transform:translate(-50%,-50%);border:1.5px solid #15803d;border-radius:50%;box-shadow:0 0 0 1px #fff9;box-sizing:border-box}
+
+.settings .actions>.maskEditorOpen{grid-column:1/-1}

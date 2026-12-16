@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import styles from "./studio.module.css";
+import { MaskEditor } from "./mask-editor";
 import { DEFAULT_BRANDING_SETTINGS, type BrandingSettings } from "@/services/media/branding-settings";
 import { type StudioAiMode } from "@/services/media/studio-ai-modes";
 import { DEFAULT_STUDIO_SETTINGS, STUDIO_POSITIONS, type StudioRenderSettings } from "@/services/media/studio-preview-settings";
@@ -58,6 +59,8 @@ const errorText: Record<string, string> = {
   studio_cancelled: "Студийният преглед е отменен.",
   studio_mask_expired: "Временната маска изтече или сървърът беше рестартиран. Създайте нов преглед.",
   image_unsupported: "Изображението не може да бъде обработено в студиото.",
+  studio_editor_invalid: "Ръчната маска е невалидна. Корекциите остават в текущата сесия.",
+  studio_editor_size: "Снимката надхвърля ограниченията на редактора.",
   studio_failed: "Студийният преглед не беше създаден. Оригиналът е непроменен.",
 };
 
@@ -68,6 +71,9 @@ export function MediaStudioClient(props: Props) {
   const [aiMode, setAiMode] = useState<StudioAiMode>("fast");
   const studioMaskToken = useRef("");
   const modeTokens = useRef<Partial<Record<StudioAiMode, string>>>({});
+  const editedMasks = useRef<Partial<Record<StudioAiMode, {token:string; encoded:string}>>>({});
+  const [editor, setEditor] = useState<{token:string; requestBody:string; editedMask?:string} | null>(null);
+  const [manualApplied,setManualApplied] = useState(false);
   const [previewSeconds, setPreviewSeconds] = useState<number | null>(null);
   const [previewStale, setPreviewStale] = useState(false);
 
@@ -147,7 +153,7 @@ export function MediaStudioClient(props: Props) {
     setSelectedExistingId("");
     setMessage("");
     setSavedNotice("");
-    setMaskReused(false);
+    setMaskReused(false); setManualApplied(false);
     setPreviewSeconds(null); setPreviewStale(false);
   }
 
@@ -168,7 +174,7 @@ export function MediaStudioClient(props: Props) {
     setSettingsDirty(false);
     setConfirmUnclassified(false);
     setMode(next);
-    studioMaskToken.current = ""; modeTokens.current = {};
+    studioMaskToken.current = ""; modeTokens.current = {}; editedMasks.current = {}; setManualApplied(false);
     setMaskReady(false);
   }
 
@@ -275,6 +281,18 @@ export function MediaStudioClient(props: Props) {
     setSavedNotice("");
   }
 
+  function openMaskEditor() {
+    const token = studioMaskToken.current;
+    if (!token || busy !== null || !previewUrl || (props.requiresConfirmation && !confirmUnclassified)) return;
+    clearAutoRefresh();
+    const current = editedMasks.current[aiMode];
+    setEditor({token, requestBody:JSON.stringify({machineId:props.machineId, sourceId:props.sourceId, settings:studioSettings, confirmUnclassified, maskToken:token, aiMode}), editedMask:current?.token === token ? current.encoded : undefined});
+  }
+  function applyMaskEdit(encoded:string|null) {
+    if (!editor || editor.token !== studioMaskToken.current || busy !== null) return;
+    if (encoded) editedMasks.current[aiMode] = {token:editor.token, encoded}; else delete editedMasks.current[aiMode];
+    setEditor(null); setSettingsDirty(true); setPreviewStale(true); void submit("preview");
+  }
   async function submit(action: "preview" | "save", studioOverride?: StudioRenderSettings) {
     clearAutoRefresh();
     if (saveInFlight.current || (mode === "studio" && action === "save")) return;
@@ -292,18 +310,20 @@ export function MediaStudioClient(props: Props) {
     setSavedNotice("");
     try {
       const studioPreview = mode === "studio";
+      const edit = studioPreview ? editedMasks.current[aiMode] : undefined;
+      const editedMask = edit && edit.token === studioMaskToken.current ? edit.encoded : undefined;
       const response = await fetch(`/api/admin/media-studio/${studioPreview ? "studio-preview" : action}`, {
         method: "POST",
         credentials: "same-origin",
-        headers: { "Content-Type": "application/json", Accept: action === "preview" ? "image/webp" : "application/json" },
+        headers: { "Content-Type": "application/json", Accept: action === "preview" ? "image/webp" : "application/json", ...(editedMask ? {"X-Studio-Editor":"apply"} : {}) },
         signal: controller?.signal,
-        body: JSON.stringify({ machineId: props.machineId, sourceId: props.sourceId, settings: studioPreview ? (studioOverride ?? studioSettings) : settings, confirmUnclassified, ...(studioPreview ? { maskToken: studioMaskToken.current, aiMode } : {}) }),
+        body: JSON.stringify({ machineId: props.machineId, sourceId: props.sourceId, settings: studioPreview ? (studioOverride ?? studioSettings) : settings, confirmUnclassified, ...(studioPreview ? { maskToken: studioMaskToken.current, aiMode, ...(editedMask ? {editedMask} : {}) } : {}) }),
       });
       if (!response.ok) {
         let code = studioPreview ? "studio_failed" : action === "preview" ? "preview_failed" : "save_unavailable";
         try { const body = await response.json() as { error?: string }; code = body.error ?? code; } catch { /* Keep action-specific fallback. */ }
         if (mounted.current && (action !== "preview" || revision === previewRevision.current)) {
-          if (studioPreview && code === "studio_mask_expired") { studioMaskToken.current = ""; delete modeTokens.current[aiMode]; setMaskReady(false); }
+          if (studioPreview && code === "studio_mask_expired") { studioMaskToken.current = ""; delete modeTokens.current[aiMode]; delete editedMasks.current[aiMode]; setManualApplied(false); setMaskReady(false); setPreviewStale(true); }
           setMessage(errorText[code] ?? (studioPreview ? errorText.studio_failed! : errorText.save_unavailable!));
         }
         return;
@@ -316,6 +336,8 @@ export function MediaStudioClient(props: Props) {
         if (studioPreview) {
           const token = response.headers.get("X-Studio-Mask-Token") ?? "";
           if (response.headers.get("X-Studio-AI-Mode") !== aiMode || !/^[0-9a-f]{64}$/.test(token)) { URL.revokeObjectURL(nextUrl); setMessage(errorText.studio_failed!); return; }
+          if (response.headers.get("X-Studio-Manual-Mask") !== String(Boolean(editedMask))) { URL.revokeObjectURL(nextUrl); setMessage(errorText.studio_failed!); return; }
+          setManualApplied(Boolean(editedMask));
           studioMaskToken.current = token;
           modeTokens.current[aiMode] = token;
           const elapsedHeader = response.headers.get("X-Studio-Elapsed-Ms");
@@ -364,7 +386,7 @@ export function MediaStudioClient(props: Props) {
     setBusy((current) => current === "preview" ? null : current);
     if (mode === "branded") setSettings({ ...DEFAULT_BRANDING_SETTINGS });
     else setStudioSettings({ ...DEFAULT_STUDIO_SETTINGS });
-    studioMaskToken.current = ""; modeTokens.current = {}; setMaskReady(false); setMaskReused(false);
+    studioMaskToken.current = ""; modeTokens.current = {}; editedMasks.current = {}; setManualApplied(false); setMaskReady(false); setMaskReused(false);
     setPreviewSeconds(null); setPreviewStale(false);
     setSettingsDirty(false);
     setConfirmUnclassified(false);
@@ -426,7 +448,7 @@ export function MediaStudioClient(props: Props) {
         <button type="button" className={mode === "studio" ? styles.primary : styles.secondary} aria-pressed={mode === "studio"} disabled={busy !== null} onClick={() => changeMode("studio")}>Студийна обработка</button>
       </div>
       <p className={styles.hint}>{mode === "studio" ? "Премахване на оригиналния фон. Само временен преглед, без запис в хранилището." : "Оригиналът остава непроменен. Брандирането запазва фона и пропорциите."}</p>
-    {props.requiresConfirmation && <label className={`${styles.confirm} ${confirmUnclassified ? styles.confirmed : ""}`}><input type="checkbox" disabled={busy === "save"} checked={confirmUnclassified} onChange={(event) => { if (saveInFlight.current) return; clearAutoRefresh(); previewRevision.current += 1; activePreview.current?.abort(); activePreview.current = null; setBusy((current) => current === "preview" ? null : current); setConfirmUnclassified(event.target.checked); if (!event.target.checked) { studioMaskToken.current = ""; modeTokens.current = {}; setMaskReady(false); setMaskReused(false); } setPreviewUrl(null); setPreviewKind(null); setPreviewSeconds(null); setPreviewStale(false); setMessage(""); }} />Потвърждавам: снимка на машина, не чертеж, документ, табелка или диагностично доказателство.</label>}
+    {props.requiresConfirmation && <label className={`${styles.confirm} ${confirmUnclassified ? styles.confirmed : ""}`}><input type="checkbox" disabled={busy === "save"} checked={confirmUnclassified} onChange={(event) => { if (saveInFlight.current) return; clearAutoRefresh(); previewRevision.current += 1; activePreview.current?.abort(); activePreview.current = null; setBusy((current) => current === "preview" ? null : current); setConfirmUnclassified(event.target.checked); if (!event.target.checked) { studioMaskToken.current = ""; modeTokens.current = {}; editedMasks.current = {}; setManualApplied(false); setMaskReady(false); setMaskReused(false); } setPreviewUrl(null); setPreviewKind(null); setPreviewSeconds(null); setPreviewStale(false); setMessage(""); }} />Потвърждавам: снимка на машина, не чертеж, документ, табелка или диагностично доказателство.</label>}
       {mode === "studio" && <>
         <fieldset className={styles.enginePicker} disabled={busy !== null || !studioPreferenceReady}>
           <legend>Режим на AI обработка</legend>
@@ -452,6 +474,7 @@ export function MediaStudioClient(props: Props) {
       {message && <p className={styles.error} role="alert">{message}</p>}
       <div className={styles.actions}>
         <button type="button" className={styles.primary} disabled={busy !== null || (mode === "studio" && !studioPreferenceReady) || (props.requiresConfirmation && !confirmUnclassified)} onClick={() => void submit("preview")}>{busy === "preview" ? "Създава се преглед…" : mode === "studio" && maskReady ? "Обнови студийния преглед" : mode === "studio" ? "Създай студиен преглед" : "Създай преглед"}</button>
+        {mode === "studio" && <button type="button" className={`${styles.secondary} ${styles.maskEditorOpen}`} disabled={!maskReady || !previewUrl || busy !== null || (props.requiresConfirmation && !confirmUnclassified)} onClick={openMaskEditor}>Ръчна корекция на маската</button>}
         {mode === "branded" && <button type="button" className={styles.secondary} disabled={busy !== null || (props.requiresConfirmation && !confirmUnclassified)} onClick={() => void submit("save")}>{busy === "save" ? "Записва се…" : "Запази брандираната версия"}</button>}
         {busy === "preview" && <button type="button" className={styles.cancel} onClick={cancelPreview}>Отмени прегледа</button>}
         {mode === "studio" && <p className={styles.hint}>{maskReady ? "При промяна на настройките прегледът се обновява автоматично с наличната маска." : "Първият преглед изисква работещ модел за премахване на фона."} Запазването и публикуването на студийни снимки още не са достъпни.</p>}
@@ -462,7 +485,7 @@ export function MediaStudioClient(props: Props) {
     <div className={styles.workspace} aria-busy={busy === "preview"} aria-label="Работно пространство за обработка на снимка">
       <nav className={styles.photoStrip} aria-label="Снимки на машината"><button type="button" className={styles.secondary} disabled={busy === "save" || photoIndex <= 0} onClick={() => { if (photoIndex > 0) navigatePhoto(props.photos[photoIndex - 1]!.id); }}>Предишна</button><div ref={thumbnailStrip} className={styles.thumbnailStrip}>{props.photos.map((photo, index) => <button type="button" key={photo.id} disabled={busy === "save"} className={photo.id === props.sourceId ? styles.photoSelected : styles.photoThumb} aria-current={photo.id === props.sourceId ? "true" : undefined} aria-label={`Отвори снимка ${index + 1}: ${photo.label}`} onClick={() => navigatePhoto(photo.id)}><img src={photo.thumbnailUrl} alt="" /><span>{index + 1}</span></button>)}</div><button type="button" className={styles.secondary} disabled={busy === "save" || photoIndex < 0 || photoIndex >= props.photos.length - 1} onClick={() => { if (photoIndex >= 0 && photoIndex < props.photos.length - 1) navigatePhoto(props.photos[photoIndex + 1]!.id); }}>Следваща</button></nav>
       <figure><figcaption>ОРИГИНАЛ · {props.sourceDimensions}</figcaption><div className={styles.imageFrame}><img onLoad={(event) => recordSourceDimensions(event.currentTarget)} src={props.sourceUrl} alt={`${props.machineLabel} — оригинална снимка`} /></div><button type="button" className={styles.secondary} onClick={() => { setViewerZoom(1); setViewerImage("source"); }}>Увеличи оригинала</button><details><summary>Технически данни на оригинала</summary><p>{props.sourceName}</p><p>Файлът е частен и не се променя от обработката.</p></details></figure>
-      <figure><figcaption>{mode === "studio" ? "СТУДИЙНА СНИМКА · ПРЕГЛЕД" : previewKind === "saved" ? "БРАНДИРАНА СНИМКА · ЧАСТНА ЧЕРНОВА" : previewKind === "temporary" ? "БРАНДИРАНА СНИМКА · СЪРВЪРЕН ПРЕГЛЕД" : "БРАНДИРАНА СНИМКА · ЖИВ ПРЕГЛЕД"}</figcaption><div className={styles.imageFrame}>{previewUrl ? <img src={previewUrl} alt={`${props.machineLabel} — потвърден сървърен резултат`} /> : mode === "studio" ? <div className={styles.placeholder} role="status">{busy === "preview" ? "Обработва се студийната снимка…" : "Изберете фон и създайте студиен преглед."}</div> : <div className={styles.liveCanvas} style={{ aspectRatio: sourceRatio, width: `min(100%, ${100 * sourceRatio}cqh)` }}><img className={styles.liveOriginal} onLoad={(event) => recordSourceDimensions(event.currentTarget)} src={props.sourceUrl} alt={`${props.machineLabel} — жив преглед върху оригинала`} /><img className={styles.liveLogo} src="/images/brand/logo-vector.svg" alt="" aria-hidden="true" style={liveLogoStyle} /></div>}</div><button type="button" className={styles.secondary} disabled={mode === "studio" && !previewUrl} onClick={() => { setViewerZoom(1); setViewerImage("result"); }}>Увеличи резултата</button><p className={styles.hint}>{mode === "studio" ? (previewUrl ? (maskReused ? "Временен резултат · повторно използвана маска · без запис" : "Временен резултат · нова маска · без запис") : "Оригиналната снимка остава непроменена.") : previewKind === "saved" ? "Версията е частна и чака отделно одобрение." : previewKind === "temporary" ? "Сървърно изобразяване от оригинала. Временно, без запис." : "Интерактивен локален преглед. Запазването изобразява отново с авторитетния сървърен рендерер."}</p></figure>
+      <figure><figcaption>{mode === "studio" ? "СТУДИЙНА СНИМКА · ПРЕГЛЕД" : previewKind === "saved" ? "БРАНДИРАНА СНИМКА · ЧАСТНА ЧЕРНОВА" : previewKind === "temporary" ? "БРАНДИРАНА СНИМКА · СЪРВЪРЕН ПРЕГЛЕД" : "БРАНДИРАНА СНИМКА · ЖИВ ПРЕГЛЕД"}</figcaption><div className={styles.imageFrame}>{previewUrl ? <img src={previewUrl} alt={`${props.machineLabel} — потвърден сървърен резултат`} /> : mode === "studio" ? <div className={styles.placeholder} role="status">{busy === "preview" ? "Обработва се студийната снимка…" : "Изберете фон и създайте студиен преглед."}</div> : <div className={styles.liveCanvas} style={{ aspectRatio: sourceRatio, width: `min(100%, ${100 * sourceRatio}cqh)` }}><img className={styles.liveOriginal} onLoad={(event) => recordSourceDimensions(event.currentTarget)} src={props.sourceUrl} alt={`${props.machineLabel} — жив преглед върху оригинала`} /><img className={styles.liveLogo} src="/images/brand/logo-vector.svg" alt="" aria-hidden="true" style={liveLogoStyle} /></div>}</div><button type="button" className={styles.secondary} disabled={mode === "studio" && !previewUrl} onClick={() => { setViewerZoom(1); setViewerImage("result"); }}>Увеличи резултата</button><p className={styles.hint}>{mode === "studio" ? (previewUrl ? (manualApplied ? "Временен резултат · ръчно коригирана маска · без запис" : maskReused ? "Временен резултат · повторно използвана маска · без запис" : "Временен резултат · нова маска · без запис") : "Оригиналната снимка остава непроменена.") : previewKind === "saved" ? "Версията е частна и чака отделно одобрение." : previewKind === "temporary" ? "Сървърно изобразяване от оригинала. Временно, без запис." : "Интерактивен локален преглед. Запазването изобразява отново с авторитетния сървърен рендерер."}</p></figure>
 
     </div>
     </div>
@@ -476,6 +499,7 @@ export function MediaStudioClient(props: Props) {
       <div className={styles.variantStrip} aria-label="Визуални запазени версии">{props.existingVariants.map((variant, index) => <button type="button" key={variant.id} disabled={busy === "save"} className={selectedExistingId === variant.id ? styles.variantSelected : styles.variantCard} aria-pressed={selectedExistingId === variant.id} onClick={() => selectExistingVariant(variant.id)}><img src={variant.previewUrl} alt="" /><span>Брандирана версия {index + 1}</span><small>{variantReviewLabel(variant.reviewStatus)} · {variant.dimensions}</small></button>)}</div>
       {props.existingVariantsUnavailable && <p className={styles.hint}>Списъкът със запазени версии временно не е достъпен.</p>}
     </div>}
+    {editor && <MaskEditor sourceUrl={props.sourceUrl} requestBody={editor.requestBody} token={editor.token} aiMode={aiMode} editedMask={editor.editedMask} preset={studioSettings.preset} onClose={()=>setEditor(null)} onApply={applyMaskEdit}/>}
     <dialog ref={viewerDialog} className={styles.viewer} aria-label="Увеличен изглед на снимка" onCancel={(event) => { event.preventDefault(); setViewerImage(null); }}>
       <div className={styles.viewerActions}><button type="button" className={styles.secondary} onClick={() => setViewerZoom((zoom) => Math.max(1, zoom - .25))} disabled={viewerZoom <= 1}>−</button><span aria-live="polite">{Math.round(viewerZoom * 100)}%</span><button type="button" className={styles.secondary} onClick={() => setViewerZoom((zoom) => Math.min(3, zoom + .25))} disabled={viewerZoom >= 3}>+</button><button type="button" className={styles.secondary} onClick={() => setViewerZoom(1)}>По размер</button><button type="button" className={styles.primary} onClick={() => setViewerImage(null)}>Затвори</button></div>
       {viewerImage && <div className={styles.viewerViewport}><div className={styles.viewerStage} style={{ aspectRatio: sourceRatio, width: `min(${viewerZoom * 100}%, ${viewerZoom * 100 * sourceRatio}cqh)` }}><img onLoad={(event) => { if (viewerImage === "source" || !previewUrl) recordSourceDimensions(event.currentTarget); }} src={viewerImage === "source" || !previewUrl ? props.sourceUrl : previewUrl} alt={viewerImage === "source" ? "Оригинална снимка" : mode === "studio" ? "Студиен резултат" : "Брандиран резултат"} />{viewerImage === "result" && mode === "branded" && !previewUrl && <img className={styles.liveLogo} src="/images/brand/logo-vector.svg" alt="" aria-hidden="true" style={liveLogoStyle} />}</div></div>}
