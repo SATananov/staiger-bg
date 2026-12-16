@@ -1,7 +1,8 @@
 export type CatalogKind = "sales" | "rentals";
-export interface EquipmentCategory { id: string; slug: string; name: string; kind: CatalogKind; sourceUrl?: string; description?: string | null; gallery?: MachineImage[] }
+export type MachineImageVariant = "legacy" | "main" | "original" | "thumbnail" | "branded" | "studio";
+export interface EquipmentCategory { id: string; slug: string; name: string; kind: CatalogKind; sourceUrl?: string; description?: string | null; gallery?: MachineImage[]; galleryNote?: string }
 export interface MachineSpecification { key: string; label: string; value: string | number | null; unit?: string | null }
-export interface MachineImage { src: string; alt: string; width?: number; height?: number; demo?: boolean }
+export interface MachineImage { src: string; thumbnailSrc?: string; alt: string; width?: number; height?: number; demo?: boolean; variant?: MachineImageVariant }
 export interface MachineDocument { title: string; href: string; type?: string | null }
 export interface Machine {
   id: string; slug: string; title: string; categoryId: string; kind: CatalogKind;

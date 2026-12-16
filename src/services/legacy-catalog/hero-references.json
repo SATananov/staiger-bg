@@ -1,0 +1,35 @@
+{
+  "service": {
+    "file": "service.jpg",
+    "size": 500004,
+    "sha1": "fd12aeb42fb84acaff70b94caa92c274adbdf7cc",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/2/28/Heavy_Equipment_Mechanic_and_Operations_Training%2C_Painting%2C_Pre-Apprentice_Training_at_Anaconda_Job_Corps_Civilian_Conservation_Center_%2853553523567%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Heavy_Equipment_Mechanic_and_Operations_Training,_Painting,_Pre-Apprentice_Training_at_Anaconda_Job_Corps_Civilian_Conservation_Center_(53553523567).jpg",
+    "author": "Forest Service – Northern Region",
+    "license": "Public Domain Mark / US government work",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "mime": "image/jpeg"
+  },
+  "transport": {
+    "file": "transport.jpg",
+    "size": 499436,
+    "sha1": "487269074fa0c3606d45a701ff5338c57ce433e5",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/d/dc/Globe_Trailers_detachable_gooseneck_trailer.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Globe_Trailers_detachable_gooseneck_trailer.jpg",
+    "author": "Leighketchum",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "mime": "image/jpeg"
+  },
+  "projects": {
+    "file": "projects.png",
+    "size": 7173015,
+    "sha1": "720248496fbc9b08d35cc7546a937bb3c6fd2295",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/c/c0/Genie_Z-80_articulating_boom_lift.png",
+    "source": "https://commons.wikimedia.org/wiki/File:Genie_Z-80_articulating_boom_lift.png",
+    "author": "McKaby",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "mime": "image/png"
+  }
+}

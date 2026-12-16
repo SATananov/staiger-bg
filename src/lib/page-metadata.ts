@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { isLocale } from "@/config/locales";
 import { metadataForPage } from "@/lib/seo";
+import { readLegacyCatalog, legacyCategories } from "@/services/legacy-catalog/server";
+import { localizeLegacyTitle } from "@/services/legacy-catalog/localization";
 import { getCategory } from "@/services/catalog";
 
 type LocaleParams={params:Promise<{locale:string}>};
@@ -12,10 +14,10 @@ const localeOrNotFound=(locale:string)=>{if(!isLocale(locale))notFound();return 
 export async function homeMetadata({params}:LocaleParams){const {locale}=await params;return metadataForPage(localeOrNotFound(locale),"home","");}
 export async function salesMetadata({params}:LocaleParams){const {locale}=await params;return metadataForPage(localeOrNotFound(locale),"sales","/sales");}
 export async function rentalsMetadata({params}:LocaleParams){const {locale}=await params;return metadataForPage(localeOrNotFound(locale),"rentals","/rentals");}
-export async function salesCategoryMetadata({params}:SlugParams){const {locale,slug}=await params;const language=localeOrNotFound(locale),category=getCategory("sales",slug,language);if(!category)notFound();return metadataForPage(language,"category",`/sales/category/${slug}`,category.name);}
-export async function rentalCategoryMetadata({params}:SlugParams){const {locale,slug}=await params;const language=localeOrNotFound(locale),category=getCategory("rentals",slug,language);if(!category)notFound();return metadataForPage(language,"category",`/rentals/category/${slug}`,category.name);}
-export async function salesMachineMetadata({params}:MachineParams){const {locale,machineId}=await params;return metadataForPage(localeOrNotFound(locale),"machine",`/sales/${machineId}`);}
-export async function rentalSpecificationMetadata({params}:MachineParams){const {locale,machineId}=await params;return metadataForPage(localeOrNotFound(locale),"specifications",`/rentals/specifications/${machineId}`);}
+export async function salesCategoryMetadata({params}:SlugParams){const {locale,slug}=await params;const language=localeOrNotFound(locale),snapshot=await readLegacyCatalog(),category=snapshot?legacyCategories(snapshot,"sales",language).find(c=>c.slug===slug):getCategory("sales",slug,language);if(!category)notFound();return metadataForPage(language,"category",`/sales/category/${slug}`,category.name);}
+export async function rentalCategoryMetadata({params}:SlugParams){const {locale,slug}=await params;const language=localeOrNotFound(locale),snapshot=await readLegacyCatalog(),category=snapshot?legacyCategories(snapshot,"rentals",language).find(c=>c.slug===slug):getCategory("rentals",slug,language);if(!category)notFound();return metadataForPage(language,"category",`/rentals/category/${slug}`,category.name);}
+export async function salesMachineMetadata({params}:MachineParams){const {locale,machineId}=await params;const language=localeOrNotFound(locale),snapshot=await readLegacyCatalog(),offer=snapshot?.offers.find(o=>o.kind==="sales"&&o.id===machineId);return metadataForPage(language,"machine",`/sales/${machineId}`,offer?localizeLegacyTitle(offer.title,language):undefined);}
+export async function rentalSpecificationMetadata({params}:MachineParams){const {locale,machineId}=await params;const language=localeOrNotFound(locale),snapshot=await readLegacyCatalog(),offer=snapshot?.offers.find(o=>o.kind==="rentals"&&o.id===machineId);return metadataForPage(language,"specifications",`/rentals/specifications/${machineId}`,offer?localizeLegacyTitle(offer.title,language):undefined);}
 export async function serviceMetadata({params}:LocaleParams){const {locale}=await params;return metadataForPage(localeOrNotFound(locale),"service","/service");}
 export async function mobileServiceMetadata({params}:LocaleParams){const {locale}=await params;return metadataForPage(localeOrNotFound(locale),"mobileService","/service/mobile");}
 export async function transportMetadata({params}:LocaleParams){const {locale}=await params;return metadataForPage(localeOrNotFound(locale),"transport","/transport");}
