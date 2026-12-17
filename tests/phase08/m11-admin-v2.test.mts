@@ -11,7 +11,8 @@ test("machine dossier separates overview, sale, and rental editor surfaces", asy
   assert.match(page, /filter\(kind => activeTab === kind\)/);
   assert.match(page, /DossierNavigationGuard/);
   assert.match(page, /aria-label="Раздели на машинното досие · долна навигация"/);
-  assert.match(page, /dossierBottomNavLinks.*aria-current=\{activeTab===key/);
+  assert.match(page, /dossierTabs[^\r\n]*aria-current=\{activeTab\s*===\s*key/);
+  assert.match(page, /dossierBottomNavLinks[^\r\n]*href=\{returnTo\}[^\r\n]*href="#machine-title"/);
   for (const tab of ["overview", "specifications", "gallery", "documents", "sale", "rental", "translations", "history"]) assert.ok(page.includes(`"${tab}"`));
 });
 

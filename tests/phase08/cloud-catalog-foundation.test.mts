@@ -84,3 +84,18 @@ test("all nine permitted relations project an empty catalog when all content is 
   const tables=new Set<string>(); const read=createAnonymousCatalogReader(config,async input=>{tables.add(new URL(String(input)).pathname.split("/").at(-1)!);return Response.json([]);});
   assert.deepEqual(await readCloudCatalog(read,"sr"),{categories:[],offers:[]}); assert.deepEqual([...tables].sort(),Object.keys(catalogTables).sort());
 });
+
+test("approved boolean values display Yes and No in every locale, with no units", () => {
+  for (const [locale, language, yes, no] of [["bg","bg-BG","Да","Не"],["en","en-GB","Yes","No"],["el","el-GR","Ναι","Όχι"],["sr","sr-Latn-RS","Da","Ne"]] as const) {
+    const r=fixture();
+    for (const table of ["category_translations","listing_translations","machine_translations","specification_definition_translations"] as const) r[table][0].locale=language;
+    Object.assign(r.machine_specifications[0],{integer_value:null,decimal_value:null,boolean_value:true});
+    let specs=projectCloudCatalog(r,locale).offers[0].machine.specifications;
+    assert.equal(specs[0].value,yes); assert.equal(specs[0].unit,null);
+    r.machine_specifications[0].boolean_value=false;
+    specs=projectCloudCatalog(r,locale).offers[0].machine.specifications;
+    assert.equal(specs[0].value,no); assert.equal(specs[0].unit,null);
+    r.machine_specifications[0].review_status="draft";
+    assert.equal(projectCloudCatalog(r,locale).offers[0].machine.specifications.length,0);
+  }
+});

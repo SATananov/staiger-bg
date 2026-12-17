@@ -42,6 +42,7 @@ function numeric(v: unknown): string | number | undefined {
   if (typeof v === "string" && /^-?\d+(?:\.\d+)?$/.test(v) && v.length <= 40) return v;
   return undefined;
 }
+const booleanLabels: Record<Locale, readonly [string, string]> = { bg: ["Не", "Да"], en: ["No", "Yes"], el: ["Όχι", "Ναι"], sr: ["Ne", "Da"] };
 export function projectCloudCatalog(rows: CatalogRows, locale: Locale): CloudCatalog {
   const language = cloudLocales[locale];
   const localized = (r: Row) => r.locale === language && published(r);
@@ -59,10 +60,11 @@ export function projectCloudCatalog(rows: CatalogRows, locale: Locale): CloudCat
     if (!m || !d || !label || r.category_id !== m.category_id || d.category_id !== m.category_id) continue;
     const key = text(d.stable_key, 120);
     // Free text and enum values are not translated by this foundation. Never display them in another locale.
-    const value = numeric(r.integer_value) ?? numeric(r.decimal_value) ?? (locale === "bg" ? text(r.text_value, 300) ?? text(r.enum_value, 300) : undefined);
+    const booleanValue = typeof r.boolean_value === "boolean" ? booleanLabels[locale][r.boolean_value ? 1 : 0] : undefined;
+    const value = numeric(r.integer_value) ?? numeric(r.decimal_value) ?? booleanValue ?? (locale === "bg" ? text(r.text_value, 300) ?? text(r.enum_value, 300) : undefined);
     if (!key || value === undefined) continue;
     const group = specsByMachine.get(r.machine_id) ?? [];
-    group.push({ item: { key, label, value, unit: text(r.value_unit, 30) ?? text(d.unit_code, 30) ?? null }, order: sortNumber(d.sort_order) });
+    group.push({ item: { key, label, value, unit: typeof r.boolean_value === "boolean" ? null : text(r.value_unit, 30) ?? text(d.unit_code, 30) ?? null }, order: sortNumber(d.sort_order) });
     specsByMachine.set(r.machine_id, group);
   }
   const categories = new Map<string, EquipmentCategory>();
