@@ -331,3 +331,8 @@ body{background:var(--color-surface);font-family:var(--font-body);font-size:16px
 #main-content .image-dialog .gallery-controls button:disabled:hover{background:transparent}
 @media(max-width:600px){#main-content .image-dialog .gallery-stage{--gallery-fit-height:54dvh}#main-content .gallery-inline-arrow::before{inset:6px}}
 @media(prefers-reduced-motion:reduce){#main-content .gallery-inline-arrow::before{transition:none}}
+
+/* PERF-02: temporary catalogue loading state only; resolved card styles are untouched. */
+#main-content .catalog-loading{min-width:0;padding:1rem 0 1.5rem}
+#main-content .catalog-loading>p{margin:0 0 1rem;color:var(--color-navy);font-weight:650}
+#main-content .catalog-loading__card{display:block;min-width:0;aspect-ratio:4/3;border:1px solid var(--color-line);border-radius:16px;background:linear-gradient(145deg,#eef4f9,#dce7f1)}

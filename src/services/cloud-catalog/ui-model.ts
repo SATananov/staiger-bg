@@ -37,3 +37,42 @@ export async function hydrateCloudCategories(catalog: CloudCatalog, categories: 
     return {...category,gallery:[]};
   });
 }
+
+// PERF-02: home sections share one short-lived gallery queue. An offer used as
+// both a category cover and a featured card reuses the same in-flight result.
+// Nothing is retained between requests; the existing gallery reader remains authoritative.
+function homeGalleryReader(gallery: Gallery): Gallery {
+  const limit = 6;
+  let active = 0;
+  const waiting: Array<() => void> = [];
+  const reads = new Map<string, Promise<MachineImage[]>>();
+  async function schedule(offer: CloudOffer): Promise<MachineImage[]> {
+    if (active < limit) active++;
+    else await new Promise<void>(resolve => waiting.push(resolve));
+    try { return await gallery(offer); }
+    finally {
+      const next = waiting.shift();
+      if (next) next(); // Hand the existing slot directly to the next waiter.
+      else active--;
+    }
+  }
+  return offer => {
+    const existing = reads.get(offer.machine.id);
+    if (existing) return existing;
+    const pending = schedule(offer);
+    reads.set(offer.machine.id, pending);
+    return pending;
+  };
+}
+
+export async function hydrateCloudHome(catalog: CloudCatalog, locale: Locale, gallery: Gallery) {
+  const read = homeGalleryReader(gallery);
+  const featured = [...selectCloudOffers(catalog,"sales",undefined,"","",locale).slice(0,4),
+    ...selectCloudOffers(catalog,"rentals",undefined,"","",locale).slice(0,4)];
+  const [sales, rentals, featuredMachines] = await Promise.all([
+    hydrateCloudCategories(catalog, cloudCategories(catalog,"sales"), read),
+    hydrateCloudCategories(catalog, cloudCategories(catalog,"rentals"), read),
+    hydrateCloudOffers(featured, read),
+  ]);
+  return { sales, rentals, featuredMachines };
+}
