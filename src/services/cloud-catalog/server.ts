@@ -1,9 +1,18 @@
 import "server-only";
+import { cache } from "react";
 import { getSupabasePublicConfig } from "@/lib/supabase/config";
 import type { Locale } from "@/config/locales";
-import { createAnonymousCatalogReader, readCloudCatalog } from "./reader";
+import { createAnonymousCatalogReader, readCloudCatalog, readCloudNavigation } from "./reader";
+import type { CatalogTable } from "./model";
 
-// Foundation only. Not connected to public routes until secure media and publication acceptance.
+// Shared only within a React server request: navigation and catalog routes reuse
+// overlapping relation reads, without persisting publication state between visits.
+const readCatalogTable = cache(async (table: CatalogTable, locale: Locale) =>
+  createAnonymousCatalogReader(getSupabasePublicConfig())(table, locale));
+
 export async function loadCloudPublicCatalog(locale: Locale) {
-  return readCloudCatalog(createAnonymousCatalogReader(getSupabasePublicConfig()), locale);
+  return readCloudCatalog(readCatalogTable, locale);
+}
+export async function loadCloudPublicNavigation(locale: Locale) {
+  return readCloudNavigation(readCatalogTable, locale);
 }

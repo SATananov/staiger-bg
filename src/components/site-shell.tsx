@@ -3,8 +3,7 @@ import { StaffAccessLink } from "@/components/staff-access-link";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
-import { readEnabledCloudCatalog } from "@/services/cloud-catalog/ui-server";
-import { cloudCategories } from "@/services/cloud-catalog/ui-model";
+import { readEnabledCloudNavigation } from "@/services/cloud-catalog/ui-server";
 import { readLegacyCatalog, legacyCategories } from "@/services/legacy-catalog/server";
 import type { CatalogKind, EquipmentCategory } from "@/types/equipment";
 import type { Locale } from "@/config/locales";
@@ -54,4 +53,4 @@ const catalogueNotice={
  sr:"Dostupnost i tehnički podaci potvrđuju se na upit. Pojedine slike su reprezentativne."
 } as const;
 function CatalogueNotice({locale}:{locale:Locale}){return <div className="public-catalogue-notice"><Container><p>{catalogueNotice[locale]}</p></Container></div>;}
-export async function SiteFrame({children,locale}:{children:ReactNode;locale:Locale}) { const cloud=await readEnabledCloudCatalog(locale),snapshot=cloud?null:await readLegacyCatalog(),t=getDictionary(locale);const pick=(kind:CatalogKind)=>(cloud?cloudCategories(cloud,kind):snapshot?legacyCategories(snapshot,kind,locale):[]).map(({id,slug,name})=>({id,slug,name}));const categories=cloud||snapshot?{sales:pick("sales"),rentals:pick("rentals")}:undefined;return <><a className="skip-link" href="#main-content">{t.labels.skipToContent}</a><SiteHeader locale={locale} categories={categories}/>{children}<BusinessNavigation locale={locale}/><CatalogueNotice locale={locale}/><SiteFooter locale={locale}/><BackToTop locale={locale}/><Suspense fallback={null}><MobileShortcutNavigation locale={locale}/></Suspense></>; }
+export async function SiteFrame({children,locale}:{children:ReactNode;locale:Locale}) { const cloud=await readEnabledCloudNavigation(locale),snapshot=cloud?null:await readLegacyCatalog(),t=getDictionary(locale);const pick=(kind:CatalogKind)=>(cloud?cloud[kind]:snapshot?legacyCategories(snapshot,kind,locale):[]).map(({id,slug,name})=>({id,slug,name}));const categories=cloud||snapshot?{sales:pick("sales"),rentals:pick("rentals")}:undefined;return <><a className="skip-link" href="#main-content">{t.labels.skipToContent}</a><SiteHeader locale={locale} categories={categories}/>{children}<BusinessNavigation locale={locale}/><CatalogueNotice locale={locale}/><SiteFooter locale={locale}/><BackToTop locale={locale}/><Suspense fallback={null}><MobileShortcutNavigation locale={locale}/></Suspense></>; }

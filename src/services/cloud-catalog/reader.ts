@@ -1,4 +1,5 @@
 import type { Locale } from "../../config/locales";
+import type { CatalogKind, EquipmentCategory } from "../../types/equipment";
 import { catalogTables, cloudLocales, projectCloudCatalog, type CatalogRows, type CatalogTable, type Row } from "./model.ts";
 
 type Fetcher = typeof fetch;
@@ -50,6 +51,24 @@ export async function readCloudCatalog(read: ReturnType<typeof createAnonymousCa
   const tables = Object.keys(catalogTables) as CatalogTable[];
   const entries = await Promise.all(tables.map(async table => [table, await read(table, locale)] as const));
   return projectCloudCatalog(Object.fromEntries(entries) as CatalogRows, locale);
+}
+
+// PERF-01: navigation has the same publication and locale eligibility as the full
+// catalog, but does not need machine descriptions or specification relations.
+export type CloudNavigation = Record<CatalogKind, Pick<EquipmentCategory, "id" | "slug" | "name">[]>;
+export async function readCloudNavigation(read: ReturnType<typeof createAnonymousCatalogReader>, locale: Locale): Promise<CloudNavigation> {
+  const [categories, category_translations, machines, listings, listing_translations] = await Promise.all([
+    read("categories", locale), read("category_translations", locale), read("machines", locale),
+    read("listings", locale), read("listing_translations", locale),
+  ]);
+  // Reuse the canonical projector, including its ambiguity and approval checks.
+  // Omitted relations affect offer details only; they cannot change category eligibility.
+  const catalog = projectCloudCatalog({ categories, category_translations, machines, listings, listing_translations,
+    machine_translations: [], specification_definitions: [], specification_definition_translations: [], machine_specifications: [],
+  }, locale);
+  const pick = (kind: CatalogKind) => catalog.categories.filter(category => category.kind === kind)
+    .map(({ id, slug, name }) => ({ id, slug, name }));
+  return { sales: pick("sales"), rentals: pick("rentals") };
 }
 
 // Stable SQL RPC: GET only, anonymous credentials, no cookies or cached signed URLs.

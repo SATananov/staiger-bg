@@ -3,7 +3,7 @@ import { cache } from "react";
 import { connection } from "next/server";
 import { getSupabasePublicConfig } from "@/lib/supabase/config";
 import type { Locale } from "@/config/locales";
-import { loadCloudPublicCatalog } from "./server";
+import { loadCloudPublicCatalog, loadCloudPublicNavigation } from "./server";
 import { createAnonymousGalleryReader } from "./reader";
 import { projectPublicGallery } from "./media-contract";
 import { cloudCatalogEnabled } from "./ui-model";
@@ -14,6 +14,11 @@ export const readEnabledCloudCatalog = cache(async (locale:Locale) => {
   if (!isCloudCatalogEnabled()) return null;
   await connection();
   return loadCloudPublicCatalog(locale);
+});
+export const readEnabledCloudNavigation = cache(async (locale:Locale) => {
+  if (!isCloudCatalogEnabled()) return null;
+  await connection();
+  return loadCloudPublicNavigation(locale);
 });
 const readGallery = cache(async (listingId:string) => createAnonymousGalleryReader(getSupabasePublicConfig())(listingId));
 export async function readCloudOfferGallery(offer:CloudOffer) {
