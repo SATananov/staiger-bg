@@ -7,7 +7,7 @@ export function MetricCard({ label, state, description }: { label: string; state
     <h2>{label}</h2>
     {state.kind === "ready" ? <>
       <div className={styles.metricValue}>{new Intl.NumberFormat("bg-BG").format(state.value)}</div>
-      <p className={styles.metricNote}>{state.value === 0 ? "Потвърдена нулева стойност от текущата разрешена заявка." : description ?? "Текуща стойност от разрешено четене на приложната база."}</p>
+      <p className={styles.metricNote}>{state.value === 0 ? "Няма записи." : description ?? "Текущ брой записи."}</p>
     </> : <StatePanel state={state.kind} />}
   </section>;
 }

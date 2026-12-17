@@ -11,8 +11,8 @@ export default async function FirstOwnerMfaBootstrapPage() {
   const { data: assurance } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   if (assurance?.currentLevel === "aal2") redirect("/admin");
   return <AdminFrame signedIn><section className={styles.card}>
-    <h1>Защитена начална MFA настройка</h1>
-    <p className={styles.muted}>Този маршрут не създава акаунт или роля. След проверена покана/профил операторът трябва отделно да одобри първата owner роля в контролирана DEV операция.</p>
+    <h1>Настройване на двустепенна защита</h1>
+    <p className={styles.muted}>Настройте защитата на профила си. Ако служебният ви достъп още не е предоставен, свържете се с главния администратор.</p>
     <MfaEnrollForm nextPath="/admin" />
   </section></AdminFrame>;
 }

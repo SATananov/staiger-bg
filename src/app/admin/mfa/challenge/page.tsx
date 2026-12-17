@@ -11,8 +11,8 @@ export default async function ChallengeMfaPage({ searchParams }: { searchParams:
   const next = safeAdminReturnPath(typeof params.next === "string" ? params.next : null);
   if (staff.aal === "aal2") redirect(next);
   return <AdminFrame signedIn><section className={styles.card}>
-    <h1>Потвърждаване на MFA</h1>
-    <p className={styles.muted}>Въведете текущия код от регистрираното TOTP приложение. Само потвърден фактор повишава сесията до AAL2.</p>
+    <h1>Потвърждение на входа</h1>
+    <p className={styles.muted}>Въведете текущия еднократен код от приложението за удостоверяване на телефона си.</p>
     <MfaChallengeForm nextPath={next} />
   </section></AdminFrame>;
 }

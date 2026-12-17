@@ -8,9 +8,9 @@ export function StatePanel({ state, title, children }: { state: AdminDataState<u
     error: "Неуспешно зареждане", permission_denied: "Достъпът е отказан", not_implemented: "Модулът предстои",
   };
   const content: Record<AdminDataState<unknown>["kind"], string> = {
-    ready: "Заявката върна налични данни.", loading: "Заявката се обработва.", empty: "Няма потвърдени записи за показване.",
-    unavailable: "Източникът на данни не е наличен.", error: "Заявката не завърши успешно.",
-    permission_denied: "Текущата роля няма достъп до тези данни.", not_implemented: "Тук няма активен работен процес.",
+    ready: "Данните са налични.", loading: "Моля, изчакайте.", empty: "Няма записи за показване.",
+    unavailable: "Данните временно не са достъпни.", error: "Опитайте отново.",
+    permission_denied: "Профилът ви няма необходимите права.", not_implemented: "Функцията все още не е достъпна.",
   };
   return <section className={styles.statePanel} role={state === "error" || state === "permission_denied" ? "alert" : "status"} data-state={state}>
     <h2>{title ?? defaultTitle[state]}</h2><p>{children ?? content[state]}</p>

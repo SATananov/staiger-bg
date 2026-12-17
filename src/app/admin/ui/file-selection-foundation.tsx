@@ -16,7 +16,7 @@ export function FileSelectionFoundation() {
         setSelected(file ? { name: file.name, size: file.size, type: file.type || "неопределен тип" } : null);
       }} />
     </label>
-    <p className={styles.muted}>Изборът остава в браузъра: файлът не се чете, качва или изпраща. Пълната проверка, обработка и качване предстоят във PHASE 08.</p>
+    <p className={styles.muted}>Файлът е само избран. Качването му още не е достъпно.</p>
     {selected && <p className={styles.statePanel} role="status">Избран локален файл: <strong>{selected.name}</strong> · {new Intl.NumberFormat("bg-BG").format(selected.size)} байта · {selected.type}</p>}
   </section>;
 }

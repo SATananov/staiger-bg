@@ -38,23 +38,23 @@ export default async function PilotPublicationReviewPage() {
     </nav>
     <h1>Пилотна публикация — Compair DLT 0407</h1>
     <p className={styles.muted}>M09-786-S · Компресори · Продажба</p>
-    <Feedback ok>PASS — Super Admin · Owner · AAL2. Самоличността и правата са потвърдени от текущата Supabase сесия.</Feedback>
+    <Feedback ok>Самоличността и правата ви са потвърдени.</Feedback>
 
     <section className={styles.section}>
       <h2>Проверка на пилота</h2>
       <dl>
-        <dt>Машина и обява</dt><dd>{published && publishedVersions ? `PASS — публикувани, версии ${publishedVersions.machineVersion} / ${publishedVersions.listingVersion}` : exactVersions ? "PASS — чернова, версии 66 / 1" : "STOP — данните или версиите са променени"}</dd>
-        <dt>Допустими изображения</dt><dd>{published ? "PASS — 3 публикувани снимки, 6 одобрени производни" : exactMedia ? "PASS — 3 самостоятелни снимки, 6 точни производни" : "STOP — асоциациите или производните са променени"}</dd>
+        <dt>Машина и обява</dt><dd>{published && publishedVersions ? `Потвърдено: публикувани, версии ${publishedVersions.machineVersion} / ${publishedVersions.listingVersion}` : exactVersions ? "Потвърдено: чернова, версии 66 / 1" : "Несъответствие: данните или версиите са променени"}</dd>
+        <dt>Допустими изображения</dt><dd>{published ? "Потвърдено: 3 публикувани снимки, 6 одобрени производни" : exactMedia ? "Потвърдено: 3 самостоятелни снимки, 6 точни производни" : "Несъответствие: асоциациите или производните са променени"}</dd>
         <dt>Публикуване</dt><dd>{published ? "Публикуван пилот" : "Изисква изрично потвърждение"}</dd>
       </dl>
       {!ready && !published && <Feedback>Не продължавайте, докато несъответствието не бъде проверено.</Feedback>}
-      {ready && <Feedback ok>PASS — HF15.4E5: проверена сесия и точен пилот; чернова.</Feedback>}
+      {ready && <Feedback ok>Проверката е успешна. Черновата е готова за следващата стъпка.</Feedback>}
       <Link className={styles.secondary} href={`/admin/workspace/machines/${PILOT.machineId}`}>Отвори досието на машината</Link>
     </section>
 
     {published && publishedVersions && <section className={styles.section}>
       <h2>Публикуван пилот</h2>
-      <Feedback ok>PASS — Compair е публикуван. Три снимки са разрешени; останалите десет са частни.</Feedback>
+      <Feedback ok>Compair е публикуван. Три снимки са разрешени; останалите десет са частни.</Feedback>
       <RetractionForm machineVersion={publishedVersions.machineVersion} listingVersion={publishedVersions.listingVersion} />
     </section>}
     {ready && <section className={styles.section}>

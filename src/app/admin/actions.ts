@@ -10,7 +10,7 @@ import { cookies } from "next/headers";
 import { publicHomepagePath, resolveStaffLocale, STAFF_LOCALE_COOKIE } from "@/lib/admin/staff-locale";
 import { terminateStaffSession } from "@/lib/admin/logout";
 
-const roleValues = new Set<StaffRole>(["owner", "admin", "editor"]);
+const roleValues = new Set<StaffRole>(["owner", "admin", "editor", "clerk", "employee"]);
 const safeDestination = (value: FormDataEntryValue | null) => safeAdminReturnPath(typeof value === "string" ? value : null);
 
 export async function loginAction(formData: FormData): Promise<void> {
@@ -105,13 +105,13 @@ export async function inviteStaffAction(formData: FormData): Promise<void> {
   const access = await getStaffAccess("staff:manage");
   if (!access.ok) redirect(access.reason === "mfa_required" ? "/admin/mfa" : "/admin/denied");
   if (access.context.aal !== "aal2" || !access.context.roles.includes("owner")) redirect("/admin/denied");
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !roleValues.has(role)) redirect("/admin/staff?invite=error");
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !roleValues.has(role)) redirect("/admin/staff?tab=invites&invite=error");
 
   const { data: invitationId, error: prepareError } = await access.context.client.rpc("phase06_request_staff_invitation", {
     p_email: email,
     p_role: role,
   });
-  if (prepareError || !invitationId) redirect("/admin/staff?invite=error");
+  if (prepareError || !invitationId) redirect("/admin/staff?tab=invites&invite=error");
 
   let invitationSent = false;
   try {
@@ -124,46 +124,52 @@ export async function inviteStaffAction(formData: FormData): Promise<void> {
   }
 
   if (!invitationSent) {
-    await access.context.client.rpc("phase06_cancel_staff_invitation", { p_invitation_id: invitationId });
-    redirect("/admin/staff?invite=sent");
+    const { error: cancelError } = await access.context.client.rpc("phase06_cancel_staff_invitation", { p_invitation_id: invitationId });
+    redirect(cancelError ? "/admin/staff?tab=invites&invite=delivery_unconfirmed" : "/admin/staff?tab=invites&invite=delivery_failed");
   }
   const { error: markError } = await access.context.client.rpc("phase06_mark_staff_invitation_sent", { p_invitation_id: invitationId });
-  if (markError) redirect("/admin/staff?invite=pending");
-  redirect("/admin/staff?invite=sent");
+  if (markError) redirect("/admin/staff?tab=invites&invite=pending");
+  redirect("/admin/staff?tab=invites&invite=sent");
 }
 
 export async function changeStaffRoleAction(formData: FormData): Promise<void> {
   const userId = String(formData.get("userId") ?? "");
   const role = String(formData.get("role") ?? "") as StaffRole;
-  const grant = String(formData.get("grant") ?? "") === "true";
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId) || !roleValues.has(role)) redirect("/admin/staff?change=error");
+  const grantValue = String(formData.get("grant") ?? "");
+  const grant = grantValue === "true";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId) || !roleValues.has(role) || !["true", "false"].includes(grantValue)) redirect("/admin/staff?change=error");
   const access = await getStaffAccess("staff:manage");
   if (!access.ok) redirect(access.reason === "mfa_required" ? "/admin/mfa" : "/admin/denied");
   if (access.context.aal !== "aal2" || !access.context.roles.includes("owner")) redirect("/admin/denied");
+  const protectedTarget = await access.context.client.rpc("admin_v3_staff_list");
+  if (protectedTarget.error || !Array.isArray(protectedTarget.data) || !protectedTarget.data.some((row: {user_id?: string; is_system_admin?: boolean}) => row.user_id === userId && row.is_system_admin === false)) redirect("/admin/staff?change=error");
   const { error } = await access.context.client.rpc("phase06_set_staff_role", { p_user_id: userId, p_role: role, p_grant: grant });
   if (error) redirect("/admin/staff?change=error");
-  redirect("/admin/staff?change=ok");
+  redirect(grant ? "/admin/staff?change=granted" : "/admin/staff?change=revoked");
 }
 
 export async function setStaffSuspendedAction(formData: FormData): Promise<void> {
   const userId = String(formData.get("userId") ?? "");
-  const suspended = String(formData.get("suspended") ?? "") === "true";
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) redirect("/admin/staff?change=error");
+  const suspendedValue = String(formData.get("suspended") ?? "");
+  const suspended = suspendedValue === "true";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId) || !["true", "false"].includes(suspendedValue)) redirect("/admin/staff?change=error");
   const access = await getStaffAccess("staff:manage");
   if (!access.ok) redirect(access.reason === "mfa_required" ? "/admin/mfa" : "/admin/denied");
   if (access.context.aal !== "aal2" || !access.context.roles.includes("owner")) redirect("/admin/denied");
+  const protectedTarget = await access.context.client.rpc("admin_v3_staff_list");
+  if (protectedTarget.error || !Array.isArray(protectedTarget.data) || !protectedTarget.data.some((row: {user_id?: string; is_system_admin?: boolean}) => row.user_id === userId && row.is_system_admin === false)) redirect("/admin/staff?change=error");
   const { error } = await access.context.client.rpc("phase06_set_staff_suspended", { p_user_id: userId, p_suspended: suspended });
   if (error) redirect("/admin/staff?change=error");
-  redirect("/admin/staff?change=ok");
+  redirect(suspended ? "/admin/staff?change=suspended" : "/admin/staff?change=restored");
 }
 
 export async function cancelInvitationAction(formData: FormData): Promise<void> {
   const invitationId = String(formData.get("invitationId") ?? "");
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(invitationId)) redirect("/admin/staff?change=error");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(invitationId)) redirect("/admin/staff?tab=invites&change=error");
   const access = await getStaffAccess("staff:manage");
   if (!access.ok) redirect(access.reason === "mfa_required" ? "/admin/mfa" : "/admin/denied");
   if (access.context.aal !== "aal2" || !access.context.roles.includes("owner")) redirect("/admin/denied");
   const { error } = await access.context.client.rpc("phase06_cancel_staff_invitation", { p_invitation_id: invitationId });
-  if (error) redirect("/admin/staff?change=error");
-  redirect("/admin/staff?change=ok");
+  if (error) redirect("/admin/staff?tab=invites&change=error");
+  redirect("/admin/staff?tab=invites&change=cancelled");
 }

@@ -24,9 +24,9 @@ export default async function LegacyPublicationReviewPage() {
       <Link href="/admin">Администрация</Link><span aria-hidden="true">/</span><span>Наследен каталог</span>
     </nav>
     <h1>Наследен каталог — публикуване</h1>
-    <Feedback ok>PASS — Super Admin · Owner · AAL2. Реалната сесия е потвърдена.</Feedback>
+    <Feedback ok>Самоличността и правата ви са потвърдени.</Feedback>
     {status === "READY" && <section className={styles.section}>
-      <h2>План HF16.2B</h2>
+      <h2>План за проверка</h2>
       <p>Провереният архивен план ще бъде пресметнат отново в базата непосредствено преди теста. При различие операцията се прекратява.</p>
       <dl>
         <dt>Обяви след временната публикация</dt><dd>294 — 131 продажби и 163 наеми</dd>
@@ -39,16 +39,16 @@ export default async function LegacyPublicationReviewPage() {
       <LegacyRehearsalForm />
     </section>}
     {status === "READY" && <section className={styles.section}>
-      <h2>HF16.4 — реална публикация</h2>
+      <h2>Публикуване на каталога</h2>
       <LegacyReleaseForm />
     </section>}
     {status === "PUBLISHED" && <section className={styles.section}>
       <h2>Публикуван наследен каталог</h2>
-      <Feedback ok>PASS — 294 машини и обяви, 131 продажби, 163 наеми, 17 категории, 1 931 галерийни връзки, 3 630 одобрени производни. Състоянието съвпада с точния запис за публикацията.</Feedback>
+      <Feedback ok>Публикувани са 294 машини и обяви, 131 продажби, 163 наеми, 17 категории, 1 931 галерийни връзки, 3 630 одобрени производни. Състоянието съвпада с точния запис за публикацията.</Feedback>
       <LegacyWithdrawalForm />
     </section>}
-    {status === "CHANGED" && <section className={styles.section}><h2>Каталогът е променян след публикацията</h2><p>Записът за HF16.4 е запазен. Масово оттегляне е блокирано, за да не се засегнат последващи промени.</p></section>}
-    {status === "WITHDRAWN" && <section className={styles.section}><Feedback ok>HF16.4 е оттеглен. Compair е запазен при оттеглянето. Необходим е нов проверен план за повторна публикация.</Feedback></section>}
-    {status === null && <section className={styles.section}><p role="alert">STOP: състоянието на HF16.4 не е потвърдено. Проверете SQL инсталацията. Действията са блокирани.</p></section>}
+    {status === "CHANGED" && <section className={styles.section}><h2>Каталогът е променян след публикацията</h2><p>Записът за публикацията е запазен. Масово оттегляне е блокирано, за да не се засегнат последващи промени.</p></section>}
+    {status === "WITHDRAWN" && <section className={styles.section}><Feedback ok>Публикацията е оттеглена. Compair е запазен при оттеглянето. Необходим е нов проверен план за повторна публикация.</Feedback></section>}
+    {status === null && <section className={styles.section}><p role="alert">Състоянието на публикацията не може да бъде потвърдено. Действията са временно недостъпни.</p></section>}
   </AdminFrame>;
 }

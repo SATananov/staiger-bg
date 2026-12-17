@@ -12,11 +12,11 @@ export default async function LegacyReviewViewPage({ params }: { params: Promise
   if (item.permission !== "admin:read") await requireStaffPage(item.permission);
 
   return <AdminFrame signedIn staff={{ email: staff.email, roles: staff.roles }}>
-    <div className={styles.pageHeading}><div><p className={styles.eyebrow}>LEGACY IMPORT CENTER</p><h1>{item.title}</h1><p className={styles.muted}>{item.summary}</p></div><StatusBadge tone="planned">FOUNDATION</StatusBadge></div>
+    <div className={styles.pageHeading}><div><p className={styles.eyebrow}>НАСЛЕДЕН КАТАЛОГ</p><h1>{item.title}</h1><p className={styles.muted}>{item.summary}</p></div><StatusBadge tone="planned">Предстои</StatusBadge></div>
     <section className={styles.section}>
-      <div className={styles.plannedBanner}><StatusBadge tone="planned">Неактивно</StatusBadge><span>Този преглед е интеграционна основа. Данните не се зареждат от legacy архива и няма промяна към целева база.</span></div>
-      <StatePanel state="not_implemented">Реални записи ще се показват след PHASE 08, одобрен M10-PILOT план и отделна авторизация за DEV изпълнение.</StatePanel>
+      <div className={styles.plannedBanner}><StatusBadge tone="planned">Неактивно</StatusBadge><span>Прегледът не е активен.</span></div>
+      <StatePanel state="not_implemented">Тук все още няма записи за преглед.</StatePanel>
     </section>
-    <section className={styles.section}><h2>Инварианти</h2><ul className={styles.checkList}><li>Изходният ID и произходът остават проследими.</li><li>Неизвестните стойности остават неизвестни.</li><li>Кандидатите за дубликати изискват човешко решение.</li><li>Импортът не одобрява и не публикува.</li></ul></section>
+    <section className={styles.section}><h2>Правила за преглед</h2><ul className={styles.checkList}><li>Първоначалният номер и произходът остават проследими.</li><li>Неизвестните стойности остават неизвестни.</li><li>Кандидатите за дубликати изискват човешко решение.</li><li>Импортът не одобрява и не публикува.</li></ul></section>
   </AdminFrame>;
 }

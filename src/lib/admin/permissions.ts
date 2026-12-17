@@ -1,21 +1,26 @@
-export type StaffRole = "owner" | "admin" | "editor";
+export type StaffRole = "owner" | "admin" | "editor" | "clerk" | "employee";
 export type AdminPermission =
   | "admin:read"
   | "content:draft"
   | "content:publish"
   | "media:manage"
   | "staff:manage"
-  | "documents:owner";
+  | "documents:owner"
+  | "registry:read"
+  | "registry:write"
+  | "presence:touch";
 
 const ROLE_PERMISSIONS: Record<StaffRole, ReadonlySet<AdminPermission>> = {
-  owner: new Set(["admin:read", "content:draft", "content:publish", "media:manage", "staff:manage", "documents:owner"]),
-  admin: new Set(["admin:read", "content:draft", "content:publish", "media:manage"]),
-  editor: new Set(["admin:read", "content:draft"]),
+  owner: new Set(["admin:read", "content:draft", "content:publish", "media:manage", "staff:manage", "documents:owner", "registry:read", "registry:write", "presence:touch"]),
+  admin: new Set(["admin:read", "content:draft", "content:publish", "media:manage", "presence:touch"]),
+  editor: new Set(["admin:read", "content:draft", "presence:touch"]),
+  clerk: new Set(["registry:read", "registry:write", "presence:touch"]),
+  employee: new Set(["registry:read", "presence:touch"]),
 };
 
 export function normalizeStaffRoles(value: unknown): StaffRole[] {
   if (!Array.isArray(value)) return [];
-  return [...new Set(value.filter((role): role is StaffRole => role === "owner" || role === "admin" || role === "editor"))];
+  return [...new Set(value.filter((role): role is StaffRole => role === "owner" || role === "admin" || role === "editor" || role === "clerk" || role === "employee"))];
 }
 
 export function hasPermission(roles: readonly StaffRole[], permission: AdminPermission): boolean {

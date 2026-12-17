@@ -1,18 +1,28 @@
 import Image from "next/image";
 import Link from "next/link";
 import { getStaffAccess } from "@/lib/admin/access";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { StaffRole } from "@/lib/admin/permissions";
+import { getAdminPreferences } from "@/lib/admin/preferences-server";
 import { AdminShellClient } from "./admin-shell-client";
 import styles from "./admin.module.css";
 
-export async function AdminFrame({ children, signedIn = false, staff }: { children: React.ReactNode; signedIn?: boolean; staff?: { email: string; roles: StaffRole[] } }) {
+export async function AdminFrame({ children, signedIn = false, staff }: { children: React.ReactNode; signedIn?: boolean; staff?: { email: string; roles: StaffRole[]; isSystemAdmin?: boolean } }) {
   if (signedIn) {
     // The individual page remains responsible for authorization. This read only
     // supplies the shell with the current account's role-aware navigation.
     const access = staff ? null : await getStaffAccess();
     const roles = staff?.roles ?? (access?.ok ? access.context.roles : []);
     const email = staff?.email ?? (access?.ok ? access.context.email : "");
-    return <AdminShellClient email={email} roles={roles}>{children}</AdminShellClient>;
+    let isSystemAdmin = staff?.isSystemAdmin ?? false;
+    if (staff?.isSystemAdmin === undefined && roles.includes("owner")) {
+      try {
+        const client = access?.ok ? access.context.client : await createSupabaseServerClient();
+        const { data, error } = await client.rpc("phase_foundation_current_authority");
+        isSystemAdmin = !error && data?.is_super_admin === true && data?.technical_access === true && data?.aal2 === true;
+      } catch { /* Do not infer identity from roles or name. */ }
+    }
+    return <AdminShellClient email={email} roles={roles} isSystemAdmin={isSystemAdmin} preferences={await getAdminPreferences()}>{children}</AdminShellClient>;
   }
 
   return <div className={styles.root}>
@@ -28,7 +38,7 @@ export async function AdminFrame({ children, signedIn = false, staff }: { childr
 }
 
 export function Feedback({ children, ok = false }: { children: React.ReactNode; ok?: boolean }) {
-  return <p className={`${styles.notice} ${ok ? styles.ok : ""}`} role="status">{children}</p>;
+  return <p className={`${styles.notice} ${ok ? styles.ok : ""}`} role={ok ? "status" : "alert"}>{children}</p>;
 }
 
 export { styles as adminStyles };

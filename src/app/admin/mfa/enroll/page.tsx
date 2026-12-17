@@ -13,8 +13,8 @@ export default async function EnrollMfaPage({ searchParams }: { searchParams: Pr
   if (error) redirect("/admin/unavailable");
   if (factors.totp.some((factor) => factor.status === "verified")) redirect(`/admin/mfa/challenge?next=${encodeURIComponent(safeAdminReturnPath(typeof params.next === "string" ? params.next : null))}`);
   return <AdminFrame signedIn><section className={styles.card}>
-    <h1>Настройване на MFA</h1>
-    <p className={styles.muted}>Административният достъп изисква потвърден TOTP код при всяка нова сесия с assurance level AAL2.</p>
+    <h1>Настройване на двустепенна защита</h1>
+    <p className={styles.muted}>За по-сигурен вход настройте приложение за еднократни кодове на телефона си.</p>
     <MfaEnrollForm nextPath={safeAdminReturnPath(typeof params.next === "string" ? params.next : null)} />
   </section></AdminFrame>;
 }

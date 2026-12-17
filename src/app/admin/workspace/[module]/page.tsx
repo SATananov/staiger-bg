@@ -115,5 +115,5 @@ export default async function WorkspaceModulePage({ params, searchParams }: { pa
   if(slug==="availability")return availabilityPage(search);
   if(slug==="media")return mediaPage(search);
   const staff=await requireStaffPage(item.permission);
-  return <AdminFrame signedIn staff={{email:staff.email,roles:staff.roles}}><div className={styles.pageHeading}><div><h1>{item.title}</h1><p className={styles.muted}>{item.summary}</p></div>{item.phase&&<StatusBadge tone="planned">{item.phase}</StatusBadge>}</div><section className={styles.section}><StatePanel state="not_implemented">Този модул все още няма поддържан административен работен процес.</StatePanel></section></AdminFrame>;
+  return <AdminFrame signedIn staff={{email:staff.email,roles:staff.roles}}><div className={styles.pageHeading}><div><h1>{item.title}</h1><p className={styles.muted}>{item.summary}</p></div><StatusBadge tone="planned">Предстои</StatusBadge></div><section className={styles.section}><StatePanel state="not_implemented">Този модул все още няма поддържан административен работен процес.</StatePanel></section></AdminFrame>;
 }

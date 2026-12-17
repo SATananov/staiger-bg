@@ -447,3 +447,109 @@
  .shellBody .sidebar {top:0;height:100dvh;flex-basis:204px;width:204px}
  .shellBody .sidebarCollapsed {flex-basis:68px;width:68px}
 }
+
+/* ADM-V3.1: compact, responsive staff workspace */
+.staffHeading {display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:.75rem;flex-wrap:wrap}
+.staffHeading h1 {margin:0 0 .25rem}
+.staffHeading p {margin:.3rem 0 0}
+.staffMetrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.65rem;margin:0 0 1rem}
+.staffMetrics>div {display:grid;gap:.22rem;background:white;border:1px solid var(--admin-line);border-radius:8px;padding:.65rem .85rem}
+.staffMetrics span {font-size:.77rem;font-weight:700;color:var(--admin-muted)}
+.staffMetrics strong {font-size:1.55rem;color:var(--admin-navy);line-height:1.1}
+.staffMetrics .staffOnlineNumber {color:#177245}
+.staffTabs {display:flex;flex-wrap:wrap;gap:.25rem;border-bottom:1px solid var(--admin-line);margin:-.2rem 0 .8rem}
+.staffTabs a {padding:.58rem .8rem;color:var(--admin-navy);font-weight:700;text-decoration:none;border-bottom:3px solid transparent}
+.staffTabs a.staffTabActive {border-color:var(--admin-red);background:#f0f4f8;border-radius:6px 6px 0 0}
+.staffFilters {display:grid;grid-template-columns:minmax(160px,2fr) minmax(110px,1fr) minmax(110px,1fr) auto auto;gap:.6rem;align-items:end;margin:.75rem 0}
+.staffList {border:1px solid var(--admin-line);border-radius:9px;overflow:hidden}
+.staffRow,.staffInvitationRow {display:grid;grid-template-columns:minmax(145px,1.3fr) minmax(125px,1fr) minmax(100px,.65fr) minmax(110px,.9fr);gap:.8rem;align-items:center;padding:.7rem .85rem;border-bottom:1px solid #e6ebf0}
+.staffInvitationRow {grid-template-columns:minmax(155px,1.3fr) minmax(90px,.65fr) minmax(110px,.8fr) minmax(140px,.9fr) auto}
+.staffRow:last-child,.staffInvitationRow:last-child {border-bottom:0}
+.staffPerson {display:grid;gap:.2rem;overflow-wrap:anywhere;min-width:0}
+.staffPerson span {font-size:.82rem;color:var(--admin-muted)}
+.staffRoles {display:flex;gap:.22rem;flex-wrap:wrap;min-width:0}
+.staffRolePill,.staffStateBadge,.staffStopped {display:inline-flex;align-items:center;width:fit-content;padding:.23rem .5rem;border-radius:6px;background:#edf2f7;color:#173959;font-size:.79rem;font-weight:700}
+.staffStopped {background:#fff0ee;color:#a02723}
+.staffState {display:grid;gap:.3rem;justify-items:start;font-size:.8rem}
+.staffOnline,.staffOffline {font-size:.82rem;color:#177245;font-weight:700}
+.staffOnline::before,.staffOffline::before {content:"";display:inline-block;width:.55rem;height:.55rem;margin-right:.35rem;border-radius:50%;background:#21a35b}
+.staffOffline {color:#64748b;font-weight:500}
+.staffOffline::before {background:#a2afbd}
+.staffRowActions {min-width:0}
+.staffRowActions summary {cursor:pointer;color:var(--admin-navy);font-weight:700}
+.staffActionGrid {display:flex;flex-wrap:wrap;gap:.4rem;padding-top:.45rem}
+.staffActionGrid .secondary {padding:.3rem .6rem;min-height:36px;font-size:.8rem}
+.staffDialogHeader {display:flex;justify-content:space-between;gap:.75rem;align-items:start}
+.staffDialogHeader h2 {margin:0}
+.staffDialogHeader button {min-height:34px;padding:.1rem .65rem;font-size:1.1rem}
+.staffRolePreview {display:grid;gap:.4rem;background:#eef3f8;border-radius:7px;padding:.7rem;font-size:.9rem}
+.staffProfileLink {color:inherit;text-decoration:underline;text-underline-offset:2px}
+.staffHeading button:disabled,.dialog button:disabled {opacity:.55;cursor:not-allowed}
+@media (max-width:950px) {
+ .staffFilters {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .staffRow,.staffInvitationRow {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .staffPerson {grid-column:1/-1}
+}
+@media(max-width:520px) {
+ .staffMetrics {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .staffFilters {grid-template-columns:1fr}
+ .staffRow,.staffInvitationRow {gap:.55rem;padding:.65rem}
+ .staffInvitationRow {grid-template-columns:1fr}
+ .staffTabs a {padding:.5rem;font-size:.82rem}
+}
+
+.staffReminderLink {display:inline-flex;align-items:center;gap:.3rem;color:inherit;text-decoration:none;font-size:.8rem;font-weight:700;white-space:nowrap}
+.staffReminderLink strong {display:inline-grid;place-items:center;min-width:1.35rem;height:1.35rem;padding:0 .25rem;border-radius:20px;background:#d71920;color:white;font-size:.7rem}
+@media (max-width:520px){.staffReminderLink{font-size:.72rem}}
+
+/* Employee dossiers and personal workspace settings */
+.dossierHeader { display:flex; align-items:center; gap:1rem; padding:.3rem 0 1.1rem; }
+.dossierHeader h2,.dossierHeader p { margin:0 0 .3rem; }
+.dossierAvatar,.dossierAvatarFallback { width:88px;height:88px;flex:0 0 88px;border-radius:16px;object-fit:cover; }
+.dossierAvatarFallback { display:grid;place-items:center;background:#e6edf5;color:#10345d;font-weight:700;font-size:2rem; }
+.dossierLink { color:inherit;text-decoration:underline;text-underline-offset:3px; }
+.dossierGrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem;align-items:start; }
+.dossierGrid > div { min-width:0; }
+.dossierGrid h2 { margin:.25rem 0 .8rem; }
+.dossierFacts { display:grid;grid-template-columns:minmax(8rem,1fr) 2fr;gap:.65rem 1rem;margin:1rem 0; }
+.dossierFacts dt { color:#52667c; }
+.dossierFacts dd { margin:0;font-weight:600; }
+.adminCompact .section { padding:12px; }
+.adminCompact .staffRow,.adminCompact .staffInvitationRow { padding-block:8px; }
+.adminCompact .table td,.adminCompact .table th { padding-block:6px; }
+.adminCompact .staffMetrics > div { padding:8px 12px; }
+.adminCompact .workspace { row-gap:12px; }
+@media(max-width:720px){.dossierGrid{grid-template-columns:1fr;}.dossierFacts{grid-template-columns:minmax(6rem,1fr) 1fr;}.dossierHeader{align-items:flex-start;}.dossierHeader > div{min-width:0;overflow-wrap:anywhere;}}
+
+/* ADM-V3.3: compact staff dossiers and focused settings. */
+.dossierSave { display:flex;justify-content:flex-end;gap:.55rem;flex-wrap:wrap;margin-top:.35rem; }
+.dossierSave .button,.dossierSave .secondary { width:auto;min-width:0; }
+.dossierGrid > div > .field + .field { margin-top:.65rem; }
+.dossierGrid .form { gap:.7rem; }
+.dossierHeader { padding-bottom:.8rem; }
+.imagePickerLine { display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;min-width:0; }
+.imagePickerLine span { max-width:100%;overflow-wrap:anywhere; }
+.imagePickerPreview { display:flex;align-items:center;justify-content:flex-start;background:#f3f6fa;border:1px solid var(--admin-line);border-radius:8px;padding:.65rem; }
+.imagePickerPreview img { object-fit:contain;max-width:100%;height:auto; }
+.accessBadge { display:inline-flex;align-items:center;gap:.32rem;font-size:.81rem;font-weight:700;line-height:1.35;border-radius:20px;padding:.24rem .58rem;white-space:normal; }
+.accessYes { color:#17633b;background:#e8f6ed; }
+.accessNo { color:#98272c;background:#fae9ea; }
+.accessLimited { color:#80500f;background:#fff2d6; }
+.profileRightsTable td:last-child,.profileRightsTable th:last-child { width:13rem; }
+.settingsSection .form > p { margin:.25rem 0 .45rem; }
+.settingsSection .form > h2 { margin:.25rem 0; }
+.settingsSection .form { gap:.85rem; }
+.settingsSection .field { gap:.3rem; }
+.settingsSection .field input,.settingsSection .field select { min-height:40px; }
+.settingsSection .dossierGrid h2 { margin:.15rem 0 .55rem; }
+@media(max-width:720px){.dossierSave{justify-content:stretch;}.dossierSave .button,.dossierSave .secondary{flex:1;}.profileRightsTable td:last-child,.profileRightsTable th:last-child{width:auto;}}
+.companyLogoDetails { margin-top:1.1rem;border:1px solid var(--admin-line);border-radius:8px;padding:.7rem 1rem; }
+.companyLogoDetails summary { cursor:pointer;font-weight:700;color:var(--admin-navy); }
+.companyLogoDetails .form { margin-top:.7rem; }
+.settingsSection .dossierGrid { align-items:start;gap:.8rem 1.15rem; }
+.settingsSection .dossierGrid > div > .field + .field { margin-top:.7rem; }
+
+/* Original brand is visible even before the internal company record is saved. */
+.companyLogoSummary { position:relative;min-height:50px;padding-right:152px;line-height:1.55; }
+.companyLogoThumbnail { position:absolute;right:0;top:50%;transform:translateY(-50%);object-fit:contain;max-width:140px;height:48px; }
+@media(max-width:480px){.companyLogoSummary{padding-right:100px;}.companyLogoThumbnail{max-width:90px;}}

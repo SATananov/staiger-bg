@@ -23,6 +23,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
     { label: "Медийно студио", href: "/admin/workspace/media-studio", permission: "content:draft" },
     { label: "Технически документи", href: "/admin/workspace/documents", permission: "admin:read" },
   ] },
+  { label: "Деловодство", items: [{ label: "Служебен регистър", href: "/admin/workspace/register", permission: "registry:read" }] },
   { label: "Бизнес дейности", items: [
     { label: "Сервиз", href: "/admin/workspace/services", permission: "admin:read" },
     { label: "Транспорт", href: "/admin/workspace/transport", permission: "admin:read" },
@@ -49,7 +50,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
   { label: "Системна администрация", items: [
     { label: "Служители", href: "/admin/staff", permission: "staff:manage", ownerOnly: true },
     { label: "Одитна история", href: "/admin/audit", permission: "staff:manage", ownerOnly: true },
-    { label: "Настройки", href: "/admin/workspace/settings", permission: "admin:read" },
+    { label: "Настройки", href: "/admin/workspace/settings", permission: "presence:touch" },
   ] },
 ];
 
@@ -75,7 +76,7 @@ export const WORKSPACE_MODULES: readonly WorkspaceModule[] = [
   { slug: "pages", title: "Страници на сайта", summary: "Редакции и одобрение на съдържание предстоят. Публичните страници не се променят оттук.", phase: "Бъдещ CMS модул", permission: "content:draft" },
   { slug: "translations", title: "Преводи", summary: "Работните потоци за превод и преглед в BG, EN, EL и SR предстоят.", phase: "PHASE 10", permission: "content:draft" },
   { slug: "inquiries", title: "Клиентски запитвания", summary: "Записването, възлагането и обработката на клиентски запитвания предстоят.", phase: "PHASE 11", permission: "admin:read" },
-  { slug: "settings", title: "Настройки", summary: "Системни настройки не могат да се променят от този екран.", phase: "Бъдещ системен модул", permission: "admin:read" },
+  { slug: "settings", title: "Настройки", summary: "Лични предпочитания и фирмени данни.", phase: "", permission: "presence:touch" },
 ];
 
 export type LegacyView = { slug: string; title: string; summary: string; permission: AdminPermission };

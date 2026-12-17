@@ -4,6 +4,7 @@ import { countDataState, type AdminDataState } from "@/lib/admin/data-state";
 import { hasPermission } from "@/lib/admin/permissions";
 import { redirect } from "next/navigation";
 import { AdminFrame, adminStyles as styles } from "./admin-ui";
+import { ActivityPanel } from "./ui/activity-panel";
 import { MetricCard } from "./ui/dashboard-card";
 import { StatePanel } from "./ui/components";
 import { parseStaffLocale } from "@/lib/admin/staff-locale";
@@ -32,6 +33,8 @@ export default async function AdminHomePage({ searchParams }: { searchParams: Pr
     if (access.reason === "not_staff") redirect("/admin/denied");
     if (access.reason === "mfa_required") redirect(`/admin/mfa${languageQuery}`);
     if (access.reason === "unavailable") redirect("/admin/unavailable");
+    const registry = await getStaffAccess("registry:read");
+    if (registry.ok) redirect("/admin/workspace/register");
     return <AdminFrame><section className={styles.section}><StatePanel state="permission_denied" /></section></AdminFrame>;
   }
 
@@ -58,14 +61,15 @@ export default async function AdminHomePage({ searchParams }: { searchParams: Pr
 
   return <AdminFrame signedIn staff={{ email: access.context.email, roles: access.context.roles }}>
     {params.logout === "failed" && <p role="alert" className={styles.muted}>Излизането не беше потвърдено. Сесията може да е активна; опитайте отново чрез бутона „Изход“.</p>}
-    <div className={styles.pageHeading}><div><h1>Табло</h1><p className={styles.muted}>Текущи записи от разрешените каталожни данни.</p></div><span className={styles.status}>Достъпът е удостоверен</span></div>
+    <div className={styles.pageHeading}><div><h1>Табло</h1><p className={styles.muted}>Общ преглед на машините, офертите и дейността.</p></div><span className={styles.status}>Достъпът е удостоверен</span></div>
+    {hasPermission(access.context.roles, "staff:manage") && <ActivityPanel />}
     <section aria-labelledby="live-overview-title">
-      <h2 className={styles.sectionTitle} id="live-overview-title">Текущи данни на приложението</h2>
+      <h2 className={styles.sectionTitle} id="live-overview-title">Общ преглед на каталога</h2>
       <p className={styles.muted}>Неизвестната наличност е отделна от потвърдена наличност. Историческите импортни записи се преглеждат през „Наследен каталог“.</p>
       <div className={styles.metricGrid}>
         <MetricLink href="/admin/workspace/machines"><MetricCard label="Машинни досиета · всички" state={machines} /></MetricLink>
-        <MetricLink href="/admin/workspace/machines?source=m09"><MetricCard label="Досиета от M09" state={legacyMachines} /></MetricLink>
-        <MetricLink href="/admin/workspace/machines?source=other"><MetricCard label="Други · включително тестовото досие" state={otherMachines} /></MetricLink>
+        <MetricLink href="/admin/workspace/machines?source=m09"><MetricCard label="Досиета от предишния каталог" state={legacyMachines} /></MetricLink>
+        <MetricLink href="/admin/workspace/machines?source=other"><MetricCard label="Други машинни досиета" state={otherMachines} /></MetricLink>
         <MetricLink href="/admin/workspace/sales"><MetricCard label="Оферти за продажба" state={sales} /></MetricLink>
         <MetricLink href="/admin/workspace/rentals"><MetricCard label="Оферти за наем" state={rentals} /></MetricLink>
         <MetricLink href="/admin/workspace/machines?publication=draft"><MetricCard label="Машинни чернови" state={draftMachines} /></MetricLink>

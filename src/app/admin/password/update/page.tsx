@@ -15,8 +15,8 @@ export default async function UpdatePasswordPage({ searchParams }: { searchParam
     if (factorsError) redirect("/admin/unavailable");
     if (factors.totp.some((factor) => factor.status === "verified")) {
       return <AdminFrame><section className={styles.card}>
-        <h1>Потвърждаване на MFA</h1>
-        <p className={styles.muted}>За смяна на паролата потвърдете регистрирания TOTP фактор.</p>
+        <h1>Потвърждение на самоличността</h1>
+        <p className={styles.muted}>За да смените паролата, въведете еднократния код от приложението за удостоверяване.</p>
         <MfaChallengeForm nextPath="/admin/password/update" />
       </section></AdminFrame>;
     }

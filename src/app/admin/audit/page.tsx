@@ -1,12 +1,27 @@
+import Link from "next/link";
+import {getAdminPreferences} from "@/lib/admin/preferences-server";
+import {formatAdminDate} from "@/lib/admin/preferences-model";
 import { requireStaffPage } from "@/lib/admin/access";
-import { AdminFrame, adminStyles as styles } from "../admin-ui";
-import { StatePanel, StatusBadge } from "../ui/components";
+import { readPage } from "@/lib/admin/staff-workspace";
+import { AdminFrame, Feedback, adminStyles as styles } from "../admin-ui";
 
-export default async function AuditHistoryPage() {
-  const staff = await requireStaffPage("staff:manage");
-  if (!staff.roles.includes("owner")) return <AdminFrame><section className={styles.section}><StatePanel state="permission_denied" /></section></AdminFrame>;
-  return <AdminFrame signedIn staff={{ email: staff.email, roles: staff.roles }}>
-    <div className={styles.pageHeading}><div><p className={styles.eyebrow}>СИСТЕМНА АДМИНИСТРАЦИЯ</p><h1>Одитна история</h1><p className={styles.muted}>Данните за одит се пазят според съществуващата PHASE 04/06 архитектура.</p></div><StatusBadge tone="planned">OWNER ONLY</StatusBadge></div>
-    <section className={styles.section}><StatePanel state="not_implemented">Няма разрешен owner-only read endpoint за одитния журнал в текущата схема на приложението. Няма заявка към private schema от този интерфейс; преди показване е нужна отделна проверка на RLS и експониран API contract.</StatePanel></section>
+type EventRow={event_id:number|string;occurred_at:string;actor_label:string;action_label:string;target_label:string};
+
+export default async function AuditHistoryPage({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}) {
+  const staff=await requireStaffPage("staff:manage");
+  const query=await searchParams;
+  const preferences=await getAdminPreferences();
+  const limit=preferences.pageSize;
+  const page=Math.min(readPage(query.page),Math.floor(100000/limit)+1);
+  const {data,error}=await staff.client.rpc("admin_v31_audit_list",{p_offset:(page-1)*limit,p_limit:limit+1});
+  const rows=(data??[]) as EventRow[];
+  return <AdminFrame signedIn staff={staff}>
+    <div className={styles.staffHeading}><div><h1>История на служебните действия</h1><p className={styles.muted}>Промени по служители, покани и служебния регистър.</p></div><Link className={styles.secondary} href="/admin/staff">Към служители</Link></div>
+    {error?<Feedback>Историята временно не е достъпна. Опитайте отново по-късно.</Feedback>:<section className={styles.section}>
+      {!rows.length?<p>Няма записи на тази страница.</p>:<div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>Дата и час</th><th>Извършил</th><th>Действие</th><th>Профил / запис</th></tr></thead><tbody>
+      {rows.slice(0,limit).map(r=><tr key={r.event_id}><td>{formatAdminDate(r.occurred_at,preferences)}</td><td>{r.actor_label}</td><td>{r.action_label}</td><td>{r.target_label}</td></tr>)}
+      </tbody></table></div>}
+      <nav className={styles.pagination} aria-label="Страници">{page>1?<Link href={"/admin/audit?page="+(page-1)}>← Предишна</Link>:<span/>}<span>Страница {page}</span>{rows.length>limit&&page<Math.floor(100000/limit)+1?<Link href={"/admin/audit?page="+(page+1)}>Следваща →</Link>:<span/>}</nav>
+    </section>}
   </AdminFrame>;
 }

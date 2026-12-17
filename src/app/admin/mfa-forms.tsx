@@ -28,7 +28,7 @@ export function MfaEnrollForm({ nextPath = "/admin" }: { nextPath?: string }) {
       const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors();
       if (factorsError) throw factorsError;
       if (factors.totp.some((candidate: { status: string }) => candidate.status === "verified")) {
-        setMessage("MFA вече е настроена. Презаредете страницата, за да продължите.");
+        setMessage("Двустепенната защита вече е настроена. Презаредете страницата, за да продължите.");
         return;
       }
       // Supabase does not expose a secret again for an interrupted enrollment.
@@ -39,7 +39,7 @@ export function MfaEnrollForm({ nextPath = "/admin" }: { nextPath?: string }) {
         if (error) throw error;
       }
       stage = "enroll";
-      const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "STAIGER BG staff" });
+      const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "STAIGER BG" });
       stage = "response";
       if (error || !data?.totp?.qr_code || !data?.id || !data?.totp?.secret) throw error ?? new Error("Enrollment unavailable");
       stage = "qr";
@@ -48,11 +48,11 @@ export function MfaEnrollForm({ nextPath = "/admin" }: { nextPath?: string }) {
       if (!qr) setMessage("QR изображението не може да се покаже. Използвайте тайния ключ или започнете настройката отново.");
     } catch {
       const stageMessage = {
-        factors: "Неуспешна проверка на MFA факторите. Опитайте отново.",
+        factors: "Неуспешна проверка на настройките за защита. Опитайте отново.",
         cleanup: "Неуспешно прекъсване на предишната непотвърдена настройка.",
-        enroll: "Сървърът не успя да започне TOTP настройката.",
-        response: "TOTP факторът е създаден, но отговорът му е непълен.",
-        qr: "TOTP факторът е създаден, но QR кодът не можа да се подготви. Тайният ключ остава достъпен за ръчно въвеждане.",
+        enroll: "Настройката на двустепенната защита не започна. Опитайте отново.",
+        response: "Настройката не завърши. Опитайте отново.",
+        qr: "QR кодът не можа да се подготви. Опитайте настройката отново.",
       } as const;
       setMessage(stageMessage[stage]);
     }
@@ -82,9 +82,9 @@ export function MfaEnrollForm({ nextPath = "/admin" }: { nextPath?: string }) {
     finally { setBusy(false); }
   };
   return <div>
-    {!factor ? <button className={styles.button} type="button" onClick={begin} disabled={busy}>{busy ? "Моля, изчакайте…" : "Настройване на TOTP MFA"}</button> : <>
-      <p className={styles.muted}>Сканирайте QR кода с приложение за TOTP. Тайният ключ се показва само за тази настройка; запазете го в защитен мениджър и не го изпращайте.</p>
-      {factor.qr ? <img className={styles.qr} src={factor.qr} width={280} height={280} alt="QR код за настройване на TOTP MFA" onError={() => { setFactor((current) => current ? { ...current, qr: null } : null); setMessage("QR изображението не може да се покаже. Въведете тайния ключ ръчно или започнете настройката отново."); }} /> : <p className={styles.notice} role="alert">QR изображението не е налично. Можете да въведете тайния ключ ръчно.</p>}
+    {!factor ? <button className={styles.button} type="button" onClick={begin} disabled={busy}>{busy ? "Моля, изчакайте…" : "Настройване на двустепенна защита"}</button> : <>
+      <p className={styles.muted}>Сканирайте QR кода с приложение за еднократни кодове. Тайният ключ се показва само за тази настройка; запазете го в защитен мениджър и не го изпращайте.</p>
+      {factor.qr ? <img className={styles.qr} src={factor.qr} width={280} height={280} alt="QR код за двустепенна защита" onError={() => { setFactor((current) => current ? { ...current, qr: null } : null); setMessage("QR изображението не може да се покаже. Въведете тайния ключ ръчно или започнете настройката отново."); }} /> : <p className={styles.notice} role="alert">QR изображението не е налично. Можете да въведете тайния ключ ръчно.</p>}
       <code className={styles.secret}>{factor.secret}</code>
       <button className={styles.secondary} type="button" onClick={restart} disabled={busy}>Прекъсване и нова настройка</button>
       <form className={styles.form} onSubmit={verify}>
