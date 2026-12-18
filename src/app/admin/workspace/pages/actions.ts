@@ -2,23 +2,27 @@
 import {redirect} from "next/navigation";
 import {revalidatePath} from "next/cache";
 import {requireStaffPage} from "@/lib/admin/access";
+import {defaultPages} from "@/lib/site-content/defaults";
 import {isPageSlug,pageLocales,parsePageContent,type PageContent} from "@/lib/site-content/model";
 
 export async function sitePageAction(form:FormData):Promise<void> {
- const action=String(form.get("action")??"");
+ const requestedAction=String(form.get("action")??"");
+ const action=requestedAction==="load-approved"?"save":requestedAction;
  const staff=await requireStaffPage(action==="publish"?"content:publish":"content:draft");
  const slug=String(form.get("slug")??"");
  if(!isPageSlug(slug))redirect("/admin/workspace/pages");
  const finish=(result:string):never=>redirect("/admin/workspace/pages/"+slug+"?result="+result);
  const rawVersion=String(form.get("version")??"");
  const version=Number(rawVersion);
- if(!["save","publish"].includes(action)||!/^\d+$/.test(rawVersion)||!Number.isSafeInteger(version)||version>=2147483647)finish("invalid");
+ if((requestedAction==="load-approved"&&slug!=="about")||!["save","publish"].includes(action)||!/^\d+$/.test(rawVersion)||!Number.isSafeInteger(version)||version>=2147483647)finish("invalid");
  let content:PageContent|null=null;
- if(action==="save") {
+ if(requestedAction==="load-approved") {
+  content=defaultPages.about;
+ } else if(action==="save") {
   const raw:Record<string,unknown>={};
   for(const locale of pageLocales) {
    raw[locale]={title:form.get(locale+".title"),lead:form.get(locale+".lead"),
-    sections:[0,1,2].map(i=>({heading:form.get(locale+"."+i+".heading"),body:form.get(locale+"."+i+".body")}))};
+    sections:Array.from({length:slug==="about"&&form.get("sectionCount")==="7"?7:3},(_,i)=>i).map(i=>({heading:form.get(locale+"."+i+".heading"),body:form.get(locale+"."+i+".body")}))};
   }
   content=parsePageContent(raw);
   if(!content)finish("invalid");

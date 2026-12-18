@@ -1,4 +1,5 @@
 "use client";
+import layoutStyles from "./company-about-sections.module.css";
 import Image from "next/image";
 import {useEffect,useState} from "react";
 import type {Locale} from "@/config/locales";
@@ -15,8 +16,8 @@ export function AboutCards({locale,sections}:{locale:Locale;sections:PageText["s
    .then(r=>r.ok?r.json():{}).then(setAvailable).catch(()=>{});
   return ()=>controller.abort();
  },[]);
- return <div className={styles.cards}>{sections.map((section,i)=>{
-  const slot=photoSlots[i];
+ return <div className={sections.length===7?layoutStyles.sections:styles.cards}>{sections.map((section,i)=>{
+  const slot=photoSlots[sections.length===7?i-1:i];
   return <article key={i} className={styles.card} id={"about-section-"+i}>
    {slot&&available[slot]&&!failed[slot]&&<div className={styles.cardPhoto}>
     <Image src={"/api/public-about-photos?slot="+slot} alt={photoLabels[locale][slot]} fill unoptimized

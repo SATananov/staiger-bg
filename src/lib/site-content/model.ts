@@ -10,7 +10,7 @@ export function parsePageText(value:unknown):PageText|null {
  const v=value as Record<string,unknown>;
  const clean=(x:unknown,max:number)=>typeof x==="string"&&x.trim().length>0&&x.trim().length<=max?x.trim():null;
  const title=clean(v.title,160),lead=clean(v.lead,1200);
- if(!title||!lead||!Array.isArray(v.sections)||v.sections.length!==3) return null;
+ if(!title||!lead||!Array.isArray(v.sections)||![3,7].includes(v.sections.length)) return null;
  const sections:PageText["sections"]=[];
  for(const raw of v.sections) {
   if(!raw||typeof raw!=="object") return null;

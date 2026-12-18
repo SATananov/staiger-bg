@@ -32,8 +32,16 @@ export default async function EditPage({params,searchParams}:{params:Promise<{sl
   {feedback&&<Feedback ok={feedback[0]}>{feedback[1]}</Feedback>}
   {!available?<Feedback>{t.error}</Feedback>:<>
    <p>{parsePageContent(record?.published)?t.published:t.unpublished} · v{version}</p>
+   {slug==="about"&&<form action={sitePageAction} className={styles.section}>
+    <input type="hidden" name="action" value="load-approved"/>
+    <input type="hidden" name="slug" value={slug}/>
+    <input type="hidden" name="version" value={version}/>
+    <p>{locale==="bg"?"Зарежда одобрения текст и заменя текущата чернова. Публикуването е отделно.": "Loads the approved text and replaces the current draft. Publishing is separate."}</p>
+    <PendingButton>{locale==="bg"?"Зареди одобрения текст":"Load approved text"}</PendingButton>
+   </form>}
    <form action={sitePageAction} className={styles.form}>
     <input type="hidden" name="action" value="save"/>
+    <input type="hidden" name="sectionCount" value={content[pageLocales[0]].sections.length}/>
     <input type="hidden" name="slug" value={slug}/>
     <input type="hidden" name="version" value={version}/>
     {pageLocales.map(loc=><details key={loc} open={loc==="bg"} className={styles.section}>
