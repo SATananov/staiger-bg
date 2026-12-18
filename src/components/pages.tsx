@@ -1,3 +1,5 @@
+import { DeferredCloudCategories, DeferredCloudMachines } from "@/components/deferred-cloud-collection";
+import { cloudCoverCandidates } from "@/services/cloud-catalog/cover-candidates";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -15,7 +17,7 @@ import { Breadcrumbs,Button,CatalogFilters,Container,EmptyState,publicCopy,Secti
 
 import { CloudCatalogGrid } from "@/components/cloud-catalog-grid";
 import { readEnabledCloudCatalog, readCloudOfferGallery } from "@/services/cloud-catalog/ui-server";
-import { cloudCategories, findCloudOffer, hydrateCloudCategories, hydrateCloudHome } from "@/services/cloud-catalog/ui-model";
+import { cloudCategories, findCloudOffer, selectCloudOffers } from "@/services/cloud-catalog/ui-model";
 import { CategoryCollection, MachineCollection } from "@/components/public-catalog-collections";
 
 type Search = Record<string,string|string[]|undefined>;
@@ -46,15 +48,14 @@ function CatalogLoading({locale}:{locale:Locale}) {
 
 async function HomePageContent({locale}:{locale:Locale}) {
   const cloud=await readEnabledCloudCatalog(locale),snapshot=cloud?null:await readLegacyCatalog(),t=getDictionary(locale),services=servicesFor(locale);
-  const hydrated=cloud?await hydrateCloudHome(cloud,locale,readCloudOfferGallery):null;
-  const sales=hydrated?.sales??(snapshot?legacyCategories(snapshot,"sales",locale):getCategories("sales",locale));
-  const rentals=hydrated?.rentals??(snapshot?legacyCategories(snapshot,"rentals",locale):getCategories("rentals",locale));
+  const sales=cloud?cloudCategories(cloud,"sales"):(snapshot?legacyCategories(snapshot,"sales",locale):getCategories("sales",locale));
+  const rentals=cloud?cloudCategories(cloud,"rentals"):(snapshot?legacyCategories(snapshot,"rentals",locale):getCategories("rentals",locale));
   const featured=snapshot?[...selectOffers(snapshot,"sales").filter(o=>reviewedPhotos(o).length).slice(0,4),...selectOffers(snapshot,"rentals").filter(o=>reviewedPhotos(o).length).slice(0,4)]:[];
-  const featuredMachines=hydrated?.featuredMachines??featured.map(o=>offerCardMachine(o,locale));
+  const featuredMachines=cloud?[...selectCloudOffers(cloud,"sales",undefined,"","",locale).slice(0,4),...selectCloudOffers(cloud,"rentals",undefined,"","",locale).slice(0,4)].map(o=>o.machine):featured.map(o=>offerCardMachine(o,locale));
   return <>
-  <section className="section section--soft section--rentals"><Container><SectionHeading eyebrow={t.home.rentalsLead} title={t.labels.rentalsTitle}/><CategoryCollection categories={rentals} locale={locale}/><div className="section-action"><Button href={hrefFor(locale,"/rentals")}>{t.actions.rentals}</Button></div></Container></section>
-  <section className="section section--sales"><Container><SectionHeading eyebrow={t.home.salesLead} title={t.labels.salesTitle}/><CategoryCollection categories={snapshot||cloud?sales:sales.slice(0,8)} locale={locale} className="category-grid--featured"/><div className="section-action"><Button href={hrefFor(locale,"/sales")} variant="secondary">{t.actions.sales} →</Button></div></Container></section>
-  <section className="section"><Container><SectionHeading title={snapshot||cloud?legacyLabels[locale].featured:t.home.latest}/>{featuredMachines.length?<MachineCollection machines={featuredMachines} locale={locale}/>:<div className="offer-empty"><EmptyState title={publicCopy[locale].noOffers} description={publicCopy[locale].contactOffer}/><Button href={hrefFor(locale,"/contacts")}>{t.actions.contact} →</Button></div>}</Container></section>
+  <section className="section section--soft section--rentals"><Container><SectionHeading eyebrow={t.home.rentalsLead} title={t.labels.rentalsTitle}/>{cloud?<DeferredCloudCategories categories={rentals} candidates={cloudCoverCandidates(cloud,rentals)} locale={locale}/>:<CategoryCollection categories={rentals} locale={locale}/>}<div className="section-action"><Button href={hrefFor(locale,"/rentals")}>{t.actions.rentals}</Button></div></Container></section>
+  <section className="section section--sales"><Container><SectionHeading eyebrow={t.home.salesLead} title={t.labels.salesTitle}/>{cloud?<DeferredCloudCategories categories={sales} candidates={cloudCoverCandidates(cloud,sales)} locale={locale} className="category-grid--featured"/>:<CategoryCollection categories={snapshot||cloud?sales:sales.slice(0,8)} locale={locale} className="category-grid--featured"/>}<div className="section-action"><Button href={hrefFor(locale,"/sales")} variant="secondary">{t.actions.sales} →</Button></div></Container></section>
+  <section className="section"><Container><SectionHeading title={snapshot||cloud?legacyLabels[locale].featured:t.home.latest}/>{featuredMachines.length?(cloud?<DeferredCloudMachines machines={featuredMachines} locale={locale}/>:<MachineCollection machines={featuredMachines} locale={locale}/>):<div className="offer-empty"><EmptyState title={publicCopy[locale].noOffers} description={publicCopy[locale].contactOffer}/><Button href={hrefFor(locale,"/contacts")}>{t.actions.contact} →</Button></div>}</Container></section>
   <section className="section section--navy"><Container><SectionHeading title={t.home.services}/><div className="service-grid">{services.map(s=><ServiceCard key={s.id} {...s} locale={locale}/>)}</div></Container></section>
   <section className="section section--soft public-why"><Container><SectionHeading title={publicCopy[locale].why} lead={publicCopy[locale].whyLead}/><div className="about-facts public-directions">{[{title:t.nav.sales,description:t.pages.aboutRental,href:"/sales"},{title:t.nav.rentals,description:t.home.rentalsLead,href:"/rentals"},{title:t.nav.service,description:t.pages.aboutService,href:"/service"},{title:t.nav.transport,description:t.pages.aboutTransport,href:"/transport"}].map(item=><article key={item.href}><h2>{item.title}</h2><p>{item.description}</p><Link className="text-link" href={hrefFor(locale,item.href)}>{t.actions.learnMore} →</Link></article>)}</div></Container></section></>;
 }
@@ -63,8 +64,8 @@ export function HomePage({locale}:{locale:Locale}) {
   return <main id="main-content"><HeroSlider locale={locale}/><Suspense fallback={<section className="section section--soft section--rentals"><Container><CatalogLoading locale={locale}/></Container></section>}><HomePageContent locale={locale}/></Suspense></main>;
 }
 async function CatalogPageContent({locale,kind,query}:{locale:Locale;kind:CatalogKind;query:Search}) {
-  const cloud=await readEnabledCloudCatalog(locale),snapshot=cloud?null:await readLegacyCatalog(),t=getDictionary(locale),cats=cloud?await hydrateCloudCategories(cloud,cloudCategories(cloud,kind),readCloudOfferGallery):snapshot?legacyCategories(snapshot,kind,locale):getCategories(kind,locale),root=kind==="sales"?"/sales":"/rentals";
-  return <div className="catalog-layout"><aside className="catalog-sidebar"><h2>{t.labels.categories}</h2><ul>{cats.map(c=><li key={c.id}><Link href={hrefFor(locale,`${root}/category/${c.slug}`)}>{c.name}</Link></li>)}</ul></aside><div className="catalog-main"><CategoryCollection categories={cats} locale={locale} className="catalog-categories"/>{cloud?<CloudCatalogGrid catalog={cloud} kind={kind} locale={locale} categories={cats} query={query}/>:snapshot?<LegacyGrid snapshot={snapshot} kind={kind} locale={locale} categories={cats} query={query}/>:<><CatalogFilters categories={cats} locale={locale}/><EmptyState title={publicCopy[locale].noOffers} description={publicCopy[locale].contactOffer}/></>}</div></div>;
+  const cloud=await readEnabledCloudCatalog(locale),snapshot=cloud?null:await readLegacyCatalog(),t=getDictionary(locale),cats=cloud?cloudCategories(cloud,kind):snapshot?legacyCategories(snapshot,kind,locale):getCategories(kind,locale),root=kind==="sales"?"/sales":"/rentals";
+  return <div className="catalog-layout"><aside className="catalog-sidebar"><h2>{t.labels.categories}</h2><ul>{cats.map(c=><li key={c.id}><Link href={hrefFor(locale,`${root}/category/${c.slug}`)}>{c.name}</Link></li>)}</ul></aside><div className="catalog-main">{cloud?<DeferredCloudCategories categories={cats} candidates={cloudCoverCandidates(cloud,cats)} locale={locale} className="catalog-categories"/>:<CategoryCollection categories={cats} locale={locale} className="catalog-categories"/>}{cloud?<CloudCatalogGrid catalog={cloud} kind={kind} locale={locale} categories={cats} query={query}/>:snapshot?<LegacyGrid snapshot={snapshot} kind={kind} locale={locale} categories={cats} query={query}/>:<><CatalogFilters categories={cats} locale={locale}/><EmptyState title={publicCopy[locale].noOffers} description={publicCopy[locale].contactOffer}/></>}</div></div>;
 }
 
 export function CatalogPage({locale,kind,query={}}:{locale:Locale;kind:CatalogKind;query?:Search}) {
