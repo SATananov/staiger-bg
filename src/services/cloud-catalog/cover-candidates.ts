@@ -5,6 +5,6 @@ export function cloudCoverCandidates(catalog: CloudCatalog, categories: readonly
   return Object.fromEntries(categories.map(category => [
     `${category.kind}:${category.id}`,
     catalog.offers.filter(o => o.machine.kind === category.kind && o.machine.categoryId === category.id)
-      .slice(0,3).map(o => o.machine.id),
+      .slice(0,8).map(o => o.machine.id),
   ]));
 }

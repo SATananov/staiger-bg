@@ -1,11 +1,14 @@
+import { CategoryVisual } from "@/components/category-visual";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { EquipmentCategory, Machine, MachineSpecification } from "@/types/equipment";
 import type { Locale } from "@/config/locales";
 import { getDictionary } from "@/lib/i18n";
 import { hrefFor } from "@/lib/routes";
-import { CategoryCover, VisualMedia } from "@/components/visuals";
+import { VisualMedia } from "@/components/visuals";
 import { bestPublicVisual } from "@/services/public-visuals";
+
+export const salesItemAction: Record<Locale, string> = { bg: "Разгледай", en: "Explore", el: "Προβολή", sr: "Pogledaj" };
 
 export const publicCopy={
  bg:{noOffers:"Няма предложения по избраните критерии",contactOffer:"Свържете се с нас за актуални предложения.",specMissing:"Подробности при запитване",specBody:"Нашият екип ще ви предостави техническа информация.",details:"Вижте машината",representative:"Представителна фотография",email:"Пишете ни по имейл",emailBody:"Изпратете ни запитване и опишете необходимата техника или услуга.",why:"Защо STAIGER BG",whyLead:"Техника и услуги за вашия бизнес — на едно място.",legal:"Пълният текст не е наличен. За информация се свържете с нас."},
@@ -22,14 +25,14 @@ export function categoryGallery(category:EquipmentCategory,locale:Locale) {
 }
 export function CategoryCard({category,locale}:{category:EquipmentCategory;locale:Locale}) {
   const path=category.kind==="sales"?`/sales/category/${category.slug}`:`/rentals/category/${category.slug}`;
-  return <article className="category-card" data-cloud-cover={`${category.kind}:${category.id}`}><Link className="category-card__target" href={hrefFor(locale,path)}><div className="category-card__media"><CategoryCover image={categoryGallery(category,locale)[0]}/></div><span className="category-card__link"><span className="category-card__name">{category.name}</span><span className="category-card__arrow" aria-hidden="true">↗</span></span></Link></article>;
+  return <article className="category-card" data-cloud-cover={`${category.kind}:${category.id}`}><Link className="category-card__target" href={hrefFor(locale,path)}><div className="category-card__media"><CategoryVisual slug={category.slug} image={categoryGallery(category,locale)[0]}/></div><span className="category-card__link"><span className="category-card__name">{category.name}</span><span className="category-card__arrow" aria-hidden="true">↗</span></span></Link></article>;
 }
 export function MachineCard({machine,locale}:{machine:Machine;locale:Locale}) {
  const t=getDictionary(locale),copy=publicCopy[locale];
  const specs=machine.specifications.filter(s=>s.value!==null&&String(s.value).trim()!=="").slice(0,2);
  const primaryImage=bestPublicVisual(machine.images);
  const cardImages=primaryImage?[{...primaryImage,demo:machine.isDemonstration}]:[];
- return <article className="machine-card" data-cloud-cover={machine.id}><VisualMedia images={cardImages} locale={locale} watermark="auto" className="machine-media"/><div className="machine-card__body"><p className="eyebrow">{machine.kind==="sales"?t.nav.sales:t.nav.rentals}</p><h3>{machine.title}</h3>{specs.length>0&&<dl className="offer-specs">{specs.map(s=><div key={s.key}><dt>{s.label}</dt><dd>{s.value}{s.unit?` ${s.unit}`:""}</dd></div>)}</dl>}<Link className="text-link offer-link" href={hrefFor(locale,machine.kind==="sales"?`/sales/${machine.id}`:`/rentals/specifications/${machine.id}`)}>{copy.details} <span aria-hidden="true">→</span></Link></div></article>;
+ return <article className="machine-card" data-cloud-cover={machine.id}><VisualMedia images={cardImages} locale={locale} watermark="auto" className="machine-media"/><div className="machine-card__body"><p className="eyebrow">{machine.kind==="sales"?t.nav.sales:t.nav.rentals}</p><h3>{machine.title}</h3>{specs.length>0&&<dl className="offer-specs">{specs.map(s=><div key={s.key}><dt>{s.label}</dt><dd>{s.value}{s.unit?` ${s.unit}`:""}</dd></div>)}</dl>}<Link className="text-link offer-link" href={hrefFor(locale,machine.kind==="sales"?`/sales/${machine.id}`:`/rentals/specifications/${machine.id}`)}>{machine.kind === "sales" ? salesItemAction[locale] : copy.details} <span aria-hidden="true">→</span></Link></div></article>;
 }
 export function SpecificationTable({specifications,locale}:{specifications:MachineSpecification[];locale:Locale}) { const t=getDictionary(locale); if(!specifications.length)return <EmptyState title={publicCopy[locale].specMissing} description={publicCopy[locale].specBody}/>; return <div className="table-scroll" role="region" aria-label={t.labels.specs} tabIndex={0}><table className="spec-table"><tbody>{specifications.map(s=><tr key={s.key}><th scope="row">{s.label}</th><td>{s.value??"—"}{s.unit?` ${s.unit}`:""}</td></tr>)}</tbody></table></div>; }
 export function ServiceCard({title,description,href,locale}:{title:string;description:string;href:string;locale:Locale}) { const t=getDictionary(locale);return <article className="service-card"><span className="service-card__mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{href==="/transport"?<><path d="M3 5h12v12H3zM15 10h4l3 4v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></>:<path d="M14 6a5 5 0 0 0-6 6L3 17a3 3 0 0 0 4 4l5-5a5 5 0 0 0 6-6l-3 3-4-4z"/>}</svg></span><h3>{title}</h3><p>{description}</p><Link className="text-link" href={hrefFor(locale,href)}>{t.actions.learnMore} →</Link></article>; }
