@@ -17,7 +17,7 @@ function localDate(s:string){
  const [y,m,d]=s.split("-").map(Number);
  return new Date(y,m-1,d);
 }
-export function DateTimeField({name,label,locale,initial}:{name:string;label:string;locale:Locale;initial:string}){
+export function DateTimeField({name,label,locale,initial,dateOnly=false}:{name:string;label:string;locale:Locale;initial:string;dateOnly?:boolean}){
  const w=labels[locale]??labels.bg,lang=locales[locale]??locales.bg;
  const dialog=useRef<HTMLDialogElement>(null),input=useRef<HTMLInputElement>(null);
  const [value,setValue]=useState(initial);
@@ -46,7 +46,9 @@ export function DateTimeField({name,label,locale,initial}:{name:string;label:str
  const first=(month.getDay()+6)%7;
  const count=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
  const weekdays=Array.from({length:7},(_,i)=>new Intl.DateTimeFormat(lang,{weekday:"short",timeZone:"UTC"}).format(new Date(Date.UTC(2024,0,1+i))));
- const display=value?new Intl.DateTimeFormat(lang,{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(value)):w.choose;
+ const datePrompt=({bg:"Избери дата",en:"Choose date",el:"Επιλογή ημερομηνίας",sr:"Izaberi datum"} as const)[locale];
+ const display=value?dateOnly?new Intl.DateTimeFormat(lang,{day:"2-digit",month:"2-digit",year:"numeric"}).format(localDate(value.slice(0,10))):
+  new Intl.DateTimeFormat(lang,{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(value)):dateOnly?datePrompt:w.choose;
  return <div className={styles.field}>
   <span id={name+"-label"}>{label}</span>
   <input ref={input} type="hidden" name={name} value={value}/>
@@ -67,16 +69,16 @@ export function DateTimeField({name,label,locale,initial}:{name:string;label:str
      return <button type="button" key={key} aria-pressed={day===key} onClick={()=>setDay(key)}>{i+1}</button>;
     })}
    </div>
-   <div className={calendar.time}>
+   {!dateOnly&&<div className={calendar.time}>
     <label>{w.hour}<select value={hour} onChange={e=>setHour(e.target.value)}>{Array.from({length:24},(_,i)=><option key={i} value={pad(i)}>{pad(i)}</option>)}</select></label>
     <span aria-hidden="true">:</span>
     <label>{w.minute}<select value={minute} onChange={e=>setMinute(e.target.value)}>{Array.from({length:60},(_,i)=><option key={i} value={pad(i)}>{pad(i)}</option>)}</select></label>
-   </div>
+   </div>}
    <div className={calendar.actions}>
     <button type="button" onClick={today}>{w.today}</button>
     <button type="button" onClick={()=>{setValue("");dialog.current?.close();}}>{w.clear}</button>
     <button type="button" onClick={()=>dialog.current?.close()}>{w.cancel}</button>
-    <button type="button" className={calendar.apply} disabled={!day} onClick={()=>{setValue(day+"T"+hour+":"+minute);dialog.current?.close();}}>{w.apply}</button>
+    <button type="button" className={calendar.apply} disabled={!day} onClick={()=>{setValue(dateOnly?day:day+"T"+hour+":"+minute);dialog.current?.close();}}>{w.apply}</button>
    </div>
   </dialog>
  </div>;

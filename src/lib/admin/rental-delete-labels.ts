@@ -1,0 +1,7 @@
+const words={
+ bg:{delete:"Изтрий",confirm:"Да изтрием ли окончателно този документ?",final:"Изтрий приключения документ",warning:"Необратимо действие. Проверете задълженията за съхранение и въведете номера на документа.",number:"Номер на документа",deleted:"Документът е изтрит.",failed:"Изтриването не е потвърдено. Проверете правата, версията и зависимостите."},
+ en:{delete:"Delete",confirm:"Permanently delete this document?",final:"Delete finalized document",warning:"This cannot be undone. Check retention requirements and enter the document number.",number:"Document number",deleted:"Document deleted.",failed:"Deletion was not confirmed. Check permissions, version and dependencies."},
+ el:{delete:"Διαγραφή",confirm:"Οριστική διαγραφή αυτού του εγγράφου;",final:"Διαγραφή οριστικοποιημένου εγγράφου",warning:"Η ενέργεια είναι οριστική. Ελέγξτε την υποχρέωση διατήρησης και εισαγάγετε τον αριθμό.",number:"Αριθμός εγγράφου",deleted:"Το έγγραφο διαγράφηκε.",failed:"Η διαγραφή δεν επιβεβαιώθηκε. Ελέγξτε δικαιώματα, έκδοση και εξαρτήσεις."},
+ sr:{delete:"Izbriši",confirm:"Trajno izbrisati ovaj dokument?",final:"Izbriši zaključen dokument",warning:"Radnja je nepovratna. Proverite obavezu čuvanja i unesite broj dokumenta.",number:"Broj dokumenta",deleted:"Dokument je izbrisan.",failed:"Brisanje nije potvrđeno. Proverite prava, verziju i zavisnosti."}
+} as const;
+export function deleteWords(locale:string){return words[locale.slice(0,2) as keyof typeof words]??words.bg;}

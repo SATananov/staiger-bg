@@ -15,6 +15,7 @@ import {ConfirmForm} from "../../../staff/confirm-form";
 import {PendingButton} from "../../../staff/pending-button";
 import {archiveCustomer,deleteCustomer} from "../actions";
 import {CustomerForm} from "../customer-form";
+import {CustomerQuoteLinks} from "../customer-quote-links";
 
 const feedback:Record<string,[boolean,string]>={
   created:[true,"Клиентът е създаден успешно."],saved:[true,"Клиентските данни са запазени."],
@@ -41,6 +42,7 @@ export default async function CustomerDetailPage({params,searchParams}:{params:P
   return <AdminFrame signedIn staff={staff}>
     <div className={styles.staffHeading}><h1>{t("Клиентско досие")}</h1><Link className={styles.secondary} href={CUSTOMER_PATH}>{t("← Към клиенти")}</Link></div>
     {resultMessage&&<Feedback ok={resultMessage[0]}>{t(resultMessage[1])}</Feedback>}
+    <CustomerQuoteLinks customerId={row.id} archived={row.archived} locale={locale} client={staff.client}/>
     <section className={styles.section}>
       <div className={styles.staffHeading}><div><h2>{customerDisplayName(row.name,readCustomerNames(result?.data),locale)}</h2>{customerDisplayName(row.name,readCustomerNames(result?.data),locale)!==row.name&&<p className={styles.muted}>{row.name}</p>}<p className={styles.muted}>КЛ-{row.number.padStart(6,"0")} · {row.kind==="company"?t("Фирма"):t("Физическо лице")} · {countryDisplayName(locale,referenceCountryFor(row.country)?.code??"",canonicalCountry(row.country))}</p></div><StatusBadge tone={row.archived?"neutral":"ready"}>{row.archived?t("Архивиран"):t("Активен")}</StatusBadge></div>
       <nav className={styles.staffTabs} aria-label={t("Раздели на клиентското досие")}><Link href={base} aria-current={!history?"page":undefined} className={!history?styles.staffTabActive:undefined}>{t("Данни и контакти")}</Link><Link href={base+"?tab=history"} aria-current={history?"page":undefined} className={history?styles.staffTabActive:undefined}>{t("История")}</Link></nav>

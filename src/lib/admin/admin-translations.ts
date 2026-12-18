@@ -71,6 +71,11 @@ const messages: Record<string, readonly [string,string,string]> = {
     "Επιχειρηματικές δραστηριότητες",
     "Poslovne aktivnosti"
   ],
+  "Клиентски оферти и договори": [
+    "Client quotes and agreements",
+    "Προσφορές και συμβάσεις πελατών",
+    "Ponude i ugovori sa klijentima"
+  ],
   "Клиенти": [
     "Customers",
     "Πελάτες",

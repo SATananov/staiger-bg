@@ -16,7 +16,7 @@ import { saveCustomer } from "./actions";
 type TextField = Exclude<keyof typeof CUSTOMER_LIMITS,"notes"|"country">|"postal_code"|"region";
 type SelectField = "relationship"|"preferred_language"|"preferred_currency"|"contact_channel";
 
-export function CustomerForm({customer,assignees}:{customer?:InternationalCustomerRow;assignees:CustomerAssignee[]}){
+export function CustomerForm({customer,assignees,quoteFlow=false,quoteListing=""}:{customer?:InternationalCustomerRow;assignees:CustomerAssignee[];quoteFlow?:boolean;quoteListing?:string}){
   const {locale,t}=useAdminLocale();
   const [names,setNames]=useState<CustomerNames>(()=>readCustomerNames(customer));
   const [values,setValues]=useState<InternationalCustomer>(()=>customer??{...EMPTY_CUSTOMER,...EMPTY_CUSTOMER_PREFERENCES,country:"",contacts:[],interests:[]});
@@ -53,6 +53,7 @@ export function CustomerForm({customer,assignees}:{customer?:InternationalCustom
   return <form action={action} className={styles.customerForm}>
     <input type="hidden" name="id" value={customer?.id??""}/>
     <input type="hidden" name="version" value={customer?.version??""}/>
+    {!customer&&quoteFlow&&<><input type="hidden" name="quoteFlow" value="1"/><input type="hidden" name="quoteListing" value={quoteListing}/></>}
     {state.message&&<p className={styles.notice} role="alert">{t(state.message)}</p>}
     <section className={styles.customerFormSection} aria-label={t("Държава на клиента")}>
       <h2 className={styles.customerSectionHeading}>{t("01. Държава на клиента")}</h2>
