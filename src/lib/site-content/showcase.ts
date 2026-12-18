@@ -1,0 +1,10 @@
+export const showcasePages=["service","transport","projects"] as const;
+export type ShowcasePage=typeof showcasePages[number];
+export const isShowcasePage=(v:string):v is ShowcasePage=>(showcasePages as readonly string[]).includes(v);
+export const positions=["hero","0","1","2"] as const;
+export type Position=typeof positions[number];
+export type ShowcaseSlot=`${ShowcasePage}-${Position}`;
+export const showcaseSlots=showcasePages.flatMap(page=>positions.map(pos=>(page+"-"+pos) as ShowcaseSlot));
+export const isShowcaseSlot=(v:string):v is ShowcaseSlot=>(showcaseSlots as readonly string[]).includes(v);
+export const slotsFor=(page:ShowcasePage)=>positions.map(pos=>(page+"-"+pos) as ShowcaseSlot);
+export const showcaseKeyPattern=/^showcase\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$/;

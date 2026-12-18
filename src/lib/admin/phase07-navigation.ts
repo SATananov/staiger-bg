@@ -75,7 +75,7 @@ export const WORKSPACE_MODULES: readonly WorkspaceModule[] = [
   { slug: "services", title: "Сервиз", summary: "Административното управление на сервизни записи предстои.", phase: "Бъдещ бизнес модул", permission: "admin:read" },
   { slug: "transport", title: "Специализиран транспорт", summary: "Административното управление на транспортни услуги предстои.", phase: "Бъдещ бизнес модул", permission: "admin:read" },
   { slug: "projects", title: "Завършени проекти", summary: "Административното управление на проектни записи предстои.", phase: "Бъдещ бизнес модул", permission: "admin:read" },
-  { slug: "pages", title: "Страници на сайта", summary: "Редакции и одобрение на съдържание предстоят. Публичните страници не се променят оттук.", phase: "Бъдещ CMS модул", permission: "content:draft" },
+  { slug: "pages", title: "Страници на сайта", summary: "Редакция и публикуване на представителните страници.", phase: "", permission: "content:draft" },
   { slug: "translations", title: "Преводи", summary: "Работните потоци за превод и преглед в BG, EN, EL и SR предстоят.", phase: "PHASE 10", permission: "content:draft" },
   { slug: "inquiries", title: "Клиентски запитвания", summary: "Записването, възлагането и обработката на клиентски запитвания предстоят.", phase: "PHASE 11", permission: "admin:read" },
   { slug: "settings", title: "Настройки", summary: "Лични предпочитания и фирмени данни.", phase: "", permission: "presence:touch" },

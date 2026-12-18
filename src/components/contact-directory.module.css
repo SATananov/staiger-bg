@@ -1,0 +1,14 @@
+.intro {padding:clamp(1rem,3vw,2.5rem) 0}
+.kicker {color:#b91520;font-size:.78rem;font-weight:800;letter-spacing:.13em;margin:0 0 .65rem}
+.intro h1 {font-size:clamp(2rem,4.4vw,4rem);line-height:1.08;margin:0;color:#092d51}
+.lead {max-width:65ch;color:#39536d;font-size:clamp(1rem,1.3vw,1.18rem);line-height:1.65;margin:1rem 0 0}
+.grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.15rem;margin:1rem 0 2rem}
+.card {background:white;border:1px solid #cfdae5;border-radius:16px;padding:clamp(1rem,2vw,1.6rem);box-shadow:0 4px 16px rgb(8 45 88 / 6%);min-width:0}
+.icon {display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#e8eff6;color:#12375b;margin-bottom:1rem}
+.icon svg {width:23px;height:23px}
+.card h2 {font-size:1.2rem;color:#092d51;margin:0 0 .65rem}
+.card p {color:#39536d;margin:.5rem 0}
+.card a {display:inline-block;color:#ad1420;font-weight:800;overflow-wrap:anywhere;margin:.2rem 0}
+.card a:hover,.card a:focus-visible {text-decoration:underline}
+.emails {grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:850px) {.grid,.emails {grid-template-columns:1fr}}
