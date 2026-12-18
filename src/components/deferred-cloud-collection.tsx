@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { readBatchedCover } from "@/services/cloud-catalog/batched-covers";
 import type { Locale } from "@/config/locales";
 import type { EquipmentCategory, Machine, MachineImage } from "@/types/equipment";
 import { CategoryCollection, MachineCollection } from "@/components/public-catalog-collections";
@@ -27,13 +28,13 @@ function useCovers(candidates:Record<string,string[]>) {
     const read=(id:string)=>{
       let request=requests.get(id);
       if(!request) {
-        request=schedule(async()=>{
+        request=readBatchedCover(id).catch(()=>schedule(async()=>{
           if(stopped) return null;
           const response=await fetch("/api/public-catalog-cover/"+encodeURIComponent(id),{cache:"no-store"});
-          if(!response.ok) return null;
+          if(!response.ok) throw Error("Cover unavailable");
           const data=await response.json() as {image:MachineImage|null};
           return data.image;
-        }).catch(()=>null);
+        })).catch(()=>null);
         requests.set(id,request);
       }
       return request;
