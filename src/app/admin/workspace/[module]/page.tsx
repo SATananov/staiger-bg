@@ -1,4 +1,7 @@
 import Link from "next/link";
+import {OfferText} from "../offer-revisions/offer-text";
+import {getAdminLocale} from "@/lib/admin/admin-locale-server";
+import {quoteUi} from "@/lib/admin/quote-ui";
 import { notFound } from "next/navigation";
 import { requireStaffPage } from "@/lib/admin/access";
 import { WORKSPACE_MODULES } from "@/lib/admin/phase07-navigation";
@@ -20,6 +23,8 @@ function pagerHref(page: number, search: Search) {
 async function offerPage(slug: "sales" | "rentals", search: Search) {
   const kind = slug === "sales" ? "sale" : "rental";
   const staff = await requireStaffPage("admin:read");
+  const locale=await getAdminLocale();
+  const qt=(text:string)=>quoteUi(locale,text);
   const page = Math.max(1, Math.min(10000, Number(search.page) || 1));
   const q = (search.q ?? "").replace(/[,%()]/g, " ").trim().slice(0, 100);
   let ids: string[] | null = null;
@@ -61,6 +66,7 @@ async function offerPage(slug: "sales" | "rentals", search: Search) {
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / pageSize));
   return <AdminFrame signedIn staff={{ email: staff.email, roles: staff.roles }}>
     <div className={styles.pageHeading}><div><h1>{kind === "sale" ? "Продажби" : "Под наем"}</h1><p className={styles.muted}>{kind === "sale" ? "Историческите цени не потвърждават текуща оферта." : "Наличността е показана само когато е записана; липсата ѝ означава неизвестно."}</p></div><StatusBadge tone="ready">{count ?? "—"} оферти</StatusBadge></div>
+    {staff.roles.some(role=>role==="owner"||role==="admin")&&<p><Link className={styles.secondary} href="/admin/workspace/client-quotes">{qt("Клиентски оферти")}</Link></p>}
     <section className={styles.section}>
       <form method="get" className={styles.moduleFilters}><SearchField id={`${slug}-q`} name="q" label="Търсене по оферта или машина" placeholder="Заглавие, модел или код"/><FilterField id={`${slug}-state`} name="state" label="Преглед" options={[{value:"",label:"Всички статуси"},{value:"draft",label:"Чернова"},{value:"in_review",label:"За преглед"},{value:"approved",label:"Одобрена"},{value:"rejected",label:"Отхвърлена"}]}/><FilterField id={`${slug}-availability`} name="status" label="Наличност" options={[{value:"",label:"Всички"},...(kind==="sale"?["unknown","available","reserved","sold","withdrawn"]:["unknown","available","reserved","rented","unavailable"]).map(v=>({value:v,label:machineLabel(v)}))]}/><FilterField id={`${slug}-publication`} name="publication" label="Публикация" options={[{value:"",label:"Всички"},{value:"draft",label:"Чернова"},{value:"published",label:"Публикувана"},{value:"archived",label:"Архивирана"}]}/><button className={styles.button}>Приложи филтри</button>{(search.q||search.state||search.status||search.publication)&&<Link className={styles.secondary} href={`/admin/workspace/${slug}`}>Изчисти</Link>}</form>
       {error ? <StatePanel state="unavailable">Офертите временно не са достъпни чрез текущите права.</StatePanel> : <DataTable rows={displayRows} getRowKey={(r)=>r.id} caption={kind==="sale"?"Оферти за продажба":"Оферти за наем"} emptyMessage="Няма оферти за избраните критерии." columns={[
@@ -69,7 +75,7 @@ async function offerPage(slug: "sales" | "rentals", search: Search) {
         {key:"price",label:"Цена",render:r=>r.amount==null?(r.price_mode==="on_request"?"По запитване":"Не е посочена"):`${Number(r.amount).toLocaleString("bg-BG")} ${r.currency?.trim()??""}${r.price_unit?` / ${r.price_unit}`:""}${r.vat_included===null?"":" · ДДС "+(r.vat_included?"включен":"не е включен")}`},
         {key:"availability",label:"Наличност",render:r=><StatusBadge tone={r.status==="available"?"ready":r.status==="unknown"||!r.status?"planned":"neutral"}>{machineLabel(r.status)}</StatusBadge>},
         {key:"review",label:"Преглед",render:r=>machineLabel(r.review_status)},
-        {key:"edit",label:"Действие",render:r=><Link className={styles.secondary} href={`/admin/workspace/machines/${r.machine_id}?tab=${kind}`}>Отвори досието</Link>},
+        {key:"edit",label:"Действие",render:r=><div><Link className={styles.secondary} href={`/admin/workspace/machines/${r.machine_id}?tab=${kind}`}>Отвори досието</Link>{r.publication_status==="published"&&staff.roles.some(role=>role==="owner"||role==="admin")&&<p><Link className={styles.secondary} href={`/admin/workspace/offer-revisions/${r.id}`}><OfferText text="Редактирай офертата"/></Link></p>}{r.publication_status==="published"&&staff.roles.some(role=>role==="owner"||role==="admin")&&<p><Link className={styles.secondary} href={`/admin/workspace/client-quotes/new?listing=${r.id}`}>{qt("Нова клиентска оферта")}</Link></p>}</div>},
       ]}/>}
       <nav className={styles.pagination} aria-label="Страници"><span>Страница {page} от {totalPages}</span>{page>1&&<Link href={pagerHref(page-1,search)}>Предишна</Link>}{page<totalPages&&<Link href={pagerHref(page+1,search)}>Следваща</Link>}</nav>
     </section>

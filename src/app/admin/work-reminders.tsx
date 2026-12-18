@@ -1,10 +1,12 @@
 "use client";
+import {useAdminLocale} from "@/lib/admin/admin-locale-context";
 import Link from "next/link";
 import { useEffect,useState } from "react";
 import { parseWorkSummary,summaryCount } from "@/lib/admin/work-summary";
 import styles from "./admin.module.css";
 
 export function WorkReminders({showCount=true}:{showCount?:boolean}) {
+  const {t}=useAdminLocale();
   const [count,setCount]=useState<number|null>(null);
   useEffect(()=>{
     if(!showCount)return;
@@ -25,7 +27,7 @@ export function WorkReminders({showCount=true}:{showCount?:boolean}) {
     document.addEventListener("visibilitychange",poll);
     return ()=>{controller.abort();window.clearInterval(timer);document.removeEventListener("visibilitychange",poll);};
   },[showCount]);
-  return <Link href="/admin/notifications" className={styles.staffReminderLink} aria-label={!showCount||count===null?"Работни известия":`Работни известия: ${count}`}>
-    <span>Известия</span>{showCount&&count!==null&&count>0&&<strong>{count>99?"99+":count}</strong>}
+  return <Link href="/admin/notifications" className={styles.staffReminderLink} aria-label={!showCount||count===null?t("Работни известия"):t("Работни известия")+": "+count}>
+    <span>{t("Известия")}</span>{showCount&&count!==null&&count>0&&<strong>{count>99?"99+":count}</strong>}
   </Link>;
 }

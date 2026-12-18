@@ -27,8 +27,8 @@ test("reusable image previews require the authenticated reusable-image RPC and o
 
 test("specification source evidence is available in collapsed details without duplicate labels", async () => {
   const form = await source("../../src/app/admin/workspace/machines/specification-form.tsx");
-  assert.match(form, /<details className=\{styles\.sourceValueDetails\}><summary>Оригинална стойност от източника/);
-  assert.ok(form.includes("Стойност<input"));
+  assert.match(form, /<details className=\{styles\.sourceValueDetails\}><summary><AdminText text="Оригинална стойност от източника"\/>/);
+  assert.ok(form.includes('text="Стойност"'));
   assert.ok(!form.includes(" · изходно: "));
 });
 

@@ -1,3 +1,4 @@
+import {AdminText} from "@/lib/admin/admin-locale-context";
 import Link from "next/link";
 import type { AdminDataState } from "@/lib/admin/data-state";
 import styles from "../admin.module.css";
@@ -13,7 +14,7 @@ export function StatePanel({ state, title, children }: { state: AdminDataState<u
     permission_denied: "Профилът ви няма необходимите права.", not_implemented: "Функцията все още не е достъпна.",
   };
   return <section className={styles.statePanel} role={state === "error" || state === "permission_denied" ? "alert" : "status"} data-state={state}>
-    <h2>{title ?? defaultTitle[state]}</h2><p>{children ?? content[state]}</p>
+    <h2>{title ?? <AdminText text={defaultTitle[state]}/>}</h2><p>{children ?? <AdminText text={content[state]}/>}</p>
   </section>;
 }
 

@@ -1,3 +1,4 @@
+import {AdminText} from "@/lib/admin/admin-locale-context";
 import Link from "next/link";
 import { getStaffAccess } from "@/lib/admin/access";
 import { countDataState, type AdminDataState } from "@/lib/admin/data-state";
@@ -60,12 +61,12 @@ export default async function AdminHomePage({ searchParams }: { searchParams: Pr
   ]);
 
   return <AdminFrame signedIn staff={{ email: access.context.email, roles: access.context.roles }}>
-    {params.logout === "failed" && <p role="alert" className={styles.muted}>Излизането не беше потвърдено. Сесията може да е активна; опитайте отново чрез бутона „Изход“.</p>}
-    <div className={styles.pageHeading}><div><h1>Табло</h1><p className={styles.muted}>Общ преглед на машините, офертите и дейността.</p></div><span className={styles.status}>Достъпът е удостоверен</span></div>
+    {params.logout === "failed" && <p role="alert" className={styles.muted}><AdminText text="Излизането не беше потвърдено. Сесията може да е активна; опитайте отново чрез бутона „Изход“."/></p>}
+    <div className={styles.pageHeading}><div><h1><AdminText text="Табло"/></h1><p className={styles.muted}><AdminText text="Общ преглед на машините, офертите и дейността."/></p></div><span className={styles.status}><AdminText text="Достъпът е удостоверен"/></span></div>
     {hasPermission(access.context.roles, "staff:manage") && <ActivityPanel />}
     <section aria-labelledby="live-overview-title">
-      <h2 className={styles.sectionTitle} id="live-overview-title">Общ преглед на каталога</h2>
-      <p className={styles.muted}>Неизвестната наличност е отделна от потвърдена наличност. Историческите импортни записи се преглеждат през „Наследен каталог“.</p>
+      <h2 className={styles.sectionTitle} id="live-overview-title"><AdminText text="Общ преглед на каталога"/></h2>
+      <p className={styles.muted}><AdminText text="Неизвестната наличност е отделна от потвърдена наличност. Историческите импортни записи се преглеждат през „Наследен каталог“."/></p>
       <div className={styles.metricGrid}>
         <MetricLink href="/admin/workspace/machines"><MetricCard label="Машинни досиета · всички" state={machines} /></MetricLink>
         <MetricLink href="/admin/workspace/machines?source=m09"><MetricCard label="Досиета от предишния каталог" state={legacyMachines} /></MetricLink>
@@ -86,17 +87,17 @@ export default async function AdminHomePage({ searchParams }: { searchParams: Pr
     </section>
     <div className={styles.dashboardColumns}>
       <section className={styles.section}>
-          <h2>Бързи действия</h2>
+          <h2><AdminText text="Бързи действия"/></h2>
         <div className={styles.quickLinks}>
-          {hasPermission(access.context.roles, "content:draft") && <Link className={styles.quickLink} href="/admin/workspace/machines/new"><strong>Нова машина</strong><span>Създайте машинно досие</span></Link>}
-          <Link className={styles.quickLink} href="/admin/workspace/sales"><strong>Продажби</strong><span>Прегледайте и управлявайте офертите</span></Link>
-          <Link className={styles.quickLink} href="/admin/workspace/rentals"><strong>Под наем</strong><span>Прегледайте и управлявайте офертите</span></Link>
-          {hasPermission(access.context.roles, "admin:read") && <Link className={styles.quickLink} href="/admin/workspace/documents"><strong>Добавяне на документ</strong><span>Отворете библиотеката и качете PDF</span></Link>}
+          {hasPermission(access.context.roles, "content:draft") && <Link className={styles.quickLink} href="/admin/workspace/machines/new"><strong><AdminText text="Нова машина"/></strong><span><AdminText text="Създайте машинно досие"/></span></Link>}
+          <Link className={styles.quickLink} href="/admin/workspace/sales"><strong><AdminText text="Продажби"/></strong><span><AdminText text="Прегледайте и управлявайте офертите"/></span></Link>
+          <Link className={styles.quickLink} href="/admin/workspace/rentals"><strong><AdminText text="Под наем"/></strong><span><AdminText text="Прегледайте и управлявайте офертите"/></span></Link>
+          {hasPermission(access.context.roles, "admin:read") && <Link className={styles.quickLink} href="/admin/workspace/documents"><strong><AdminText text="Добавяне на документ"/></strong><span><AdminText text="Отворете библиотеката и качете PDF"/></span></Link>}
         </div>
       </section>
       <section className={styles.section}>
-          <h2>Източници на каталога</h2>
-          <StatePanel state="ready">Тестовите и наследените данни остават достъпни през отделните работни области; този общ преглед не представя исторически стойности като потвърдени текущи данни.</StatePanel>
+          <h2><AdminText text="Източници на каталога"/></h2>
+          <StatePanel state="ready"><AdminText text="Тестовите и наследените данни остават достъпни през отделните работни области; този общ преглед не представя исторически стойности като потвърдени текущи данни."/></StatePanel>
       </section>
     </div>
   </AdminFrame>;

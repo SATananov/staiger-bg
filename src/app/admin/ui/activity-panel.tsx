@@ -1,9 +1,11 @@
 "use client";
+import {useAdminLocale} from "@/lib/admin/admin-locale-context";
 import { useEffect, useState } from "react";
 import type { ActivitySummary } from "@/lib/admin/activity-model";
 import styles from "../admin.module.css";
 
 export function ActivityPanel() {
+  const {locale,t}=useAdminLocale();
   const [summary,setSummary] = useState<ActivitySummary | null>(null);
   const [failed,setFailed] = useState(false);
   useEffect(() => {
@@ -26,15 +28,15 @@ export function ActivityPanel() {
     document.addEventListener("visibilitychange",load);
     return () => {controller.abort();window.clearInterval(timer);document.removeEventListener("visibilitychange",load);};
   },[]);
-  const value = (n: number | null | undefined) => typeof n==="number" ? n.toLocaleString("bg-BG") : "—";
+  const value = (n: number | null | undefined) => typeof n==="number" ? n.toLocaleString(locale) : "—";
   return <section className={styles.section} aria-labelledby="activity-title">
-    <h2 id="activity-title">Активност в момента</h2>
+    <h2 id="activity-title">{t("Активност в момента")}</h2>
     <div className={styles.metricGrid}>
-      <section className={styles.metricCard}><h2>Служители онлайн</h2><div className={styles.metricValue}>{value(summary?.staffOnline)}</div><p className={styles.metricNote}>През последните 5 минути</p></section>
-      <section className={styles.metricCard}><h2>Служители с достъп</h2><div className={styles.metricValue}>{value(summary?.staffTotal)}</div></section>
-      <section className={styles.metricCard}><h2>Посещения онлайн</h2><div className={styles.metricValue}>{value(summary?.visitorsOnline)}</div><p className={styles.metricNote}>{summary && summary.visitorsOnline===null?"Статистиката не е включена":"Приблизителен брой активни раздели"}</p></section>
-      <section className={styles.metricCard}><h2>Посещения днес</h2><div className={styles.metricValue}>{value(summary?.visitorsToday)}</div><p className={styles.metricNote}>{summary && summary.visitorsToday===null?"Статистиката не е включена":"Приблизителен брой за деня"}</p></section>
+      <section className={styles.metricCard}><h2>{t("Служители онлайн")}</h2><div className={styles.metricValue}>{value(summary?.staffOnline)}</div><p className={styles.metricNote}>{t("През последните 5 минути")}</p></section>
+      <section className={styles.metricCard}><h2>{t("Служители с достъп")}</h2><div className={styles.metricValue}>{value(summary?.staffTotal)}</div></section>
+      <section className={styles.metricCard}><h2>{t("Посещения онлайн")}</h2><div className={styles.metricValue}>{value(summary?.visitorsOnline)}</div><p className={styles.metricNote}>{summary && summary.visitorsOnline===null?t("Статистиката не е включена"):t("Приблизителен брой активни раздели")}</p></section>
+      <section className={styles.metricCard}><h2>{t("Посещения днес")}</h2><div className={styles.metricValue}>{value(summary?.visitorsToday)}</div><p className={styles.metricNote}>{summary && summary.visitorsToday===null?t("Статистиката не е включена"):t("Приблизителен брой за деня")}</p></section>
     </div>
-    {!summary && <p className={styles.muted} role="status">{failed?"Статистиката временно не е достъпна.":"Зареждане на статистиката…"}</p>}
+    {!summary && <p className={styles.muted} role="status">{failed?t("Статистиката временно не е достъпна."):t("Зареждане на статистиката…")}</p>}
   </section>;
 }

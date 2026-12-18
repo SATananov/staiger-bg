@@ -1,0 +1,17 @@
+.trigger {display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 14px;border:1px solid #aebdca;border-radius:7px;background:#fff;color:#102b46;font:inherit;text-align:left;cursor:pointer}
+.trigger:focus-visible,.dialog button:focus-visible,.dialog select:focus-visible {outline:3px solid #c9202b;outline-offset:2px}
+.dialog {width:min(360px,calc(100vw - 32px));box-sizing:border-box;padding:18px;border:1px solid #aebdca;border-radius:10px;background:#fff;color:#102b46;box-shadow:0 12px 40px #082d5838}
+.dialog::backdrop {background:#102b4666}
+.heading {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.dialog button {border:1px solid transparent;border-radius:6px;background:#edf2f7;color:#102b46;font:inherit;cursor:pointer;padding:7px}
+.heading button {font-size:23px;line-height:1;width:34px}
+.grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}
+.grid button {padding:8px 0;background:#f1f5f9}
+.grid button[aria-pressed=true],.dialog .apply {background:#082d58;color:#fff}
+.weekday {font-size:12px;font-weight:600;color:#486078;padding:4px 0}
+.time {display:flex;align-items:end;gap:8px;margin-top:16px}
+.time label {display:grid;gap:4px;flex:1;font-size:13px;font-weight:600}
+.time select {width:100%;padding:8px;border:1px solid #aebdca;border-radius:6px;background:#fff;color:#102b46;font:inherit}
+.time span {padding-bottom:8px}
+.actions {display:flex;flex-wrap:wrap;gap:5px;margin-top:16px;justify-content:flex-end}
+.dialog .apply:disabled {opacity:.5;cursor:default}

@@ -35,6 +35,7 @@ export const ROLE_MATRIX: readonly { label:string; permission:AdminPermission }[
   {label:"Поверителни документи",permission:"documents:owner"},
   {label:"Преглед на деловодството",permission:"registry:read"},
   {label:"Вписване, възлагане и обработка",permission:"registry:write"},
+  {label:"Управление на клиенти",permission:"customers:manage"},
   {label:"Личен профил, настройки и известия",permission:"presence:touch"},
 ];
 export function matrixCell(role:StaffRole,permission:AdminPermission):string {

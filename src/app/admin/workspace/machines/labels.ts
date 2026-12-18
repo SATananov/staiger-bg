@@ -1,4 +1,5 @@
 const labels: Record<string, string> = {
+  undetermined: "Не е определено",
   unknown: "Не е определено",
   operational: "Работоспособна",
   maintenance: "В сервиз",
@@ -27,5 +28,5 @@ const labels: Record<string, string> = {
 
 export function machineLabel(value: string | null | undefined): string {
   if (!value) return "—";
-  return labels[value] ?? value;
+  return labels[value.toLowerCase()] ?? value;
 }

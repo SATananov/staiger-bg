@@ -1,0 +1,9 @@
+.dialog {width:min(480px,calc(100% - 32px));max-height:90vh;overflow:auto;border:1px solid #ccd5dc;border-radius:10px;padding:22px;color:#102b46;background:white;box-shadow:0 12px 40px #102b4633}
+.dialog::backdrop {background:#102b4666}
+.dialog h2 {margin:0 0 8px;font-size:20px}
+.dialog p {margin:0 0 16px}
+.dialog label {display:block;font-weight:600;margin:12px 0}
+.dialog input,.dialog textarea {display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:8px;border:1px solid #aebdca;border-radius:5px;font:inherit;color:inherit;background:white}
+.actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.actions button {background:#082d58;color:white;border:0;border-radius:5px;padding:9px 12px;cursor:pointer}
+@media print {.dialog {display:none!important}}

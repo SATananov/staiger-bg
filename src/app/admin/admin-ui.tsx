@@ -4,6 +4,8 @@ import { getStaffAccess } from "@/lib/admin/access";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { StaffRole } from "@/lib/admin/permissions";
 import { getAdminPreferences } from "@/lib/admin/preferences-server";
+import { getAdminLocale } from "@/lib/admin/admin-locale-server";
+import { AdminLocaleProvider } from "@/lib/admin/admin-locale-context";
 import { AdminShellClient } from "./admin-shell-client";
 import styles from "./admin.module.css";
 
@@ -22,7 +24,8 @@ export async function AdminFrame({ children, signedIn = false, staff }: { childr
         isSystemAdmin = !error && data?.is_super_admin === true && data?.technical_access === true && data?.aal2 === true;
       } catch { /* Do not infer identity from roles or name. */ }
     }
-    return <AdminShellClient email={email} roles={roles} isSystemAdmin={isSystemAdmin} preferences={await getAdminPreferences()}>{children}</AdminShellClient>;
+    const locale=await getAdminLocale();
+    return <AdminLocaleProvider locale={locale}><AdminShellClient email={email} roles={roles} isSystemAdmin={isSystemAdmin} preferences={await getAdminPreferences()}>{children}</AdminShellClient></AdminLocaleProvider>;
   }
 
   return <div className={styles.root}>

@@ -553,3 +553,42 @@
 .companyLogoSummary { position:relative;min-height:50px;padding-right:152px;line-height:1.55; }
 .companyLogoThumbnail { position:absolute;right:0;top:50%;transform:translateY(-50%);object-fit:contain;max-width:140px;height:48px; }
 @media(max-width:480px){.companyLogoSummary{padding-right:100px;}.companyLogoThumbnail{max-width:90px;}}
+
+/* ADM-V4.0: compact customer workspace */
+.customerForm { display:grid;gap:.8rem; }
+.customerFieldset { min-width:0;margin:0;padding:0;border:0;display:grid;gap:.8rem; }
+.customerFieldset:disabled { opacity:.75; }
+.customerAccordion { border:1px solid var(--admin-line);border-radius:8px;margin:.45rem 0;padding:.65rem .85rem; }
+.customerAccordion > summary { cursor:pointer;font-weight:700;color:var(--admin-navy); }
+.customerContactBody { display:grid;gap:.65rem;margin-top:.7rem; }
+.customerContact { min-width:0;border-bottom:1px solid var(--admin-line);padding:0 0 .7rem; }
+.customerContact h3 { margin:.25rem 0; }
+.customerContactBody > button { justify-self:start; }
+.customerFact { display:contents; }
+.customerFact dd { overflow-wrap:anywhere;white-space:pre-wrap; }
+
+/* ADM-V4.0-HF01 — international customer dossier and compact filtering */
+.customerSectionHeading { font-size:1.04rem;margin:0 0 .45rem;color:var(--admin-navy); }
+.customerFormSection { border-top:1px solid var(--admin-line);padding-top:.8rem;margin-top:.15rem; }
+.customerForm .dossierGrid { gap:.7rem 1rem; }
+.customerInterestGroup { margin:0;padding:0;border:0;min-width:0; }
+.customerInterestGroup legend { font-weight:700;color:var(--admin-navy);font-size:.88rem;margin-bottom:.3rem; }
+.customerInterestOptions { display:flex;flex-wrap:wrap;gap:.45rem 1rem; }
+.customerCheck { display:flex;align-items:flex-start;gap:.45rem;line-height:1.4;cursor:pointer; }
+.customerCheck input { width:1.1rem;height:1.1rem;flex:none;margin:.1rem 0 0;accent-color:var(--admin-red); }
+.customerDuplicateWarning { background:#fff8e4;color:#604400;border:1px solid #e8cf89;border-radius:8px;padding:.7rem 1rem;display:grid;gap:.35rem; }
+.customerDuplicateWarning ul { margin:.2rem 0;padding-left:1.25rem;overflow-wrap:anywhere; }
+.customerFilters { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem;align-items:end;margin:.25rem 0 .8rem; }
+.customerFilters > label:first-child { grid-column:span 2; }
+.customerFilterActions { display:flex;align-items:end;gap:.45rem;flex-wrap:wrap; }
+@media(max-width:1020px){.customerFilters{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:560px){.customerFilters{grid-template-columns:1fr;}.customerFilters > label:first-child{grid-column:auto;}.customerFilterActions > *{flex:1;}}
+
+/* Keep catalogue labels readable at narrower desktop widths. */
+.catalogue .tableWrap .table { min-width: 930px; }
+.catalogue .tableWrap .table :is(th,td) { word-break: normal; overflow-wrap: normal; }
+.catalogue .tableWrap .table th { white-space: nowrap; }
+.catalogue .tableWrap .table :is(th,td):nth-child(5),
+.catalogue .tableWrap .table :is(th,td):nth-child(6),
+.catalogue .tableWrap .table :is(th,td):nth-child(7),
+.catalogue .tableWrap .table :is(th,td):nth-child(8) { white-space: nowrap; }

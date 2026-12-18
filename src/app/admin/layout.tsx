@@ -1,3 +1,4 @@
+import { getAdminLocale } from "@/lib/admin/admin-locale-server";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -7,6 +8,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false, noarchive: true },
 };
 
-export default function AdminRootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="bg"><body>{children}</body></html>;
+export default async function AdminRootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <html lang={await getAdminLocale()}><body>{children}</body></html>;
 }

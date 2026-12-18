@@ -1,0 +1,21 @@
+.editor {display:grid;gap:1rem;width:100%;max-width:1000px;margin:1.25rem 0 2rem;min-width:0}
+.language {display:block;min-width:0;border:1px solid #c9d7e3;border-radius:12px;background:#fff;overflow:hidden}
+.heading,.summary {margin:0;padding:1rem 1.25rem;background:#edf3f8;color:#082d58;font-size:1.15rem;font-weight:750;line-height:1.4}
+.summary {display:flex;align-items:center;justify-content:space-between;gap:1rem;cursor:pointer;list-style:none}
+.summary::-webkit-details-marker {display:none}
+.summary:focus-visible {outline:3px solid #3974ac;outline-offset:-3px}
+.expand {width:.65rem;height:.65rem;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-right:.3rem}
+.language[open] .expand {transform:rotate(225deg)}
+.cards {display:grid;gap:1rem;padding:1rem 1.25rem}
+.card {display:grid;gap:.9rem;min-width:0;border:1px solid #d5e0e9;border-radius:9px;padding:1rem;background:#fff}
+.card h3 {margin:0;color:#123b60;font-size:1.05rem;line-height:1.4}
+.field {display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:.4rem!important;position:static!important;min-width:0;color:#173c60;font-size:1rem;font-weight:700;line-height:1.45}
+.field span {display:block;position:static!important}
+.field input,.field textarea {display:block;position:static!important;box-sizing:border-box;width:100%;min-width:0;margin:0;padding:.75rem .85rem;border:1px solid #aebfce;border-radius:8px;background:#fff;color:#102c45;font:400 1rem/1.5 system-ui,sans-serif}
+.field textarea {min-height:130px;resize:vertical}
+.field input:focus,.field textarea:focus {outline:2px solid #3974ac;outline-offset:1px}
+.expanded {border-top:1px solid #d5e0e9}
+.actions {display:flex;flex-wrap:wrap;align-items:center;gap:.7rem}
+.actions button {min-height:42px;width:auto}
+.hint,.empty {color:#50677b;line-height:1.5;margin:.5rem 1rem}
+@media(max-width:600px){.cards{padding:.75rem}.card{padding:.75rem}.heading,.summary{padding:.85rem}.actions{align-items:stretch;flex-direction:column}}

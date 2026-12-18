@@ -1,0 +1,53 @@
+.page {max-width:900px;margin:24px auto;padding:16px;color:#102b46;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.45}
+.tools {display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.tools a {color:#102b46}
+.sheet {background:#fff;border:1px solid #d5dce3;padding:36px;overflow-wrap:anywhere;box-shadow:0 3px 16px #102b4610}
+.header {display:flex;align-items:center;justify-content:space-between;gap:20px;border-bottom:3px solid #d71920;padding-bottom:18px}
+.logo {width:145px;max-height:70px;object-fit:contain;object-position:left}
+.header h1 {font-size:25px;line-height:1.2;margin:0}
+.reference {font-weight:600;margin:5px 0 0}
+.meta {display:flex;flex-wrap:wrap;gap:8px 24px;color:#4b6175;margin:14px 0 22px}
+.parties,.signatures {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card {border:1px solid #d5dce3;border-radius:6px;padding:14px}
+.sheet h2 {font-size:16px;margin:0 0 9px;color:#102b46}
+.card h2 {font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#52687d}
+.sheet p {margin:4px 0}
+.section {margin-top:22px;border-top:1px solid #d5dce3;padding-top:14px}
+.facts {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 20px;margin:0}
+.fact dt {font-size:12px;color:#52687d}
+.fact dd {margin:1px 0 0;font-weight:600}
+.prices {width:100%;border-collapse:collapse}
+.prices th,.prices td {padding:8px;border-bottom:1px solid #d5dce3;text-align:left}
+.prices th {font-weight:500}
+.prices td {text-align:right;font-variant-numeric:tabular-nums}
+.prices .total {font-weight:700;background:#eaf0f6}
+.prices .total th {font-weight:700}
+.notes {white-space:pre-wrap}
+.footer {margin-top:22px;border-top:1px solid #d5dce3;padding-top:12px}
+.signatures {margin-top:22px}
+.notice {color:#52687d;font-style:italic}
+@media(max-width:600px) {
+ .sheet {padding:18px}
+ .header {align-items:flex-start;flex-direction:column}
+ .parties,.signatures,.facts {grid-template-columns:1fr}
+}
+@media print {
+ .tools {display:none!important}
+ .page {max-width:none;margin:0;padding:0;color:#111;font-size:10pt}
+ .sheet {border:0;padding:0;box-shadow:none}
+ .header,.card,.fact,.prices tr,.signatures {break-inside:avoid}
+ .section h2 {break-after:avoid}
+ .parties,.facts,.signatures {grid-template-columns:repeat(2,minmax(0,1fr))}
+ @page {size:A4;margin:16mm}
+}
+
+.machine {display:flex;align-items:flex-start;gap:18px}
+.machine .facts {flex:1}
+.photoFrame {width:140px;height:95px;flex-shrink:0;display:grid;place-items:center;overflow:hidden;border:1px solid #d5dce3;border-radius:5px;background:radial-gradient(ellipse at 42% 28%,#fff 0%,#e8eff6 50%,#cbdbe9 100%)}
+.machinePhoto {width:100%;height:100%;object-fit:contain}
+.fallbackLogo {width:76%;max-height:72%;height:auto;object-fit:contain}
+@media(max-width:600px) {.machine {flex-direction:column}}
+@media print {
+ .machine {break-inside:avoid}
+ .photoFrame {width:110px;height:75px;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}

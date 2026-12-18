@@ -1,6 +1,6 @@
 import type { EquipmentCategory } from "@/types/equipment";
 import type { Locale } from "@/config/locales";
-const translatedNames: Record<string, Record<Locale, string>> = {
+export const translatedNames: Record<string, Record<Locale, string>> = {
   "mobile-cranes": { bg:"Автокранове", en:"Mobile cranes", el:"Κινητοί γερανοί", sr:"Auto-dizalice" },
   "truck-mounted-platforms": { bg:"Автовишки", en:"Truck-mounted platforms", el:"Καλαθοφόρα οχήματα", sr:"Kamionske platforme" },
   "self-propelled-boom-lifts": { bg:"Самоходни вишки", en:"Self-propelled boom lifts", el:"Αυτοκινούμενες αρθρωτές πλατφόρμες", sr:"Samohodne zglobne platforme" },

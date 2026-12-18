@@ -8,11 +8,12 @@ export type AdminPermission =
   | "documents:owner"
   | "registry:read"
   | "registry:write"
+  | "customers:manage"
   | "presence:touch";
 
 const ROLE_PERMISSIONS: Record<StaffRole, ReadonlySet<AdminPermission>> = {
-  owner: new Set(["admin:read", "content:draft", "content:publish", "media:manage", "staff:manage", "documents:owner", "registry:read", "registry:write", "presence:touch"]),
-  admin: new Set(["admin:read", "content:draft", "content:publish", "media:manage", "presence:touch"]),
+  owner: new Set(["admin:read", "content:draft", "content:publish", "media:manage", "staff:manage", "documents:owner", "registry:read", "registry:write", "customers:manage", "presence:touch"]),
+  admin: new Set(["admin:read", "content:draft", "content:publish", "media:manage", "customers:manage", "presence:touch"]),
   editor: new Set(["admin:read", "content:draft", "presence:touch"]),
   clerk: new Set(["registry:read", "registry:write", "presence:touch"]),
   employee: new Set(["registry:read", "presence:touch"]),
