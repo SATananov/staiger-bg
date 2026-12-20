@@ -1,9 +1,11 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
+import {MachineThumbnail,type MachinePreview} from "../machines/machine-thumbnail";
+import visualStyles from "../machines/machine-thumbnail.module.css";
 import {saveCalendarEvent} from "./actions";
 import styles from "./workspace.module.css";
-export type CalendarMachine={machine_id:string;listing_id:string|null;listing_ids:string[];code:string;title:string;status:string;ends_on:string|null;source:string};
+export type CalendarMachine={preview?:MachinePreview;machine_id:string;listing_id:string|null;listing_ids:string[];code:string;title:string;status:string;ends_on:string|null;source:string};
 export type CalendarEntry={id:string;listing_id:string;code:string;status:string;starts_on:string;ends_on:string|null;source:string};
 const labels:Record<string,string>={available:"Налична",rented:"Под наем",reserved:"Резервирана",repair:"В сервиз",sold:"Продадена",planned:"Планирана оферта",closed:"Приключена",unknown:"Без статус"};
 const statuses=["available","rented","reserved","repair","sold","unknown"];
@@ -58,17 +60,19 @@ export function CalendarWorkspace({machines,entries,today}:{machines:CalendarMac
   </div>
   {view==="machines"?<div className={styles.scroll}><table className={styles.table}>
    <thead><tr><th>Машина</th><th>Статус</th><th>До дата</th><th>Управление</th><th>Действие</th></tr></thead>
-   <tbody>{shown.map(m=><tr key={m.machine_id}><th><Link href={"/admin/workspace/machines/"+m.machine_id}>{m.code}</Link><small>{m.title}</small></th>
+   <tbody>{shown.map(m=><tr key={m.machine_id}><th><div className={visualStyles.cell}><MachineThumbnail preview={m.preview} label={m.title} link={!!m.preview}/><div><Link href={"/admin/workspace/machines/"+m.machine_id}>{m.code}</Link><small>{m.title}</small></div></div></th>
     <td><Badge status={m.status}/></td><td>{dateText(m.ends_on)}{m.source==="automatic"&&<small>Изтекъл срок</small>}</td>
     <td>{m.source==="override"?"Ръчно":"Автоматично"}</td><td>{m.listing_id?<button onClick={()=>setEditing(m)}>Промени</button>:<Link href={"/admin/workspace/machines/"+m.machine_id}>Отвори досие</Link>}</td>
    </tr>)}</tbody></table>{!shown.length&&<p>Няма машини по тези филтри.</p>}</div>:
    <section className={styles.calendar}><div className={styles.weekNav}><button onClick={()=>setWeek(shift(week,-7))}>← Предишна</button>
     <button onClick={()=>setWeek(monday(today))}>Тази седмица</button><button onClick={()=>setWeek(shift(week,7))}>Следваща →</button></div>
     <div className={styles.scroll}><table className={styles.table}><thead><tr><th>Машина</th>{days.map(d=><th key={d}>{dateText(d).slice(0,5)}</th>)}</tr></thead>
-    <tbody>{shown.map(m=><tr key={m.machine_id}><th>{m.code}</th>{days.map(d=><td key={d}>
+    <tbody>{shown.map(m=><tr key={m.machine_id}><th><div className={visualStyles.cell}><MachineThumbnail preview={m.preview} label={m.title} link={!!m.preview}/><span>{m.code}</span></div></th>{days.map(d=><td key={d}>
      {entries.filter(e=>m.listing_ids.includes(e.listing_id)&&e.starts_on<=d&&(!e.ends_on||e.ends_on>=d)).map(e=><div key={e.source+e.id}><Badge status={e.status}/></div>)}
     </td>)}</tr>)}</tbody></table></div>
    </section>}
   {editing&&<EditDialog machine={editing} today={today} close={()=>setEditing(null)}/>}
  </div>;
 }
+
+/* STAIGER_MACHINE_UNIFIED */

@@ -1,5 +1,7 @@
 import Link from "next/link";
-import {OfferText} from "../offer-revisions/offer-text";
+import { OfferMachineCell, OfferRowActions, readOfferPreviews } from "../machines/offer-visual";
+import visualStyles from "../machines/offer-visual.module.css";
+
 import {getAdminLocale} from "@/lib/admin/admin-locale-server";
 import {quoteUi} from "@/lib/admin/quote-ui";
 import { notFound } from "next/navigation";
@@ -45,41 +47,34 @@ async function offerPage(slug: "sales" | "rentals", search: Search) {
   const rows = (listings ?? []) as Listing[];
   const machineIds = [...new Set(rows.map((r) => r.machine_id))];
   const listingIds = rows.map((r) => r.id);
-  const [{ data: machines }, { data: titles }, { data: translations }, { data: gallery }] = machineIds.length ? await Promise.all([
+  const [{ data: machines }, { data: titles }, { data: translations }] = machineIds.length ? await Promise.all([
     staff.client.from("machines").select("id,catalog_number,model,category_id,manufacturer_id,identity_state,condition").in("id", machineIds),
     staff.client.from("machine_translations").select("machine_id,title").eq("locale", "bg-BG").in("machine_id", machineIds),
     staff.client.from("listing_translations").select("listing_id,title").eq("locale", "bg-BG").in("listing_id", listingIds),
-    staff.client.from("machine_media").select("machine_id,media_id,is_main").in("machine_id", machineIds).order("is_main", { ascending: false }).order("sort_order").limit(machineIds.length * 5),
   ]) : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
   const machineMap = new Map((machines ?? []).map((m) => [m.id, m]));
   const titleMap = new Map((titles ?? []).map((t) => [t.machine_id, t.title]));
   const listingTitleMap = new Map((translations ?? []).map((t) => [t.listing_id, t.title]));
-  const mainMedia = new Map<string, string>();
-  for (const media of gallery ?? []) if (!mainMedia.has(media.machine_id)) mainMedia.set(media.machine_id, media.media_id);
   const displayRows = rows.map((r) => {
     const machine = machineMap.get(r.machine_id);
     return { ...r, machineTitle: titleMap.get(r.machine_id) ?? machine?.model ?? "Без заглавие", machineModel: machine?.model ?? "Моделът не е посочен", machineCode: machine?.catalog_number ?? "—", title: listingTitleMap.get(r.id) ?? titleMap.get(r.machine_id) ?? machine?.model ?? r.listing_code, status: kind === "sale" ? r.sale_status : r.rental_status };
   });
-  const mediaIds = [...new Set([...mainMedia.values()])];
-  const { data: assets } = mediaIds.length ? await staff.client.from("media_assets").select("id,ingest_recovery_status,processing_status,source_provenance").in("id", mediaIds) : { data: [] };
-  const readyAssets = new Set((assets ?? []).filter((a) => {const provenance=a.source_provenance as Record<string,unknown>|null;const role=String(provenance?.source_media_classification??provenance?.content_role??"").toLowerCase().replaceAll("-","_");return a.ingest_recovery_status === "ready" && a.processing_status !== "failed" && ["machine_photo","machine_photograph","full_machine_photo","equipment_photo"].includes(role)}).map((a) => a.id));
+  const previews=await readOfferPreviews(staff.client,machineIds);
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / pageSize));
   return <AdminFrame signedIn staff={{ email: staff.email, roles: staff.roles }}>
     <div className={styles.pageHeading}><div><h1>{kind === "sale" ? "Продажби" : "Под наем"}</h1><p className={styles.muted}>{kind === "sale" ? "Историческите цени не потвърждават текуща оферта." : "Наличността е показана само когато е записана; липсата ѝ означава неизвестно."}</p></div><StatusBadge tone="ready">{count ?? "—"} оферти</StatusBadge></div>
     {staff.roles.some(role=>role==="owner"||role==="admin")&&<p><Link className={styles.secondary} href="/admin/workspace/client-quotes">{qt("Клиентски оферти")}</Link></p>}
-    <section className={styles.section}>
+    <section className={`${styles.section} ${visualStyles.section}`}>
       <form method="get" className={styles.moduleFilters}><SearchField id={`${slug}-q`} name="q" label="Търсене по оферта или машина" placeholder="Заглавие, модел или код"/><FilterField id={`${slug}-state`} name="state" label="Преглед" options={[{value:"",label:"Всички статуси"},{value:"draft",label:"Чернова"},{value:"in_review",label:"За преглед"},{value:"approved",label:"Одобрена"},{value:"rejected",label:"Отхвърлена"}]}/><FilterField id={`${slug}-availability`} name="status" label="Наличност" options={[{value:"",label:"Всички"},...(kind==="sale"?["unknown","available","reserved","sold","withdrawn"]:["unknown","available","reserved","rented","unavailable"]).map(v=>({value:v,label:machineLabel(v)}))]}/><FilterField id={`${slug}-publication`} name="publication" label="Публикация" options={[{value:"",label:"Всички"},{value:"draft",label:"Чернова"},{value:"published",label:"Публикувана"},{value:"archived",label:"Архивирана"}]}/><button className={styles.button}>Приложи филтри</button>{(search.q||search.state||search.status||search.publication)&&<Link className={styles.secondary} href={`/admin/workspace/${slug}`}>Изчисти</Link>}</form>
       {error ? <StatePanel state="unavailable">Офертите временно не са достъпни чрез текущите права.</StatePanel> : <DataTable rows={displayRows} getRowKey={(r)=>r.id} caption={kind==="sale"?"Оферти за продажба":"Оферти за наем"} emptyMessage="Няма оферти за избраните критерии." columns={[
-        {key:"machine",label:"Машина",render:r=><div className={styles.offerMachine}>{mainMedia.get(r.machine_id)&&readyAssets.has(mainMedia.get(r.machine_id)!)&&<div className={styles.offerThumb} role="img" aria-label="Потвърдена снимка на машината" style={{backgroundImage:`url(/api/admin/media/${mainMedia.get(r.machine_id)}/preview?machineId=${r.machine_id}&variant=thumbnail)`}}/>}<span><Link href={`/admin/workspace/machines/${r.machine_id}`}><strong>{r.machineTitle}</strong></Link><small>{r.machineCode} · {r.machineModel}</small></span></div>},
-        {key:"offer",label:"Оферта",render:r=><><strong>{r.title}</strong><small>{r.listing_code}</small></>},
+        {key:"machine",label:"Машина",render:r=><OfferMachineCell machineId={r.machine_id} title={r.machineTitle} code={r.machineCode} model={r.machineModel} preview={previews.get(r.machine_id)}/>},{key:"offer",label:"Оферта",render:r=><><strong>{r.title}</strong><small>{r.listing_code}</small></>},
         {key:"price",label:"Цена",render:r=>r.amount==null?(r.price_mode==="on_request"?"По запитване":"Не е посочена"):`${Number(r.amount).toLocaleString("bg-BG")} ${r.currency?.trim()??""}${r.price_unit?` / ${r.price_unit}`:""}${r.vat_included===null?"":" · ДДС "+(r.vat_included?"включен":"не е включен")}`},
         {key:"availability",label:"Наличност",render:r=><StatusBadge tone={r.status==="available"?"ready":r.status==="unknown"||!r.status?"planned":"neutral"}>{machineLabel(r.status)}</StatusBadge>},
         {key:"review",label:"Преглед",render:r=>machineLabel(r.review_status)},
-        {key:"edit",label:"Действие",render:r=><div><Link className={styles.secondary} href={`/admin/workspace/machines/${r.machine_id}?tab=${kind}`}>Отвори досието</Link>{r.publication_status==="published"&&staff.roles.some(role=>role==="owner"||role==="admin")&&<p><Link className={styles.secondary} href={`/admin/workspace/offer-revisions/${r.id}`}><OfferText text="Редактирай офертата"/></Link></p>}{r.publication_status==="published"&&staff.roles.some(role=>role==="owner"||role==="admin")&&<p><Link className={styles.secondary} href={`/admin/workspace/client-quotes/new?listing=${r.id}`}>{qt("Нова клиентска оферта")}</Link></p>}</div>},
-      ]}/>}
+        {key:"edit",label:"Действие",render:r=><OfferRowActions machineId={r.machine_id} listingId={r.id} kind={kind} canManage={r.publication_status==="published"&&staff.roles.some(role=>role==="owner"||role==="admin")} editLabel={qt("Редактирай офертата")} quoteLabel={qt("Нова клиентска оферта")}/>},      ]}/>}
       <nav className={styles.pagination} aria-label="Страници"><span>Страница {page} от {totalPages}</span>{page>1&&<Link href={pagerHref(page-1,search)}>Предишна</Link>}{page<totalPages&&<Link href={pagerHref(page+1,search)}>Следваща</Link>}</nav>
     </section>
-    <section className={styles.section}><h2>Създаване на оферта</h2><p className={styles.muted}>Офертите принадлежат към съществуващо машинно досие. Отворете досието и включете офертата в съответната секция; така не се създава дублирана машина.</p><Link className={styles.secondary} href={`/admin/workspace/machines?create=${kind}`}>Изберете машинно досие за офертата</Link></section>
+    <section className={`${styles.section} ${visualStyles.section}`}><h2>Създаване на оферта</h2><p className={styles.muted}>Офертите принадлежат към съществуващо машинно досие. Отворете досието и включете офертата в съответната секция; така не се създава дублирана машина.</p><Link className={styles.secondary} href={`/admin/workspace/machines?create=${kind}`}>Изберете машинно досие за офертата</Link></section>
   </AdminFrame>;
 }
 

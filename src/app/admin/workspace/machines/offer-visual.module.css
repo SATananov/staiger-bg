@@ -1,0 +1,36 @@
+.machine{display:flex;align-items:center;gap:12px;min-width:220px}
+.thumb{display:block;flex:0 0 76px;width:76px;height:54px;border:1px solid #d0dce5;border-radius:7px;overflow:hidden;background:#edf3f7}
+.thumb img{width:100%;height:100%;object-fit:contain}
+.empty{display:grid;place-items:center;height:100%;font-size:11px;color:#526779;text-align:center}
+.title{font-weight:700;color:#174b77;text-decoration:underline;text-underline-offset:2px}
+.machine small{display:block;margin-top:3px;color:#526779;font-size:.78rem}
+.machine .provisional{color:#80520d}
+.actions{display:flex;align-items:flex-start;gap:6px;white-space:nowrap}
+.open,.actions summary{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 10px;border:1px solid #bdcbd5;border-radius:7px;background:white;color:#153b5c;text-decoration:none;font-weight:600;cursor:pointer;box-sizing:border-box}
+.actions details{position:relative}
+.actions summary{list-style:none;font-size:1.15rem}
+.actions summary::-webkit-details-marker{display:none}
+.menu{display:grid;min-width:165px;background:white;border:1px solid #bdcbd5;border-radius:8px}
+.menu a{padding:9px 12px;color:#153b5c;text-decoration:none}
+.menu a:hover{background:#edf3f7}
+.open:focus-visible,.actions summary:focus-visible,.menu a:focus-visible,.thumb:focus-visible{outline:2px solid #2269a2;outline-offset:2px}
+
+.section form{gap:12px;align-items:end}
+.section table{width:100%;border-collapse:collapse}
+.section table :is(th,td){vertical-align:middle;padding:10px 12px}
+.section table th{background:#e8f0f6;color:#173b5b;font-weight:700}
+.section table tbody tr:hover{background:#f3f7fa}
+
+/* STAIGER_MACHINE_UNIFIED */
+.section table{min-width:1000px;table-layout:auto}
+.section table :is(th,td){word-break:normal;overflow-wrap:normal}
+.section table :is(th,td):nth-child(n+3){white-space:nowrap}
+.section table th:nth-child(1){min-width:260px}
+.section table th:nth-child(2){min-width:155px}
+.section table th:nth-child(3){min-width:115px}
+.section table th:nth-child(4){min-width:135px}
+.section table th:nth-child(5){min-width:90px}
+.section table th:nth-child(6){min-width:125px}
+.section table tbody tr:nth-child(even){background:#f8fafc}
+
+/* STAIGER_MACHINE_UNIFIED */
