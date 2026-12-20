@@ -11,6 +11,7 @@ import {transportFields,transportMailto,type TransportEnquiry,type TransportLabe
 import {CargoMeasurements,EquipmentTypeField} from "./equipment-measurements";
 import {TransportRouteFields} from "./transport-route-fields";
 import styles from "./transport-experience.module.css";
+import brandStyles from "./transport-truck-brand.module.css";
 
 const copy={
  bg:{kicker:"Тежък и специализиран транспорт",request:"Подготви запитване",photo:"Илюстративно изображение",services:"Транспортни решения",form:"Данни за превоза",lead:"Опишете товара и маршрута, за да подготвите имейл до екипа.",labels:{pickup:"Място на товарене",delivery:"Място на разтоварване",load:"Вид на товара",weight:"Тегло",dimensions:"Дължина, ширина и височина",date:"Предпочитана дата"},send:"Отвори имейла",note:"Потвърдете изпращането в пощенския си клиент.",contact:"Контакти"},
@@ -43,8 +44,8 @@ export function TransportExperience({locale,content}:{locale:Locale;content:Page
    <header className={styles.hero}><div className={styles.heroCopy}><p className={styles.kicker}>STAIGER BG</p><h1>{content.title}</h1><p className={styles.subtitle}>{c.kicker}</p><p>{content.lead}</p>
     <a className="button button--primary" href="#transport-request">{c.request} ↓</a></div>
     {published("transport-hero",content.title)??<div className={styles.heroPhoto}>
-     <Image src="/images/transport-editorial/transport-lowloader.webp" alt="" fill sizes="(max-width: 850px) 100vw, 60vw" className={styles.image}/>
-     <Image src="/images/brand/logo-master-white.svg" alt="" width={640} height={150} unoptimized className={styles.truckLogo}/>
+     <Image src="/images/transport-editorial/transport-white-lowloader.webp" alt="" fill sizes="(max-width: 850px) 100vw, 60vw" className={styles.image}/>
+     <Image src="/images/brand/logo-master.svg" alt="" width={640} height={150} unoptimized className={brandStyles.truckLogo}/>
      <span className={styles.caption}>{c.photo}</span>
     </div>}
    </header>

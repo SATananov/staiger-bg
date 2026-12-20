@@ -1,0 +1,10 @@
+.truckLogo {
+ position:absolute;
+ width:7.5%;
+ height:auto;
+ left:81.1%;
+ top:calc(54% - 0.3cm);
+ transform:translate(-50%,-50%) rotate(2deg) skewX(-3deg);
+ opacity:.9;
+ pointer-events:none;
+}

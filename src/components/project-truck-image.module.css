@@ -1,0 +1,5 @@
+.frame,.logo { position:absolute; inset:0; width:100%; height:100%; }
+.frame { overflow:hidden; }
+.cover { object-fit:cover; }
+.contain { object-fit:contain; }
+.logo { pointer-events:none; opacity:.92; }

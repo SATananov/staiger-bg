@@ -8,6 +8,7 @@ import {getDictionary} from "@/lib/i18n";
 import {hrefFor} from "@/lib/routes";
 import {contacts} from "@/services/company";
 import styles from "./projects-experience.module.css";
+import {ProjectTruckImage} from "./project-truck-image";
 
 const copy={
  bg:{gallery:"Галерия",open:"Увеличи изображението",close:"Затвори",prev:"Предишно",next:"Следващо",illustration:"Илюстративно изображение",contact:"Запитване за проект",email:"Изпрати запитване"},
@@ -15,7 +16,7 @@ const copy={
  el:{gallery:"Συλλογή",open:"Μεγέθυνση εικόνας",close:"Κλείσιμο",prev:"Προηγούμενο",next:"Επόμενο",illustration:"Ενδεικτική εικόνα",contact:"Αίτημα έργου",email:"Στείλτε αίτημα"},
  sr:{gallery:"Galerija",open:"Uvećaj sliku",close:"Zatvori",prev:"Prethodno",next:"Sledeće",illustration:"Ilustrativna slika",contact:"Upit za projekat",email:"Pošaljite upit"}
 } satisfies Record<Locale,Record<string,string>>;
-const localImages=["facade","warehouse","delivery"] as const;
+const localImages=["facade","warehouse","delivery-livery-v3"] as const;
 type ProjectImage={src:string;illustrative:boolean};
 
 export function ProjectsExperience({locale,content}:{locale:Locale;content:PageText}){
@@ -58,7 +59,7 @@ export function ProjectsExperience({locale,content}:{locale:Locale;content:PageT
    <section id="project-gallery" className={styles.gallery}><p className={styles.kicker}>STAIGER BG / 01</p><h2>{c.gallery}</h2>
     <div className={styles.grid}>{images.map((image,i)=><article key={i} className={styles.card}>
      <button type="button" className={styles.imageButton} onClick={()=>open(i)} aria-label={c.open+": "+heading(i)}>
-      <Image src={image.src} alt="" fill unoptimized={!image.illustrative} sizes="(max-width: 760px) 100vw, 33vw" className={styles.cover} onError={()=>failedSlot("projects-"+i)}/>
+      {i===2&&image.illustrative?<ProjectTruckImage src={image.src} onError={()=>failedSlot("projects-"+i)}/>:<Image src={image.src} alt="" fill unoptimized={!image.illustrative} sizes="(max-width: 760px) 100vw, 33vw" className={styles.cover} onError={()=>failedSlot("projects-"+i)}/>}
       <span className={styles.zoom} aria-hidden="true">↗</span>
       {image.illustrative&&<span className={styles.caption}>{c.illustration}</span>}
      </button>
@@ -75,7 +76,7 @@ export function ProjectsExperience({locale,content}:{locale:Locale;content:PageT
   </div>
   <dialog ref={dialog} className={styles.dialog} onKeyDown={keys} aria-label={c.gallery}>
    <div className={styles.dialogHeader}><strong>{heading(selected)}</strong><button type="button" onClick={()=>dialog.current?.close()} aria-label={c.close}>×</button></div>
-   <div className={styles.large}><Image src={images[selected].src} alt={heading(selected)} fill unoptimized={!images[selected].illustrative} sizes="90vw" className={styles.contain} onError={()=>failedSlot("projects-"+selected)}/></div>
+   <div className={styles.large}>{selected===2&&images[selected].illustrative?<ProjectTruckImage src={images[selected].src} contained alt={heading(selected)} onError={()=>failedSlot("projects-"+selected)}/>:<Image src={images[selected].src} alt={heading(selected)} fill unoptimized={!images[selected].illustrative} sizes="90vw" className={styles.contain} onError={()=>failedSlot("projects-"+selected)}/>}</div>
    <div className={styles.dialogNav}><button type="button" onClick={()=>step(-1)}>{c.prev}</button><span aria-live="polite">{selected+1} / {count}</span><button type="button" onClick={()=>step(1)}>{c.next}</button></div>
    {images[selected].illustrative&&<p className={styles.dialogNote}>{c.illustration}</p>}
   </dialog>
