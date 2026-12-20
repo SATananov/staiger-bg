@@ -1,4 +1,5 @@
 "use client";
+import {usePathname} from "next/navigation";
 
 import Link from "next/link";
 import {createContext,useCallback,useContext,useId,useMemo,useRef,useState,useSyncExternalStore,type ReactNode} from "react";
@@ -82,6 +83,8 @@ export function EquipmentSelectionDock({locale,children}:{locale:Locale;children
   const [mode,setMode]=useState<"favorites"|"compare">("favorites");
   const [onlyDifferences,setOnlyDifferences]=useState(false);
   const [message,setMessage]=useState("");
+  const pathname=usePathname();
+  const showDock=/^\/(?:bg|en|el|sr)\/(?:sales|rentals)(?:\/|$)/.test(pathname??"");
   const count=state.compare.length;
   const allRows=comparisonRows(state.compare);
   const rows=onlyDifferences?allRows.filter(row=>row.different):allRows;
@@ -98,7 +101,7 @@ export function EquipmentSelectionDock({locale,children}:{locale:Locale;children
   };
   return <FavoritesContext.Provider value={favoritesContext}>
     {children}
-    {count>0&&<aside className={styles.dock} aria-label={c.comparison}>
+    {showDock&&count>0&&<aside className={styles.dock} aria-label={c.comparison}>
       <div className={styles.compareDock}>
         <div className={styles.chips}>{state.compare.map(item=><span className={styles.chip} key={selectionIdentity(item)}><span title={item.title}>{item.title}</span><button type="button" aria-label={c.remove+": "+item.title} onClick={()=>toggle("compare",item)}>×</button></span>)}</div>
         <button type="button" className={styles.primary} onClick={()=>open("compare")}>{c.compare} ({count}/{compareLimit})</button>

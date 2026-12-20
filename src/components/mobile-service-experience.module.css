@@ -1,0 +1,29 @@
+.layout { display:grid; gap:clamp(2rem,4vw,4rem); color:var(--color-ink); }
+.hero { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); align-items:stretch; overflow:hidden; background:var(--color-navy); color:white; border-radius:16px; border-bottom:4px solid var(--color-red); }
+.heroCopy { padding:clamp(1.5rem,3.8vw,3.8rem); align-self:center; min-width:0; }
+.kicker { font-size:.75rem; font-weight:800; letter-spacing:.11em; color:var(--color-red); margin:0 0 .65rem; }
+.heroCopy .kicker { color:white; }
+.heroCopy h1 { font-size:clamp(2.2rem,4.4vw,4.5rem); color:white; margin:0 0 .7rem; }
+.heroCopy h2 { font-size:clamp(1.2rem,2.1vw,1.9rem); color:white; margin:0 0 .85rem; }
+.heroCopy > p:not(.kicker) { color:#e4edf5; max-width:52ch; }
+.actions { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; }
+.requestLink { color:white; font-weight:750; text-decoration:underline; text-underline-offset:4px; padding:.6rem; }
+.photo { position:relative; aspect-ratio:3/2; align-self:center; overflow:hidden; }
+.image { object-fit:cover; }
+.vanLogo { position:absolute; width:20%; height:auto; left:32%; top:46%; pointer-events:none; }
+.caption { position:absolute; right:.5rem; bottom:.5rem; background:var(--color-navy); color:white; padding:.2rem .45rem; border-radius:4px; font-size:.7rem; }
+.steps h2,.request h2 { font-size:clamp(1.65rem,3vw,2.7rem); margin:0 0 1rem; }
+.steps ol { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; list-style:none; padding:0; margin:1.2rem 0 0; }
+.steps li { background:var(--color-soft); border-top:3px solid var(--color-red); padding:1.25rem; font-weight:750; }
+.steps li span { display:block; font-size:1.6rem; color:var(--color-red); margin-bottom:.45rem; }
+.request { display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr); gap:clamp(1rem,3vw,3rem); padding:clamp(1.2rem,3vw,2.5rem); background:var(--color-soft); border:1px solid var(--color-line); border-radius:16px; scroll-margin-top:8rem; }
+.form { display:grid; gap:.85rem; min-width:0; }
+.form label { display:grid; gap:.35rem; font-weight:700; color:var(--color-navy); }
+.form :is(input,textarea) { min-width:0; width:100%; padding:.7rem; border:1px solid #aebdcb; border-radius:7px; color:var(--color-ink); background:white; }
+.form button { justify-self:start; }
+.note { font-size:.85rem; color:var(--color-muted); margin:0; }
+@media(max-width:850px) {
+ .hero,.request { grid-template-columns:1fr; }
+ .heroCopy { order:0; }
+ .steps ol { grid-template-columns:1fr; }
+}

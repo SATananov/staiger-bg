@@ -73,7 +73,7 @@ test("favorites trigger is in the persistent header and bottom dock exists only 
  assert.match(shell,/<div className=\{styles.headerActions\}><EquipmentFavoritesTrigger locale=\{locale\}/);
  assert.match(ui,/<FavoritesContext.Provider value=\{favoritesContext\}>/);
  assert.match(ui,/aria-haspopup="dialog" aria-controls=\{selection.dialogId\}/);
- assert.match(ui,/\{count>0&&<aside className=\{styles.dock\}/);
+ assert.match(ui,/\{showDock&&count>0&&<aside className=\{styles.dock\}/);
  assert.doesNotMatch(ui,/styles.favoriteButton/);
  assert.match(css,/left:50%;transform:translateX\(-50%\)/);
  assert.match(css,/bottom:calc\(76px \+ env\(safe-area-inset-bottom\)\)/);
