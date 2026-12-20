@@ -1,4 +1,8 @@
 import Link from "next/link";
+import {readOfferPreviews} from "../machines/offer-visual";
+import {type MachinePreview} from "../machines/machine-thumbnail";
+import {CategoryThumbnail} from "../machines/category-thumbnail";
+import visualStyles from "../machines/machine-thumbnail.module.css";
 import { requireStaffPage } from "@/lib/admin/access";
 import { AdminFrame, adminStyles as styles } from "@/app/admin/admin-ui";
 import { StatePanel } from "@/app/admin/ui/components";
@@ -14,16 +18,33 @@ function DefinitionFields({categoryId,definition}:{categoryId:string;definition?
 
 export default async function CategoriesPage({searchParams}:{searchParams:Promise<{saved?:string;error?:string}>}){
  const staff=await requireStaffPage("admin:read");const {saved,error}=await searchParams;const canManage=staff.roles.some(r=>r==="owner"||r==="admin");
- const [{data:categories,error:categoryError},{data:definitions,error:definitionError},{data:machines}]=await Promise.all([staff.client.from("categories").select("id,slug,sort_order,is_active,publication_status,category_translations(locale,name,description)").order("sort_order").limit(500),staff.client.from("specification_definitions").select("id,category_id,stable_key,value_kind,unit_code,is_required,is_active,sort_order,allowed_values,allowed_units,minimum_value,maximum_value,specification_definition_translations(locale,label)").order("sort_order").limit(2000),staff.client.from("machines").select("category_id").is("deleted_at",null).limit(5000)]);
+ const [{data:categories,error:categoryError},{data:definitions,error:definitionError},{data:machines}]=await Promise.all([staff.client.from("categories").select("id,slug,sort_order,is_active,publication_status,category_translations(locale,name,description)").order("sort_order").limit(500),staff.client.from("specification_definitions").select("id,category_id,stable_key,value_kind,unit_code,is_required,is_active,sort_order,allowed_values,allowed_units,minimum_value,maximum_value,specification_definition_translations(locale,label)").order("sort_order").limit(2000),staff.client.from("machines").select("id,category_id").is("deleted_at",null).limit(5000)]);
  const cats=(categories??[]) as unknown as Category[],defs=(definitions??[]) as unknown as Definition[];const countByCategory=new Map<string,number>();for(const m of machines??[])countByCategory.set(m.category_id,(countByCategory.get(m.category_id)??0)+1);
+ const candidates=new Map<string,string[]>();
+ for(const m of machines??[]){
+  const group=candidates.get(m.category_id)??[];
+  group.push(m.id);
+  candidates.set(m.category_id,group);
+ }
+ const previews=await readOfferPreviews(staff.client,[...candidates.values()].flat());
+ const categoryPreviews=new Map<string,MachinePreview>();
+ for(const [categoryId,ids] of candidates){
+  const id=ids.find(id=>{const p=previews.get(id);return p&&!p.provisional;})
+   ??ids.find(id=>previews.has(id));
+  const p=id?previews.get(id):undefined;
+  if(id&&p)categoryPreviews.set(categoryId,{...p,machineId:id});
+ }
+
  return <AdminFrame signedIn staff={{email:staff.email,roles:staff.roles}}><div className={styles.pageHeading}><div><h1>Категории и характеристики</h1><p className={styles.muted}>Стабилните системни ключове и съществуващите връзки се запазват.</p></div><span className={styles.status}>{cats.length} категории · {defs.length} характеристики</span></div>
  {saved&&<StatePanel state="ready">Промяната е записана.</StatePanel>}{error&&<StatePanel state="error">{error==="review_required"?"Промяната на превод или описание за публикувана категория не беше приложена. Необходима е одобрена редакция.":"Промяната не беше записана. Проверете правата и системните ключове."}</StatePanel>}
  {categoryError||definitionError?<StatePanel state="unavailable">Категориите или характеристиките не са достъпни.</StatePanel>:<>
  {canManage&&<details className={styles.categoryAccordion}><summary>Нова категория</summary><section className={styles.section}><form action={saveCategory} className={styles.form}><CategoryFields/><button className={styles.button}>Създай категория</button></form></section></details>}
- {cats.map(c=>{const name=c.category_translations.find(t=>t.locale==="bg-BG")?.name??c.slug;const categoryDefs=defs.filter(d=>d.category_id===c.id);return <details className={styles.categoryAccordion} key={c.id}><summary><strong>{name}</strong><small>{c.slug} · {categoryDefs.length} характеристики · {countByCategory.get(c.id)??0} машини</small></summary><section className={styles.section}><div className={styles.actions}><strong>{c.is_active?"Активна":"Неактивна"}</strong><span>·</span><span>{c.publication_status==="published"?"Публикувана":"Чернова"}</span><Link href={`/admin/workspace/machines?category=${c.id}`}>Прегледай машините</Link></div>
+ {cats.map(c=>{const name=c.category_translations.find(t=>t.locale==="bg-BG")?.name??c.slug;const categoryDefs=defs.filter(d=>d.category_id===c.id);return <details className={styles.categoryAccordion} key={c.id}><summary className={visualStyles.category}><CategoryThumbnail slug={c.slug} preview={categoryPreviews.get(c.id)} label={name}/><strong>{name}</strong><small>{categoryDefs.length} характеристики · {countByCategory.get(c.id)??0} машини</small></summary><section className={styles.section}><p>Системен ключ · {c.slug}</p><div className={styles.actions}><strong>{c.is_active?"Активна":"Неактивна"}</strong><span>·</span><span>{c.publication_status==="published"?"Публикувана":"Чернова"}</span><Link href={`/admin/workspace/machines?category=${c.id}`}>Прегледай машините</Link></div>
  {canManage&&<details className={styles.definitionAccordion}><summary>Основни данни и преводи</summary><form action={saveCategory} className={styles.form}><CategoryFields category={c}/><button className={styles.secondary}>Запази категорията</button></form></details>}
  <h2>Характеристики</h2>{categoryDefs.map(d=><details className={styles.definitionAccordion} key={d.id}><summary><strong>{d.specification_definition_translations.find(t=>t.locale==="bg-BG")?.label??d.stable_key}</strong><small>{d.stable_key} · {d.value_kind}{d.unit_code?` · ${d.unit_code}`:""}</small></summary>{canManage?<form action={saveSpecificationDefinition} className={styles.form}><DefinitionFields categoryId={c.id} definition={d}/><button className={styles.secondary}>Запази характеристиката</button></form>:<p>{d.is_active?"Активна":"Неактивна"} · {d.is_required?"Задължителна":"Незадължителна"}</p>}</details>)}
  {canManage&&<details className={styles.definitionAccordion}><summary>Добави характеристика</summary><form action={saveSpecificationDefinition} className={styles.form}><DefinitionFields categoryId={c.id}/><button className={styles.secondary}>Създай характеристика</button></form></details>}
  </section></details>})}
  </>}</AdminFrame>
 }
+
+/* STAIGER_MACHINE_UNIFIED */
