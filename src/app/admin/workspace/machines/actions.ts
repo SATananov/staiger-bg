@@ -230,3 +230,21 @@ async function transitionMachine(form: FormData, operation: "phase081_archive_ma
   revalidatePath("/admin/workspace/machines");
   redirect(`/admin/workspace/machines/${machineId}?transition=${operation === "phase081_archive_machine" ? "archived" : "restored"}`);
 }
+
+export async function removeMachineSpecifications(form: FormData): Promise<void> {
+  const access = await getStaffAccess("content:draft");
+  if (!access.ok) redirect(access.reason === "mfa_required" ? "/admin/mfa" : "/admin/denied");
+  const machineId = clean(form.get("machineId"), 36);
+  const version = Number(form.get("rowVersion"));
+  const definitionId = clean(form.get("definitionId"), 36);
+  const all = form.get("scope") === "all";
+  if (!uuid.test(machineId) || !Number.isSafeInteger(version) || version < 1 ||
+      (!all && !uuid.test(definitionId)) || (all && definitionId)) redirect("/admin/workspace/machines");
+  const { error } = await access.context.client.rpc("admin_remove_machine_specifications", {
+    p_machine_id: machineId, p_expected_version: version, p_definition_id: all ? null : definitionId,
+  });
+  const base = `/admin/workspace/machines/${machineId}?tab=specifications`;
+  if (error) redirect(base + "&error=" + (error.code === "40001" ? "conflict" : "spec_save_failed"));
+  revalidatePath(`/admin/workspace/machines/${machineId}`);
+  redirect(base + "&saved_specs=1");
+}

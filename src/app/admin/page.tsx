@@ -1,3 +1,4 @@
+import {DashboardWorkspaces} from "./ui/dashboard-workspaces";
 import {AdminText} from "@/lib/admin/admin-locale-context";
 import Link from "next/link";
 import { getStaffAccess } from "@/lib/admin/access";
@@ -63,6 +64,7 @@ export default async function AdminHomePage({ searchParams }: { searchParams: Pr
   return <AdminFrame signedIn staff={{ email: access.context.email, roles: access.context.roles }}>
     {params.logout === "failed" && <p role="alert" className={styles.muted}><AdminText text="Излизането не беше потвърдено. Сесията може да е активна; опитайте отново чрез бутона „Изход“."/></p>}
     <div className={styles.pageHeading}><div><h1><AdminText text="Табло"/></h1><p className={styles.muted}><AdminText text="Общ преглед на машините, офертите и дейността."/></p></div><span className={styles.status}><AdminText text="Достъпът е удостоверен"/></span></div>
+    <DashboardWorkspaces roles={access.context.roles}/>
     {hasPermission(access.context.roles, "staff:manage") && <ActivityPanel />}
     <section aria-labelledby="live-overview-title">
       <h2 className={styles.sectionTitle} id="live-overview-title"><AdminText text="Общ преглед на каталога"/></h2>

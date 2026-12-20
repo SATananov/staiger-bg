@@ -1,3 +1,5 @@
+import { ConfirmSubmit } from "@/app/admin/ui/confirm-submit";
+import { removeMachineSpecifications } from "./actions";
 import {AdminOption} from "@/lib/admin/admin-option";
 import {AdminText} from "@/lib/admin/admin-locale-context";
 import { saveMachineSpecifications } from "./actions";
@@ -41,7 +43,15 @@ export function MachineSpecificationsForm({ machineId, rowVersion, definitions, 
         })}</div></div></details>)}
         <div className={styles.formActionBar}><span className={styles.statusText}><AdminText text="Промените се записват като чернова."/></span><button className={styles.button}><AdminText text="Запази спецификациите"/></button></div>
       </form>}
-      {values.length > 0 && <div><h3><AdminText text="Записани стойности"/></h3><ul>{values.map((value) => { const definition = definitions.find((item) => item.id === value.definition_id); const label = (definition?.label || definition?.stable_key || "Характеристика").replace(/[:：]\s*$/, ""); return <li key={value.definition_id}><strong>{label}:</strong> {String(shown(value) ?? "Липсва стойност")} {value.value_unit ?? ""}{value.raw_value != null && <details className={styles.sourceValueDetails}><summary><AdminText text="Оригинална стойност от източника"/></summary><p>{value.raw_value}</p></details>}</li>; })}</ul></div>}
+      {editable && values.length > 0 && <form action={removeMachineSpecifications}>
+  <input type="hidden" name="machineId" value={machineId}/><input type="hidden" name="rowVersion" value={rowVersion}/><input type="hidden" name="scope" value="all"/>
+  <ConfirmSubmit className={styles.secondary} message="Да се изчистят ли всички записани характеристики на тази чернова?">Изчисти всички характеристики</ConfirmSubmit>
+</form>}
+      {values.length > 0 && <div><h3><AdminText text="Записани стойности"/></h3><ul>{values.map((value) => { const definition = definitions.find((item) => item.id === value.definition_id); const label = (definition?.label || definition?.stable_key || "Характеристика").replace(/[:：]\s*$/, ""); return <li key={value.definition_id}><strong>{label}:</strong> {String(shown(value) ?? "Липсва стойност")} {value.value_unit ?? ""}
+        {editable && <form action={removeMachineSpecifications}>
+          <input type="hidden" name="machineId" value={machineId}/><input type="hidden" name="rowVersion" value={rowVersion}/><input type="hidden" name="definitionId" value={value.definition_id}/>
+          <ConfirmSubmit className={styles.secondary} message="Да се изтрие ли тази характеристика?">Изтрий характеристиката</ConfirmSubmit>
+        </form>}{value.raw_value != null && <details className={styles.sourceValueDetails}><summary><AdminText text="Оригинална стойност от източника"/></summary><p>{value.raw_value}</p></details>}</li>; })}</ul></div>}
       {definitions.some((definition) => !definition.is_active && byId.has(definition.id)) && <p className={styles.muted}><AdminText text="Неактивните дефиниции се пазят заедно със стойностите и не могат да се редактират."/></p>}
       {!editable && <p className={styles.muted}><AdminText text="Спецификациите са само за преглед. Публикуваното съдържание се редактира чрез одобрена редакция."/></p>}
       {editable && active.length === 0 && <p className={styles.muted}><AdminText text="Няма активни дефиниции за въвеждане."/></p>}

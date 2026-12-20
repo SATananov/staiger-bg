@@ -1,3 +1,4 @@
+import { ConfirmSubmit } from "@/app/admin/ui/confirm-submit";
 import Link from "next/link";
 import styles from "@/app/admin/admin.module.css";
 import galleryStyles from "@/app/admin/machine-gallery.module.css";
@@ -105,7 +106,7 @@ export function MachineGalleryManager({ machineId, rowVersion, images, reusableI
                     <button className={styles.secondary} disabled={index === images.length - 1} aria-label={`Премести ${fileName} надолу`}>↓</button>
                   </form>
                   {!image.is_main && <form action={setMachineMainImage}><input type="hidden" name="machineId" value={machineId}/><input type="hidden" name="rowVersion" value={rowVersion}/><input type="hidden" name="mediaId" value={image.media_id}/><button className={styles.secondary}>Задай основно</button></form>}
-                  <form action={removeMachineImageAssociation}><input type="hidden" name="machineId" value={machineId}/><input type="hidden" name="rowVersion" value={rowVersion}/><input type="hidden" name="mediaId" value={image.media_id}/><button className={styles.secondary}>Премахни връзката</button></form>
+                  <form action={removeMachineImageAssociation}><input type="hidden" name="machineId" value={machineId}/><input type="hidden" name="rowVersion" value={rowVersion}/><input type="hidden" name="mediaId" value={image.media_id}/><ConfirmSubmit className={styles.secondary} message="Да се премахне ли снимката от това досие? Оригиналът се запазва.">Премахни снимката от досието</ConfirmSubmit></form>
                 </div>
                 <details><summary>Алтернативен текст и описание</summary><form action={saveMachineImageText} className={styles.form}>
                   <input type="hidden" name="machineId" value={machineId}/><input type="hidden" name="rowVersion" value={rowVersion}/><input type="hidden" name="mediaId" value={image.media_id}/>

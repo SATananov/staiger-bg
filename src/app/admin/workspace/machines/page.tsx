@@ -79,7 +79,7 @@ export default async function MachinesPage({ searchParams }: { searchParams: Pro
     if (titleMachineIds?.length) terms.push(`id.in.(${titleMachineIds.join(",")})`);
     query = query.or(terms.join(","));
   }
-  const sort = (["catalog_number", "model", "updated_at", "review_status"] as const).includes(s.sort as "catalog_number" | "model" | "updated_at" | "review_status") ? s.sort as "catalog_number" | "model" | "updated_at" | "review_status" : "updated_at";
+  const sort = (["catalog_number", "model", "updated_at", "created_at", "review_status"] as const).find((value) => value === s.sort) ?? "created_at";
   const ascending = s.dir === "asc";
   const { data: machines, count, error } = await query.order(sort, { ascending }).order("id").range((page - 1) * pageSize, page * pageSize - 1);
   const machineRows = machines ?? [];
@@ -175,19 +175,26 @@ export default async function MachinesPage({ searchParams }: { searchParams: Pro
           <label className={styles.field}>{tr("Източник")}<select className={styles.control} name="source" defaultValue={s.source ?? ""}><option value="">{tr("Всички")}</option><option value="m09">{tr("Импортирано от стария сайт")}</option><option value="other">{tr("Друг източник")}</option></select></label>
           <label className={styles.field}>{tr("На страница")}<select className={styles.control} name="size" defaultValue={String(pageSize)}><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></label>
         </div>
-        <details className={styles.advancedFilters} open={Boolean(s.category || s.manufacturer || s.identity || s.publication || (s.sort && s.sort!=="updated_at") || s.dir==="asc")}>
+        <nav aria-label="Бързи филтри" className={styles.catalogueFilterActions}>
+          <Link className={styles.secondary} href="/admin/workspace/machines?sort=created_at&dir=desc">Най-нови</Link>
+          <Link className={styles.secondary} href="/admin/workspace/machines?publication=draft&sort=created_at&dir=desc">Чернови</Link>
+          <Link className={styles.secondary} href="/admin/workspace/machines?publication=published&sort=created_at&dir=desc">Публикувани</Link>
+          <Link className={styles.secondary} href="/admin/workspace/machines?archived=1">Архив</Link>
+          <Link className={styles.secondary} href="/admin/workspace/machines">Всички</Link>
+        </nav>
+        <details className={styles.advancedFilters} open={Boolean(s.category || s.manufacturer || s.identity || s.publication || (s.sort && s.sort!=="created_at") || s.dir==="asc")}>
           <summary>{tr("Допълнителни филтри и сортиране")}</summary>
           <div className={styles.advancedFilterGrid}>
             <label className={styles.field}>{tr("Категория")}<select className={styles.control} name="category" defaultValue={s.category ?? ""}><option value="">{tr("Всички категории")}</option>{(categories ?? []).map((category) => <option key={category.id} value={category.id}>{categoryName.get(category.id) ?? category.slug}</option>)}</select></label>
             <label className={styles.field}>{tr("Производител")}<select className={styles.control} name="manufacturer" defaultValue={s.manufacturer ?? ""}><option value="">{tr("Всички производители")}</option>{(manufacturers ?? []).map((manufacturer) => <option key={manufacturer.id} value={manufacturer.id}>{manufacturer.name}</option>)}</select></label>
             <label className={styles.field}>{tr("Идентичност")}<select className={styles.control} name="identity" defaultValue={s.identity ?? ""}><option value="">{tr("Всички")}</option>{["unverified", "provisional", "confirmed", "rejected"].map((value) => <option key={value} value={value}>{tr(machineLabel(value))}</option>)}</select></label>
             <label className={styles.field}>{tr("Публикация")}<select className={styles.control} name="publication" defaultValue={s.publication ?? ""}><option value="">{tr("Всички")}</option>{["draft", "published", "archived"].map((value) => <option key={value} value={value}>{tr(machineLabel(value))}</option>)}</select></label>
-            <label className={styles.field}>{tr("Подреди по")}<select className={styles.control} name="sort" defaultValue={sort}><option value="updated_at">{tr("Последна промяна")}</option><option value="catalog_number">{tr("Инвентарен №")}</option><option value="model">{tr("Модел")}</option><option value="review_status">{tr("Преглед")}</option></select></label>
+            <label className={styles.field}>{tr("Подреди по")}<select className={styles.control} name="sort" defaultValue={sort}><option value="created_at">{tr("Дата на създаване")}</option><option value="updated_at">{tr("Последна промяна")}</option><option value="catalog_number">{tr("Инвентарен №")}</option><option value="model">{tr("Модел")}</option><option value="review_status">{tr("Преглед")}</option></select></label>
             <label className={styles.field}>{tr("Посока")}<select className={styles.control} name="dir" defaultValue={ascending ? "asc" : "desc"}><option value="desc">{tr("Намаляваща")}</option><option value="asc">{tr("Нарастваща")}</option></select></label>
           </div>
         </details>
         <input type="hidden" name="layout" value={layout} />
-        <div className={styles.catalogueFilterActions}><button className={styles.button} type="submit">{tr("Приложи филтрите")}</button>{activeFilters && <Link className={styles.secondary} href={buildCatalogueHref({}, { layout, page: "1", size: String(pageSize) })}>{tr("Изчисти филтрите")}</Link>}</div>
+        <div className={styles.catalogueFilterActions}><Link className={styles.secondary} href={buildCatalogueHref(s, { sort: "created_at", dir: "desc", page: "1" })}>{tr("Най-нови първо")}</Link><button className={styles.button} type="submit">{tr("Приложи филтрите")}</button>{activeFilters && <Link className={styles.secondary} href={buildCatalogueHref({}, { layout, page: "1", size: String(pageSize) })}>{tr("Изчисти филтрите")}</Link>}</div>
       </form>
 
       <div className={styles.catalogueResultsBar}>
