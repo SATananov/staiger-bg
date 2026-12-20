@@ -78,11 +78,11 @@ function useCovers(candidates:Record<string,string[]>) {
   return {root,images};
 }
 
-export function DeferredCloudCategories({categories,candidates,locale,className=""}:{
-  categories:EquipmentCategory[];candidates:Record<string,string[]>;locale:Locale;className?:string
+export function DeferredCloudCategories({categories,candidates,locale,className="",catalogOnly=false}:{
+  categories:EquipmentCategory[];candidates:Record<string,string[]>;locale:Locale;className?:string;catalogOnly?:boolean
 }) {
   const {root,images}=useCovers(candidates);
-  return <div ref={root}><CategoryCollection locale={locale} className={className} categories={categories.map(c=>{
+  return <div ref={root}><CategoryCollection locale={locale} className={className} catalogOnly={catalogOnly} categories={categories.map(c=>{
     const image=images[c.kind+":"+c.id];
     return image?{...c,gallery:[{...image,alt:c.name}]}:c;
   })}/></div>;

@@ -1,3 +1,5 @@
+import {EquipmentSelectionActions} from "@/components/equipment-selection";
+import {equipmentItem} from "@/services/equipment-selection";
 import { CategoryVisual } from "@/components/category-visual";
 import Link from "next/link";
 import type { Locale } from "@/config/locales";
@@ -18,14 +20,14 @@ function Specs({ specs, locale }: { specs: MachineSpecification[]; locale: Local
   return <>{entries(available.slice(0, 3))}{available.length > 3 && <details className="public-table-more"><summary>{copy.more} ({available.length})</summary>{entries(available.slice(3))}</details>}</>;
 }
 
-export function CategoryCollection({ categories, locale, className = "" }: { categories: EquipmentCategory[]; locale: Locale; className?: string }) {
+export function CategoryCollection({ categories, locale, className = "", catalogOnly = false }: { categories: EquipmentCategory[]; locale: Locale; className?: string; catalogOnly?: boolean }) {
   if (!categories.length) return null;
   const copy = publicCatalogViewCopy[locale];
   const table = <div className="public-catalog-table-scroll" role="region" aria-label={copy.category} tabIndex={0}><table className="public-catalog-table public-catalog-table--categories"><caption className="public-catalog-sr-only">{getDictionary(locale).labels.categories}</caption><thead><tr><th scope="col">{copy.photo}</th><th scope="col">{copy.category}</th><th scope="col">{copy.details}</th></tr></thead><tbody>{categories.map(category => {
     const path = category.kind === "sales" ? `/sales/category/${category.slug}` : `/rentals/category/${category.slug}`;
-    return <tr key={`${category.kind}-${category.id}`} data-cloud-cover={`${category.kind}:${category.id}`}><td className="public-table-photo"><Link className="public-table-photo-link" href={hrefFor(locale,path)} aria-label={category.name}><div className="category-card__media"><CategoryVisual slug={category.slug} image={categoryGallery(category,locale)[0]}/></div></Link></td><th scope="row"><Link href={hrefFor(locale,path)}>{category.name}</Link></th><td><Link className="text-link public-table-details" href={hrefFor(locale,path)}>{copy.open} <span aria-hidden="true">→</span></Link></td></tr>;
+    return <tr key={`${category.kind}-${category.id}`} data-cloud-cover={`${category.kind}:${category.id}`}><td className="public-table-photo"><Link className="public-table-photo-link" href={hrefFor(locale,path)} aria-label={category.name}><div className="category-card__media"><CategoryVisual slug={category.slug} image={categoryGallery(category,locale)[0]} catalogOnly={catalogOnly}/></div></Link></td><th scope="row"><Link href={hrefFor(locale,path)}>{category.name}</Link></th><td><Link className="text-link public-table-details" href={hrefFor(locale,path)}>{copy.open} <span aria-hidden="true">→</span></Link></td></tr>;
   })}</tbody></table></div>;
-  return <PublicCatalogView locale={locale} table={table}><div className={`category-grid ${className}`}>{categories.map(category => <CategoryCard key={`${category.kind}-${category.id}`} category={category} locale={locale}/>)}</div></PublicCatalogView>;
+  return <PublicCatalogView locale={locale} table={table}><div className={`category-grid ${className}`}>{categories.map(category => <CategoryCard key={`${category.kind}-${category.id}`} category={category} locale={locale} catalogOnly={catalogOnly}/>)}</div></PublicCatalogView>;
 }
 
 export function MachineCollection({ machines, locale, className = "" }: { machines: Machine[]; locale: Locale; className?: string }) {
@@ -35,7 +37,7 @@ export function MachineCollection({ machines, locale, className = "" }: { machin
     const path = machine.kind === "sales" ? `/sales/${machine.id}` : `/rentals/specifications/${machine.id}`;
     const primary = bestPublicVisual(machine.images);
     const images = primary ? [{ ...primary, demo: machine.isDemonstration }] : [];
-    return <tr key={`${machine.kind}-${machine.id}`} data-cloud-cover={machine.id}><td className="public-table-photo"><VisualMedia images={images} locale={locale} watermark="auto" sizes="144px" className="machine-media"/></td><th scope="row"><Link href={hrefFor(locale,path)}>{machine.title}</Link></th><td className="public-table-kind">{machine.kind === "sales" ? t.nav.sales : t.nav.rentals}</td><td><Specs specs={machine.specifications} locale={locale}/></td><td><Link className="text-link public-table-details" href={hrefFor(locale,path)}>{machine.kind === "sales" ? salesItemAction[locale] : publicCopy[locale].details} <span aria-hidden="true">→</span></Link></td></tr>;
+    return <tr key={`${machine.kind}-${machine.id}`} data-cloud-cover={machine.id}><td className="public-table-photo"><VisualMedia images={images} locale={locale} watermark="auto" sizes="144px" className="machine-media"/></td><th scope="row"><Link href={hrefFor(locale,path)}>{machine.title}</Link></th><td className="public-table-kind">{machine.kind === "sales" ? t.nav.sales : t.nav.rentals}</td><td><Specs specs={machine.specifications} locale={locale}/></td><td><EquipmentSelectionActions item={equipmentItem(machine,images)} locale={locale}/><Link className="text-link public-table-details" href={hrefFor(locale,path)}>{machine.kind === "sales" ? salesItemAction[locale] : publicCopy[locale].details} <span aria-hidden="true">→</span></Link></td></tr>;
   })}</tbody></table></div>;
   return <PublicCatalogView locale={locale} table={table}><div className={`category-grid ${className}`}>{machines.map(machine => <MachineCard key={`${machine.kind}-${machine.id}`} machine={machine} locale={locale}/>)}</div></PublicCatalogView>;
 }

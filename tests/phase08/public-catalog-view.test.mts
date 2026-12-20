@@ -29,7 +29,7 @@ test("all six existing public catalogue collections share a single view controll
   assert.equal((pages.match(/<CategoryCollection\s/g) ?? []).length, 3);
   assert.equal((pages.match(/<MachineCollection\s/g) ?? []).length, 3);
   assert.doesNotMatch(pages, /<MachineCard\b|<CategoryCard\b/);
-  assert.match(pages, /pageOffers\(selectOffers\(snapshot,kind,selected\|\|undefined,q,sort,locale\),param\(query,"page"\)\)/);
+  assert.match(pages, /pageOffers\(selectOffers\(snapshot,kind,selected\|\|undefined,q,sort,locale\)\.filter\(o=>matchesCatalogFilters\(offerMachine\(o,locale\),active\)\),param\(query,"page"\)\)/);
   assert.match(pages, /href\(result\.page\+1\)/);
 });
 test("view control is browser-local, synchronized, accessible and does not navigate or submit filters", () => {

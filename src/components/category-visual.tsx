@@ -2,9 +2,9 @@
 import Image from "next/image";
 import { useState } from "react";
 import type { MachineImage } from "@/types/equipment";
-import { Watermark } from "@/components/visuals";
+import { BrandPlaceholder, Watermark } from "@/components/visuals";
 import { normalizePublicVisualVariant, shouldUsePublicWatermark } from "@/services/public-visuals";
-import styles from "./catalog-landing.module.css";
+import { resolveCatalogCategoryImage } from "@/services/industrial-catalog";
 
 export function categorySymbol(slug:string):string {
   const s=slug.toLowerCase();
@@ -28,12 +28,13 @@ export function CategoryIcon({slug}:{slug:string}) {
     <><path d="M5 10l11-6 11 6v13l-11 6-11-6zM5 10l11 6 11-6M16 16v13"/></>}
   </svg>;
 }
-export function CategoryVisual({slug,image}:{slug:string;image?:MachineImage}) {
-  const [failed,setFailed]=useState<string|null>(null);
-  if (!image || failed===image.src) return <div className={styles.categoryFallback}><CategoryIcon slug={slug}/></div>;
+export function CategoryVisual({image:primary,catalogOnly=false}:{slug:string;image?:MachineImage;catalogOnly?:boolean}) {
+  const [failed,setFailed]=useState<string[]>([]);
+  const image=resolveCatalogCategoryImage(primary,failed,catalogOnly);
+  if (!image) return <BrandPlaceholder/>;
   const watermark=shouldUsePublicWatermark(image,"auto");
   return <div className="category-cover" data-public-visual-variant={normalizePublicVisualVariant(image)??"default"} data-public-watermark={watermark?"on":"off"}>
-    <Image src={image.src} alt={image.alt} fill sizes="(max-width: 600px) 50vw, (max-width: 1023px) 45vw, 25vw" unoptimized={image.src.endsWith(".svg")||image.src.startsWith("/api/legacy-catalog-image/")||image.src.startsWith("/api/public-catalog-media/")} className="visual-photo" onError={()=>setFailed(image.src)}/>
+    <Image src={image.src} alt={image.alt} fill sizes="(max-width: 600px) 50vw, (max-width: 1023px) 45vw, 25vw" unoptimized={image.src.endsWith(".svg")||image.src.startsWith("/api/legacy-catalog-image/")||image.src.startsWith("/api/public-catalog-media/")} className="visual-photo" onError={()=>setFailed(previous=>previous.includes(image.src)?previous:[...previous,image.src])}/>
     {watermark&&<Watermark/>}
   </div>;
 }
