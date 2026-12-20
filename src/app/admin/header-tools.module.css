@@ -1,0 +1,33 @@
+.tools{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-left:auto;min-width:0;color:#fff}
+.tools a{color:inherit}
+.desktopLanguage select,.catalog a,.profile summary,.logout button,.notifications :global(a){
+ box-sizing:border-box;min-height:40px;border:1px solid #ffffff65;border-radius:8px;
+ background:transparent;color:#fff;font:inherit;font-weight:600;
+}
+.desktopLanguage select{max-width:76px;padding:0 6px;cursor:pointer}
+.desktopLanguage select option,.mobileLanguage select option{background:#fff;color:#173b5b}
+.catalog a,.profile summary,.logout button,.notifications :global(a){
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;text-decoration:none;white-space:nowrap;cursor:pointer
+}
+.catalog a{min-width:142px}
+.logout button{min-width:90px}
+.profile{position:relative}
+.profile summary{list-style:none}
+.profile summary::-webkit-details-marker{display:none}
+.profile svg{width:19px;height:19px}
+.menu{position:absolute;right:0;top:calc(100% + 8px);z-index:35;min-width:235px;max-width:min(320px,85vw);padding:8px;background:#fff;color:#153653;border:1px solid #cbd9e3;border-radius:10px;box-shadow:0 8px 26px #071c3633}
+.menu a,.menu button{display:block;width:100%;box-sizing:border-box;padding:10px;border:0;border-radius:6px;text-align:left;background:transparent;color:#153653;text-decoration:none;font:inherit;cursor:pointer}
+.menu a:hover,.menu button:hover{background:#e8f0f7}
+.identity{display:grid;gap:4px;padding:9px 10px 12px;border-bottom:1px solid #dce5eb;margin-bottom:4px;overflow-wrap:anywhere}
+.identity small{color:#526779}
+.mobileCatalog,.mobileLanguage,.mobileLogout{display:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.tools a:focus-visible,.tools button:focus-visible,.tools summary:focus-visible,.tools select:focus-visible{outline:2px solid #ffbd55;outline-offset:3px}
+@media(max-width:850px){
+ .tools{gap:7px;flex-wrap:wrap}
+ .desktopLanguage,.catalog,.logout{display:none}
+ .mobileCatalog,.mobileLanguage,.mobileLogout{display:block}
+ .mobileLanguage select{width:100%;padding:9px;border:1px solid #bdcbd5;border-radius:6px;background:#fff;color:#153653}
+ .mobileCatalog a{display:block;min-height:0;white-space:normal}
+ .notifications :global(a){padding:0 8px}
+}

@@ -1,6 +1,7 @@
 import {EquipmentFavoritesTrigger,EquipmentSelectionDock} from "@/components/equipment-selection";
 import styles from "./industrial-navigation.module.css";
 import { BackToTop } from "@/components/back-to-top";
+import { StaffSiteReturn } from "@/components/staff-site-return";
 import { StaffAccessLink } from "@/components/staff-access-link";
 import Image from "next/image";
 import Link from "next/link";
@@ -21,6 +22,7 @@ export function BrandWordmark({locale,footer=false}:{locale:Locale;footer?:boole
 export function SiteHeader({locale,categories}:{locale:Locale;categories?:Record<CatalogKind,Pick<EquipmentCategory,"id"|"slug"|"name">[]>}) {
   const t=getDictionary(locale);
   return <header className={`site-header ${styles.header}`}>
+    {/* STAIGER_SITE_SWITCH */}<StaffSiteReturn locale={locale}/>
     <div className={styles.utility}>
       <Container className={styles.utilityInner}>
         <div className={styles.contactLinks}>

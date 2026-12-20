@@ -592,3 +592,18 @@
 .catalogue .tableWrap .table :is(th,td):nth-child(6),
 .catalogue .tableWrap .table :is(th,td):nth-child(7),
 .catalogue .tableWrap .table :is(th,td):nth-child(8) { white-space: nowrap; }
+
+.userTools > a.headerButton,
+.userTools > form > button.headerButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 145px;
+  height: 40px;
+  padding: 0 8px;
+  border-radius: 7px;
+  text-decoration: none;
+  white-space: nowrap;
+  font-weight: 700;
+}

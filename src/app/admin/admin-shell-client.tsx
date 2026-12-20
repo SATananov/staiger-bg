@@ -1,24 +1,20 @@
 "use client";
+import { HeaderTools } from "./header-tools";
 
 import { useAdminLocale } from "@/lib/admin/admin-locale-context";
-import { locales, localeNames } from "@/config/locales";
-import languageStyles from "./admin-language.module.css";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { visibleAdminNavigation } from "@/lib/admin/phase07-navigation";
-import { WorkReminders } from "./work-reminders";
 import { StaffHeartbeat } from "./staff-heartbeat";
-import { staffRoleLabel } from "@/lib/admin/staff-display";
 import type { StaffRole } from "@/lib/admin/permissions";
 import type { AdminPreferences } from "@/lib/admin/preferences-model";
-import { logoutAction } from "./actions";
 import styles from "./admin.module.css";
 
 
 export function AdminShellClient({ children, email, roles, isSystemAdmin = false, preferences }: { children: React.ReactNode; email: string; roles: StaffRole[]; isSystemAdmin?: boolean; preferences: AdminPreferences }) {
-  const {locale,t,changeLocale,saving,failed}=useAdminLocale();
+  const {t}=useAdminLocale();
   const pathname = usePathname() ?? "/admin";
   const [mobileOpen, setMobileOpen] = useState(false);
   const [desktopCollapsed, setDesktopCollapsed] = useState(false);
@@ -49,22 +45,7 @@ export function AdminShellClient({ children, email, roles, isSystemAdmin = false
         <Image src="/images/brand/logo-master-white.svg" alt="STAIGER BG" width={148} height={46} priority />
         <span>{t("АДМИНИСТРАЦИЯ")}</span>
       </Link>
-      <div className={styles.userTools}>
-        <div className={languageStyles.switcher} role="group" aria-label={t("Език на интерфейса")}>
-          {locales.map(code=><button key={code} type="button" onClick={()=>void changeLocale(code)}
-            lang={code} aria-label={localeNames[code]} aria-pressed={locale===code}
-            disabled={saving||locale===code} className={locale===code?languageStyles.active:undefined}>
-            {code.toUpperCase()}
-          </button>)}
-        </div>
-        {failed&&<span role="alert">{t("Опитайте отново.")}</span>}
-        {roles.length > 0 && <WorkReminders showCount={preferences.reminders} />}
-        <div className={styles.userIdentity}>
-          <strong>{roles.length ? <Link className={styles.staffProfileLink} href="/admin/profile">{email || t("Моят профил")}</Link> : email || t("Активиране на профил")}</strong>
-          <span>{isSystemAdmin ? t("Главен администратор") : roles.length ? roles.map(role=>t(staffRoleLabel(role))).join(" · ") : t("Защитен служебен достъп")}</span>
-        </div>
-        <form action={logoutAction}><button className={styles.headerButton} type="submit">{t("Изход")}</button></form>
-      </div>
+      <HeaderTools email={email} roles={roles} isSystemAdmin={isSystemAdmin} reminders={preferences.reminders}/>
     </header>
     <div className={styles.shellBody}>
       {groups.length > 0 && <>
