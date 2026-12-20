@@ -93,7 +93,7 @@ async function CatalogPageContent({locale,kind,query}:{locale:Locale;kind:Catalo
   const counts=cloud||snapshot?catalogCategoryCounts(cats,catalogMachines):undefined;
   const categoryCards=cloud?<DeferredCloudCategories categories={cats} candidates={cloudCoverCandidates(cloud,cats)} locale={locale} className="catalog-categories" catalogOnly/>:<CategoryCollection categories={cats} locale={locale} className="catalog-categories" catalogOnly/>;
   const offers=cloud?<CloudCatalogGrid catalog={cloud} kind={kind} locale={locale} categories={cats} query={query}/>:snapshot?<LegacyGrid snapshot={snapshot} kind={kind} locale={locale} categories={cats} query={query}/>:<><CatalogFilters categories={cats} locale={locale}/><EmptyState title={getDictionary(locale).labels.noInventory} description={publicCopy[locale].contactOffer}/></>;
-  return <CatalogLanding locale={locale} kind={kind} categories={cats} query={query} categoryCards={categoryCards} index={index} counts={counts}>{offers}</CatalogLanding>;
+  return <CatalogLanding locale={locale} kind={kind} categories={cats} query={query} categoryCards={categoryCards} index={index} counts={counts} availabilityFilter={Boolean(cloud)}>{offers}</CatalogLanding>;
 }
 
 export function CatalogPage({locale,kind,query={}}:{locale:Locale;kind:CatalogKind;query?:Search}) {
@@ -129,3 +129,4 @@ export async function AboutPage({locale}:{locale:Locale}) {
 export function ContactsPage({locale}:{locale:Locale}) {
  return <ContactDirectory locale={locale}/>;
 }
+

@@ -1,3 +1,4 @@
+import {MachineCalendarBadge} from "@/components/machine-calendar-badge";
 import {EquipmentSelectionActions} from "@/components/equipment-selection";
 import {equipmentItem} from "@/services/equipment-selection";
 import Link from "next/link";
@@ -28,7 +29,13 @@ export function MachineExperience({locale,machine,category,code,primaryImages,re
     </div>
     <div className={styles.hero}>
       <div className={styles.galleryPanel}>
-        {images.length?<><VisualMedia key={machine.kind+"-"+machine.id} images={images} locale={locale} watermark="auto" className="machine-gallery" sizes="(max-width: 800px) 100vw, 58vw"/><p className={styles.galleryHint}>{c.galleryHint}</p></>:<BrandPlaceholder className="detail-placeholder"/>}
+        <div style={{position:"relative"}}>
+          {images.length?<VisualMedia key={machine.kind+"-"+machine.id} images={images} locale={locale} watermark="auto" className="machine-gallery" sizes="(max-width: 800px) 100vw, 58vw"/>:<BrandPlaceholder className="detail-placeholder"/>}
+          <div style={{position:"absolute",top:10,left:10,zIndex:2,pointerEvents:"none",maxWidth:"calc(100% - 20px)",boxShadow:"0 2px 8px #0002",borderRadius:6}}>
+            <MachineCalendarBadge locale={locale} event={machine.calendar} fallback/>
+          </div>
+        </div>
+        {images.length>0&&<p className={styles.galleryHint}>{c.galleryHint}</p>}
       </div>
       <div className={styles.information}>
         {highlights.length>0&&<section aria-label={c.overview} className={styles.highlights}>
@@ -39,7 +46,10 @@ export function MachineExperience({locale,machine,category,code,primaryImages,re
         <EquipmentSelectionActions item={equipmentItem(machine,images)} locale={locale}/>
         <section className={styles.enquiry}>
           <h2>{c.enquiry}</h2>
-          <p>{t.labels.availabilityUnconfirmed}</p>
+          <p><MachineCalendarBadge locale={locale} event={machine.calendar} fallback/></p>
+          {machine.calendar?.status==="rented"||machine.calendar?.status==="reserved"||machine.calendar?.status==="repair"
+            ?<p>{{bg:"Попитайте ни за следваща възможна дата.",en:"Ask us for the next available date.",el:"Ρωτήστε μας για την επόμενη διαθέσιμη ημερομηνία.",sr:"Pitajte nas za sledeći slobodan termin."}[locale]}</p>
+            :!machine.calendar&&<p>{t.labels.availabilityUnconfirmed}</p>}
           <div className={styles.actions}>
             <a className="button button--primary" href={enquiry}>{c.email} <span aria-hidden="true">→</span></a>
             <a className={styles.phone} href={"tel:"+phone.replaceAll(" ","")}>{c.call}: {phone}</a>
@@ -67,3 +77,4 @@ export function MachineExperience({locale,machine,category,code,primaryImages,re
     </section>}
   </div>;
 }
+

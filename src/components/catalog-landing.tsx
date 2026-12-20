@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {parseAvailability} from "@/services/catalog-availability";
 import type { ReactNode } from "react";
 import type { Locale } from "@/config/locales";
 import type { CatalogKind, EquipmentCategory } from "@/types/equipment";
@@ -16,20 +17,22 @@ const labels = {
   el:{browse:"Κατηγορίες",offers:"Αγγελίες"},
   sr:{browse:"Kategorije",offers:"Oglasi"}
 };
-export function CatalogLanding({locale,kind,categories,query,categoryCards,children,index,counts}:{
-  locale:Locale;kind:CatalogKind;categories:EquipmentCategory[];query:Record<string,string|string[]|undefined>;categoryCards:ReactNode;children:ReactNode;index:CatalogFacetIndex;counts?:Record<string,number>
+export function CatalogLanding({locale,kind,categories,query,categoryCards,children,index,counts,availabilityFilter=false}:{
+  locale:Locale;kind:CatalogKind;categories:EquipmentCategory[];query:Record<string,string|string[]|undefined>;categoryCards:ReactNode;children:ReactNode;index:CatalogFacetIndex;counts?:Record<string,number>;availabilityFilter?:boolean
 }) {
   const t=getDictionary(locale),copy=labels[locale],root=kind==="sales"?"/sales":"/rentals";
   const value=(key:string)=>typeof query[key]==="string"?query[key] as string:"";
   const selected=categories.some(c=>c.slug===value("category"))?value("category"):"";
-  const visualCopy=catalogVisualCopy[locale], active=parseCatalogFilters(query,facetsFor(index,selected)), showCategories=!selected&&!value("q").trim()&&!active.length;
+  const availability=availabilityFilter?parseAvailability(value("availability")):"";
+  const suffix=availability?"?availability="+availability:"";
+  const visualCopy=catalogVisualCopy[locale], active=parseCatalogFilters(query,facetsFor(index,selected)), showCategories=!selected&&!value("q").trim()&&!active.length&&!availability;
 
   return <div className={styles.landing} data-catalog-kind={kind}>
-    <CatalogSmartSearch key={JSON.stringify(query)} locale={locale} categories={categories} query={query} index={index} action={hrefFor(locale,root)} selected={selected}/>
+    <CatalogSmartSearch key={JSON.stringify(query)} locale={locale} categories={categories} query={query} index={index} action={hrefFor(locale,root)} selected={selected} availabilityFilter={availabilityFilter}/>
     <div className={styles.layout}>
       <aside className={styles.sidebar}><h2>{copy.browse}</h2><nav aria-label={copy.browse}><ul>
-        <li><Link href={hrefFor(locale,root)} aria-current={!selected?"page":undefined}><span className={styles.icon}><CategoryIcon slug="equipment"/></span>{t.labels.allCategories}</Link></li>
-        {categories.map(c=><li key={c.id}><Link href={hrefFor(locale,root+"/category/"+c.slug)} aria-current={selected===c.slug?"page":undefined}><span className={styles.icon}><CategoryIcon slug={c.slug}/></span>{c.name}{counts&&<span className={styles.categoryCount}>{counts[c.slug]}</span>}</Link></li>)}
+        <li><Link href={hrefFor(locale,root)+suffix} aria-current={!selected?"page":undefined}><span className={styles.icon}><CategoryIcon slug="equipment"/></span>{t.labels.allCategories}</Link></li>
+        {categories.map(c=><li key={c.id}><Link href={hrefFor(locale,root+"/category/"+c.slug)+suffix} aria-current={selected===c.slug?"page":undefined}><span className={styles.icon}><CategoryIcon slug={c.slug}/></span>{c.name}{counts&&<span className={styles.categoryCount}>{counts[c.slug]}</span>}</Link></li>)}
       </ul></nav></aside>
       <div className={styles.content}>
         {showCategories&&categories.length>0&&<section className={styles.categorySection} aria-label={copy.browse}><div className={styles.sectionBar}><h2>{copy.browse} <span className={styles.count}>({categories.length})</span></h2><a href="#catalog-offers" className={styles.sectionLink}>{visualCopy.listings} <span aria-hidden="true">↓</span></a></div>{categoryCards}</section>}
@@ -38,3 +41,4 @@ export function CatalogLanding({locale,kind,categories,query,categoryCards,child
     </div>
   </div>;
 }
+

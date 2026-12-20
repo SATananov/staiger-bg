@@ -1,3 +1,4 @@
+import {MachineCalendarBadge} from "@/components/machine-calendar-badge";
 import {EquipmentSelectionActions} from "@/components/equipment-selection";
 import {equipmentItem} from "@/services/equipment-selection";
 import { CategoryVisual } from "@/components/category-visual";
@@ -37,7 +38,8 @@ export function MachineCollection({ machines, locale, className = "" }: { machin
     const path = machine.kind === "sales" ? `/sales/${machine.id}` : `/rentals/specifications/${machine.id}`;
     const primary = bestPublicVisual(machine.images);
     const images = primary ? [{ ...primary, demo: machine.isDemonstration }] : [];
-    return <tr key={`${machine.kind}-${machine.id}`} data-cloud-cover={machine.id}><td className="public-table-photo"><VisualMedia images={images} locale={locale} watermark="auto" sizes="144px" className="machine-media"/></td><th scope="row"><Link href={hrefFor(locale,path)}>{machine.title}</Link></th><td className="public-table-kind">{machine.kind === "sales" ? t.nav.sales : t.nav.rentals}</td><td><Specs specs={machine.specifications} locale={locale}/></td><td><EquipmentSelectionActions item={equipmentItem(machine,images)} locale={locale}/><Link className="text-link public-table-details" href={hrefFor(locale,path)}>{machine.kind === "sales" ? salesItemAction[locale] : publicCopy[locale].details} <span aria-hidden="true">→</span></Link></td></tr>;
+    return <tr key={`${machine.kind}-${machine.id}`} data-cloud-cover={machine.id}><td className="public-table-photo"><VisualMedia images={images} locale={locale} watermark="auto" sizes="144px" className="machine-media"/></td><th scope="row"><Link href={hrefFor(locale,path)}>{machine.title}</Link><MachineCalendarBadge locale={locale} event={machine.calendar}/></th><td className="public-table-kind">{machine.kind === "sales" ? t.nav.sales : t.nav.rentals}</td><td><Specs specs={machine.specifications} locale={locale}/></td><td><EquipmentSelectionActions item={equipmentItem(machine,images)} locale={locale}/><Link className="text-link public-table-details" href={hrefFor(locale,path)}>{machine.kind === "sales" ? salesItemAction[locale] : publicCopy[locale].details} <span aria-hidden="true">→</span></Link></td></tr>;
   })}</tbody></table></div>;
   return <PublicCatalogView locale={locale} table={table}><div className={`category-grid ${className}`}>{machines.map(machine => <MachineCard key={`${machine.kind}-${machine.id}`} machine={machine} locale={locale}/>)}</div></PublicCatalogView>;
 }
+

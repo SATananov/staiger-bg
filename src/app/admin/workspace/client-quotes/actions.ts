@@ -33,7 +33,38 @@ export async function clientQuoteAction(form:FormData):Promise<void>{
  const result=await access.context.client.rpc("admin_client_quote_rental",{p_action:action,p_id:action==="create"?null:id,p_version:action==="create"?null:version,p_data:data});
  const quote=parseQuote(result.data);
  if(result.error||!quote)redirect(action==="create"?QUOTE_PATH+"/new?error=unavailable":QUOTE_PATH+"/"+id+"?error="+(result.error?.code==="40001"?"conflict":result.error?.code==="22023"||result.error?.code==="22007"||result.error?.code==="22008"?"fields":"database"));
+ if(action==="finalize"&&!await syncFinalQuote(quote.id)) {
+  revalidatePath(QUOTE_PATH);
+  redirect(QUOTE_PATH+"/"+quote.id+"?calendar_error=1");
+ }
  revalidatePath(QUOTE_PATH);
  revalidatePath(QUOTE_PATH+"/"+quote.id);
  redirect(QUOTE_PATH+"/"+quote.id+"?saved="+action);
+}
+
+
+// A finalized quotation is planned work. Staff confirm the actual handover in the calendar.
+async function syncFinalQuote(id:string):Promise<boolean>{
+ const access=await getStaffAccess("customers:manage");
+ if(!access.ok||!access.context.roles.some(r=>r==="owner"||r==="admin"))return false;
+ const read=await access.context.client.rpc("admin_client_quote_rental",{p_action:"read",p_id:id,p_version:null,p_data:null});
+ const q=parseQuote(read.data);
+ if(read.error||!q||q.state!=="final")return false;
+ const kind=q.snapshot.machine.kind;
+ if(kind!=="rental"&&kind!=="sale")return false;
+ const listing=await access.context.client.from("listings").select("id,kind")
+  .eq("listing_code",q.snapshot.machine.code).eq("kind",kind).is("deleted_at",null).maybeSingle();
+ if(listing.error||!listing.data)return false;
+ const start=q.terms.start?.slice(0,10)||null,end=q.terms.end?.slice(0,10)||null;
+ const link=await access.context.client.rpc("admin_calendar_link_quote",{p_quote:id,p_listing:listing.data.id});
+ if(link.error)return false;
+ const plan=await access.context.client.rpc("admin_calendar_plan_quote",{p_quote:id,p_start:start,p_end:end});
+ return !plan.error;
+}
+export async function syncQuoteCalendar(form:FormData):Promise<void>{
+ const id=String(form.get("id")??"");
+ if(!QUOTE_UUID.test(id))redirect(QUOTE_PATH);
+ const ok=await syncFinalQuote(id);
+ revalidatePath("/admin/workspace/availability");
+ redirect(QUOTE_PATH+"/"+id+(ok?"?calendar_saved=1":"?calendar_error=1"));
 }

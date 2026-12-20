@@ -1,5 +1,6 @@
 "use client";
 import {useState} from "react";
+import {availabilityOptions,availabilityCopy,parseAvailability} from "@/services/catalog-availability";
 import Link from "next/link";
 import type {Locale} from "@/config/locales";
 import type {EquipmentCategory} from "@/types/equipment";
@@ -14,20 +15,24 @@ const copy={
   el:{title:"Τεχνικά φίλτρα",search:"Αναζήτηση στον κατάλογο",placeholder:"Μάρκα, μοντέλο ή όνομα",sort:"Ταξινόμηση",name:"Κατά όνομα",min:"Από",max:"Έως",any:"Όλα",choose:"Επιλέξτε κατηγορία για τα τεχνικά φίλτρα.",none:"Δεν υπάρχουν δομημένες τεχνικές παράμετροι για φιλτράρισμα.",range:"Καταχωρισμένες τιμές",invalid:"Ελέγξτε τις τιμές των τεχνικών φίλτρων.",help:"Τα αποτελέσματα περιλαμβάνουν μόνο μηχανήματα με καταχωρισμένες τιμές που πληρούν τα κριτήρια."},
   sr:{title:"Tehnički filteri",search:"Pretraga kataloga",placeholder:"Marka, model ili naziv",sort:"Sortiranje",name:"Po nazivu",min:"Od",max:"Do",any:"Sve",choose:"Izaberite kategoriju za tehničke filtere.",none:"Nema strukturiranih tehničkih parametara za filtriranje.",range:"Evidentirane vrednosti",invalid:"Proverite vrednosti tehničkih filtera.",help:"Rezultati uključuju samo mašine sa evidentiranim vrednostima koje ispunjavaju kriterijume."},
 } as const;
-export function CatalogSmartSearch({locale,categories,query,index,action,selected,fixedCategory=false}:{
-  locale:Locale;categories:EquipmentCategory[];query:CatalogQuery;index:CatalogFacetIndex;action:string;selected:string;fixedCategory?:boolean
+export function CatalogSmartSearch({locale,categories,query,index,action,selected,fixedCategory=false,availabilityFilter=false}:{
+  locale:Locale;categories:EquipmentCategory[];query:CatalogQuery;index:CatalogFacetIndex;action:string;selected:string;fixedCategory?:boolean;availabilityFilter?:boolean
 }) {
   const t=getDictionary(locale),c=copy[locale];
   const [category,setCategory]=useState(selected);
   const value=(key:string)=>typeof query[key]==="string"?query[key] as string:"";
   const facets=facetsFor(index,category);
   const applied=category===selected?parseCatalogFilters(query,facets):[];
-  const hasFilters=Boolean(value("q").trim()||value("sort")==="title"||(!fixedCategory&&selected)||applied.length);
+  const hasFilters=Boolean(value("q").trim()||value("sort")==="title"||(!fixedCategory&&selected)||applied.length||(availabilityFilter&&parseAvailability(value("availability"))));
   const label=(title:string,unit:string)=>unit?title+" ("+unit+")":title;
-  return <form className={styles.search} data-fixed-category={fixedCategory?"true":"false"} action={action} method="get">
+  return <form className={styles.search} data-fixed-category={fixedCategory?"true":"false"} data-availability={availabilityFilter?"true":"false"} action={action} method="get">
     <label>{c.search}<input name="q" type="search" defaultValue={value("q").slice(0,120)} maxLength={120} placeholder={c.placeholder}/></label>
     {!fixedCategory&&<label>{t.labels.categories}<select name="category" value={category} onChange={event=>setCategory(event.target.value)}><option value="">{t.labels.allCategories}</option>{categories.map(item=><option key={item.id} value={item.slug}>{item.name}</option>)}</select></label>}
     <label>{c.sort}<select name="sort" defaultValue={value("sort")==="title"?"title":""}><option value="">{t.labels.recommended}</option><option value="title">{c.name}</option></select></label>
+    {availabilityFilter&&<label>{availabilityCopy[locale].label}<select name="availability" defaultValue={parseAvailability(value("availability"))}>
+      <option value="">{availabilityCopy[locale].all}</option>
+      {availabilityOptions.map(status=><option key={status} value={status}>{availabilityCopy[locale][status]}</option>)}
+    </select></label>}
     <button className="button button--primary" type="submit">{t.actions.search}</button>
     <details key={category} className={styles.technical} open={category!==""}>
       <summary>{c.title}{applied.length>0&&<span className={styles.filterCount}> ({applied.length})</span>}</summary>
@@ -51,3 +56,4 @@ export function CatalogSmartSearch({locale,categories,query,index,action,selecte
     {hasFilters&&<Link className={styles.reset} href={action}>{catalogVisualCopy[locale].reset}</Link>}
   </form>;
 }
+

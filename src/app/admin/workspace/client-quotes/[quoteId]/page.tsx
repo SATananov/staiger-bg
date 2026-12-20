@@ -6,13 +6,13 @@ import {getAdminLocale} from "@/lib/admin/admin-locale-server";
 import {quoteUi} from "@/lib/admin/quote-ui";
 import {QUOTE_PATH,QUOTE_UUID,parseQuote} from "@/lib/admin/client-quote";
 import {AdminFrame,Feedback,adminStyles as styles} from "@/app/admin/admin-ui";
-import {clientQuoteAction} from "../actions";
+import {clientQuoteAction,syncQuoteCalendar} from "../actions";
 import {RentalFields} from "../rental-fields";
 import {CommercialFields} from "../commercial-fields";
 import {rentalText} from "@/lib/admin/rental-labels";
 import {rentalWords} from "@/lib/admin/rental-document-labels";
 
-export default async function QuoteDetail({params,searchParams}:{params:Promise<{quoteId:string}>;searchParams:Promise<{error?:string;saved?:string}>}){
+export default async function QuoteDetail({params,searchParams}:{params:Promise<{quoteId:string}>;searchParams:Promise<{error?:string;saved?:string;calendar_error?:string;calendar_saved?:string}>}){
  const staff=await requireStaffPage("customers:manage");
  const {quoteId}=await params;if(!QUOTE_UUID.test(quoteId))notFound();
  const [query,locale,result]=await Promise.all([searchParams,getAdminLocale(),staff.client.rpc("admin_client_quote_rental",{p_action:"read",p_id:quoteId,p_version:null,p_data:null})]);
@@ -37,6 +37,11 @@ export default async function QuoteDetail({params,searchParams}:{params:Promise<
     el:"Η αποθήκευση απέτυχε. Ελέγξτε τα πεδία και ανανεώστε τη σελίδα.",
     sr:"Čuvanje nije uspelo. Proverite polja i osvežite stranicu."
   } as const)[locale]}</Feedback>}
+  {query.calendar_error&&<Feedback>Офертата е завършена, но записът в календара не е потвърден. Проверете връзката с машината и опитайте отново.</Feedback>}
+  {query.calendar_saved&&<Feedback ok>Записът в календара е потвърден.</Feedback>}
+  {q.state==="final"&&staff.roles.some(r=>r==="owner"||r==="admin")&&<form action={syncQuoteCalendar}>
+   <input type="hidden" name="id" value={q.id}/><button className={styles.secondary}>Синхронизирай с календара</button>
+  </form>}
   {query.saved&&<Feedback ok>{t("Действието е изпълнено.")}</Feedback>}
   <p><Link className={styles.secondary} href={QUOTE_PATH+"/"+q.id+"/print"} target="_blank">{t("Преглед / PDF")}</Link></p>
   {q.state==="draft"&&q.snapshot.machine.kind==="rental"&&<section className={styles.section}>
@@ -69,3 +74,4 @@ export default async function QuoteDetail({params,searchParams}:{params:Promise<
   </>}
  </AdminFrame>;
 }
+

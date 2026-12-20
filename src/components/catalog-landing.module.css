@@ -74,3 +74,12 @@
 .categoryCount{margin-left:auto;flex:none;color:#536f86;font-size:.75rem;font-variant-numeric:tabular-nums}
 :global(#main-content) .landing[data-catalog-kind="rentals"] .categorySection :global(.category-cover .visual-photo){object-fit:contain}
 @media(max-width:700px){.search .technicalGrid{grid-template-columns:1fr}}
+
+
+/* Availability sits alongside the catalogue search controls. */
+@media(min-width:1050px){
+  .search[data-availability=true]{grid-template-columns:minmax(180px,2fr) minmax(140px,1fr) minmax(125px,1fr) minmax(145px,1fr) auto}
+}
+@media(min-width:701px) and (max-width:1049px){
+  .search[data-availability=true]{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
