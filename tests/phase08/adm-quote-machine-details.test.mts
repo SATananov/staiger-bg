@@ -8,8 +8,17 @@ test('machine identity is captured for new quotes and existing drafts only',()=>
  assert.match(sql,/LEFT JOIN public.manufacturers/);
 });
 test('quote editor and print use captured machine details',()=>{
- for(const page of ['page.tsx','print/page.tsx','contract/page.tsx']){
-  const s=read('src/app/admin/workspace/client-quotes/[quoteId]/'+page);
-  assert.match(s,/machine.model/);assert.match(s,/machine.manufacturer/);
+ const base='src/app/admin/workspace/client-quotes/';
+ const editor=read(base+'[quoteId]/page.tsx');
+ assert.match(editor,/q\.snapshot\.machine\.model/);
+ assert.match(editor,/q\.snapshot\.machine\.manufacturer/);
+ for(const [page,contract] of [['print/page.tsx','false'],['contract/page.tsx','true']]){
+  const route=read(base+'[quoteId]/'+page);
+  assert.match(route,/const q=parseQuote\(data\)/);
+  assert.match(route,new RegExp('<QuoteDocument quote=\\{q\\} contract=\\{'+contract+'\\}/>'));
  }
+ const shared=read(base+'quote-document.tsx');
+ assert.match(shared,/const s=q\.snapshot/);
+ assert.match(shared,/fact\(m\.model,s\.machine\.model\)/);
+ assert.match(shared,/fact\(m\.maker,s\.machine\.manufacturer\)/);
 });

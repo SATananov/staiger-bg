@@ -7,7 +7,7 @@ test("all website drafts contain valid text in every language",()=>{
  for(const slug of pageSlugs) {
   assert.ok(isPageSlug(slug));
   assert.ok(parsePageContent(defaultPages[slug]));
-  for(const locale of pageLocales) assert.equal(defaultPages[slug][locale].sections.length,3);
+  for(const locale of pageLocales) assert.equal(defaultPages[slug][locale].sections.length,slug==="about"?7:3);
  }
 });
 test("reject incomplete translations, blank text and invalid sections",()=>{

@@ -46,7 +46,11 @@ test("view control is browser-local, synchronized, accessible and does not navig
 test("all modes retain shared HF11 media and original catalogue links", () => {
   const collection = source("src/components/public-catalog-collections.tsx");
   assert.match(collection, /<CategoryCard\b/); assert.match(collection, /<MachineCard\b/);
-  assert.match(collection, /<CategoryCover image=\{categoryGallery\(category,locale\)\[0\]\}/);
+  assert.match(collection, /<CategoryVisual slug=\{category.slug\} image=\{categoryGallery\(category,locale\)\[0\]\}/);
+  const categoryVisual=source("src/components/category-visual.tsx");
+  assert.match(categoryVisual,/shouldUsePublicWatermark\(image,"auto"\)/);
+  assert.match(categoryVisual,/\{watermark&&<Watermark\/>\}/);
+  assert.match(categoryVisual,/startsWith\("\/api\/public-catalog-media\/"\)/);
   assert.match(collection, /bestPublicVisual\(machine.images\)/);
   assert.match(collection, /<VisualMedia images=\{images\} locale=\{locale\} watermark="auto"/);
   assert.match(collection, /\/rentals\/specifications\/\$\{machine.id\}/);

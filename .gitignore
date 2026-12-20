@@ -42,3 +42,15 @@ next-env.d.ts
 
 # local M09 development build output
 /.next-m09-local/
+
+# CLEAN-01: local backups and generated tooling artifacts
+/.staiger-bg-backups/
+/.netlify/
+/.turbo/
+/.venv/
+/scripts/studio-worker/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+/supabase/.temp/
+Thumbs.db

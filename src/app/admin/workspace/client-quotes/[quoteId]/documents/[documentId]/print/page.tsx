@@ -39,7 +39,9 @@ export default async function PrintDocument({params}:{params:Promise<{quoteId:st
  return <main className={styles.page}>
   <div className={styles.tools}><Link href={rentalDocsPath(quoteId)+"/"+documentId}>← {w.back}</Link><div className={styles.buttons}><PrintButton label={print}/>{mail&&<a href={mail}>{emailLabel}</a>}</div></div>
   <article className={styles.sheet}>
-   <header className={styles.header}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={logo} alt="STAIGER BG"/>
+   <header className={styles.header}>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img src={logo} alt="STAIGER BG"/>
     <div><h1>{w.types[d.kind]}</h1><p>{d.number} · OFF-{q.number.padStart(6,"0")}{d.state==="draft"?" · "+w.draft:""}</p></div>
    </header>
    <div className={styles.parties}>
