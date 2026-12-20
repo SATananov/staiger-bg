@@ -1,0 +1,51 @@
+.layout { display:grid; gap:clamp(2rem,4vw,4rem); color:var(--color-ink); }
+.hero { position:relative; isolation:isolate; overflow:hidden; min-height:clamp(380px,39vw,580px); border-radius:16px; background:var(--color-navy); color:white; border-bottom:4px solid var(--color-red); display:flex; align-items:center; }
+.heroMedia { position:absolute; inset:0; z-index:-2; }
+.heroMedia::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,#082d58f5 0%,#082d58cb 24%,#082d5860 48%,transparent 75%); }
+.cover { object-fit:cover; }
+.heroMedia .cover { object-position:center 65%; }
+.heroCopy { width:min(48%,650px); padding:clamp(1.5rem,4vw,4rem); }
+.kicker { margin:0 0 .65rem; font-size:.75rem; font-weight:800; letter-spacing:.12em; color:var(--color-red); }
+.heroCopy .kicker { color:white; }
+.heroCopy h1 { color:white; font-size:clamp(2.2rem,4.8vw,4.8rem); margin:0 0 1rem; overflow-wrap:normal; }
+.heroCopy p:not(.kicker) { color:#e4edf5; font-size:clamp(1rem,1.4vw,1.2rem); }
+.caption { position:absolute; bottom:.5rem; right:.5rem; border-radius:4px; background:var(--color-navy); color:white; padding:.22rem .45rem; font-size:.7rem; }
+.gallery { scroll-margin-top:8rem; }
+.gallery h2,.contact h2,.more h2 { font-size:clamp(1.65rem,3vw,2.7rem); margin:0 0 1rem; }
+.grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(1rem,2vw,1.5rem); }
+.card { overflow:hidden; border:1px solid var(--color-line); border-radius:14px; background:white; box-shadow:var(--shadow-card); }
+.card:first-child { grid-column:1/-1; display:grid; grid-template-columns:1.35fr 1fr; align-items:stretch; }
+.imageButton { display:block; position:relative; width:100%; aspect-ratio:16/10; overflow:hidden; border:0; padding:0; cursor:zoom-in; background:var(--color-soft); }
+.card:first-child .imageButton { height:100%; min-height:240px; }
+.imageButton .cover { transition:transform .25s ease; }
+.imageButton:hover .cover { transform:scale(1.035); }
+.imageButton:focus-visible { outline-offset:-4px; }
+.zoom { position:absolute; top:.75rem; right:.75rem; display:grid; place-items:center; width:38px; height:38px; border-radius:6px; background:var(--color-navy); color:white; font-size:1.3rem; }
+.cardBody { padding:clamp(1.25rem,3vw,2.5rem); align-self:center; }
+.number { color:var(--color-red); font-weight:800; font-size:.85rem; }
+.card h3 { font-size:clamp(1.25rem,2.2vw,1.9rem); margin:.5rem 0; }
+.card p,.more p { color:var(--color-muted); white-space:pre-line; }
+.more { display:grid; gap:1rem; }
+.contact { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; padding:clamp(1.3rem,3vw,2.5rem); border-radius:14px; background:var(--color-navy); color:white; }
+.contact h2 { color:white; margin:0; }
+.actions,.dialogNav,.dialogHeader { display:flex; gap:.75rem; align-items:center; flex-wrap:wrap; }
+.dialog { position:fixed; inset:0; margin:auto; width:min(1100px,94vw); max-width:none; max-height:92dvh; overflow:auto; padding:1rem; border:1px solid var(--color-line); border-radius:12px; background:var(--color-navy); color:white; }
+.dialog:not([open]) { display:none; }
+.dialog::backdrop { background:#041d39c9; }
+.dialogHeader,.dialogNav { justify-content:space-between; }
+.dialogHeader { margin-bottom:.75rem; }
+.dialog button { min-height:44px; min-width:44px; padding:.5rem .85rem; border:1px solid #ffffff65; border-radius:6px; background:#ffffff15; color:white; cursor:pointer; font-weight:700; }
+.large { position:relative; width:100%; height:min(62dvh,650px); background:#041d39; }
+.contain { object-fit:contain; }
+.dialogNav { margin-top:.75rem; }
+.dialogNote { margin:.5rem 0 0; font-size:.8rem; color:#d5e4f0; }
+@media(max-width:850px) {
+ .hero { display:block; min-height:0; }
+ .heroMedia { position:relative; inset:auto; z-index:0; aspect-ratio:3/2; }
+ .heroMedia::after { display:none; }
+ .heroCopy { width:100%; }
+ .grid { grid-template-columns:1fr; }
+ .card:first-child { display:block; grid-column:auto; }
+ .card:first-child .imageButton { height:auto; min-height:0; }
+}
+@media(prefers-reduced-motion:reduce) { .imageButton .cover { transition:none; } }
