@@ -28,7 +28,7 @@ export function DashboardWorkspaces({roles}:{roles:StaffRole[]}){
   <div className={styles.heading}><h2 id="dashboard-workspaces-title">{c.title}</h2><p>{c.lead}</p></div>
   <div className={styles.grid}>{links.map(href=>{
    const i=order.indexOf(href);
-   return <Link key={href} href={href} className={styles.card}>
+   return <Link prefetch={false} key={href} href={href} className={styles.card}>
     <span className={styles.icon} aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[i]}/></svg></span>
     <strong>{c.labels[i]}</strong><span className={styles.description}>{c.descriptions[i]}</span><span className={styles.arrow} aria-hidden="true">→</span>
    </Link>;

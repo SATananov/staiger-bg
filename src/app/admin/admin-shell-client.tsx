@@ -41,7 +41,7 @@ export function AdminShellClient({ children, email, roles, isSystemAdmin = false
       <button className={styles.menuToggle} type="button" aria-expanded={mobileOpen} aria-controls="admin-sidebar" aria-label={mobileOpen ? t("Затвори навигацията") : t("Отвори навигацията")} onClick={() => setMobileOpen((open) => !open)}>
         <span aria-hidden="true">{mobileOpen ? "×" : "☰"}</span>
       </button>
-      <Link href="/admin" className={styles.shellBrand} aria-label="STAIGER BG — администрация">
+      <Link prefetch={false} href="/admin" className={styles.shellBrand} aria-label="STAIGER BG — администрация">
         <Image src="/images/brand/logo-master-white.svg" alt="STAIGER BG" width={148} height={46} priority />
         <span>{t("АДМИНИСТРАЦИЯ")}</span>
       </Link>
@@ -57,7 +57,7 @@ export function AdminShellClient({ children, email, roles, isSystemAdmin = false
               <summary><span className={styles.navGroupLabel}>{t(group.label)}</span><span className={styles.navGroupGlyph} aria-hidden="true">{t(group.label).slice(0, 1)}</span></summary>
               <ul>{group.items.map((item) => {
                 const isActive = item.href === pathname || (item.href !== "/admin" && pathname.startsWith(`${item.href}/`));
-                return <li key={item.href}><Link href={item.href} title={t(item.label)} aria-current={isActive ? "page" : undefined} className={isActive ? styles.navActive : undefined} onClick={() => setMobileOpen(false)}><span className={styles.navItemLabel}>{t(item.label)}</span><span className={styles.navItemGlyph} aria-hidden="true">{t(item.label).slice(0, 1)}</span></Link></li>;
+                return <li key={item.href}><Link prefetch={false} href={item.href} title={t(item.label)} aria-current={isActive ? "page" : undefined} className={isActive ? styles.navActive : undefined} onClick={() => setMobileOpen(false)}><span className={styles.navItemLabel}>{t(item.label)}</span><span className={styles.navItemGlyph} aria-hidden="true">{t(item.label).slice(0, 1)}</span></Link></li>;
               })}</ul>
             </details>)}
           </nav>
