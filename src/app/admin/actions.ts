@@ -96,7 +96,7 @@ export async function activateInvitationAction(): Promise<void> {
   if (userError || !user.user) redirect("/admin/login?expired=1");
   const { error } = await supabase.rpc("phase06_activate_staff_invitation");
   if (error) redirect("/admin/denied?invite=1");
-  redirect("/admin/mfa/enroll");
+  redirect("/admin/password/update?setup=1");
 }
 
 export async function inviteStaffAction(formData: FormData): Promise<void> {
