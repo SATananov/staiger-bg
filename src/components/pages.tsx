@@ -105,7 +105,7 @@ export function HomePage({locale}:{locale:Locale}) {
 async function CatalogPageContent({locale,kind,query}:{locale:Locale;kind:CatalogKind;query:Search}) {
   const cloud=await readEnabledCloudCatalog(locale),snapshot=cloud?null:await readLegacyCatalog(),cats=orderCatalogCategories(cloud?cloudCategories(cloud,kind):snapshot?legacyCategories(snapshot,kind,locale):getCategories(kind,locale));
   const catalogMachines=cloud?cloud.offers.map(o=>o.machine):snapshot?snapshot.offers.filter(o=>o.kind===kind).map(o=>offerMachine(o,locale)):[];
-  const index=buildCatalogFacets(cats,catalogMachines,locale);
+  const index=buildCatalogFacets(cats,catalogMachines,locale,cloud?.filterDefinitions);
   const counts=cloud||snapshot?catalogCategoryCounts(cats,catalogMachines):undefined;
   const categoryCards=cloud?<DeferredCloudCategories categories={cats} candidates={cloudCoverCandidates(cloud,cats)} locale={locale} className="catalog-categories" catalogOnly/>:<CategoryCollection categories={cats} locale={locale} className="catalog-categories" catalogOnly/>;
   const offers=cloud?<CloudCatalogGrid catalog={cloud} kind={kind} locale={locale} categories={cats} query={query}/>:snapshot?<LegacyGrid snapshot={snapshot} kind={kind} locale={locale} categories={cats} query={query}/>:<><CatalogFilters categories={cats} locale={locale}/><EmptyState title={getDictionary(locale).labels.noInventory} description={publicCopy[locale].contactOffer}/></>;

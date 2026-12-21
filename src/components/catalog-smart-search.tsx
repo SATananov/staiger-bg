@@ -1,5 +1,5 @@
 "use client";
-import {useState} from "react";
+import {useId,useState} from "react";
 import {availabilityOptions,availabilityCopy,parseAvailability} from "@/services/catalog-availability";
 import Link from "next/link";
 import type {Locale} from "@/config/locales";
@@ -23,6 +23,8 @@ export function CatalogSmartSearch({locale,categories,query,index,action,selecte
   const value=(key:string)=>typeof query[key]==="string"?query[key] as string:"";
   const facets=facetsFor(index,category);
   const applied=category===selected?parseCatalogFilters(query,facets):[];
+  const [technicalOpen,setTechnicalOpen]=useState(applied.length>0);
+  const technicalId=useId();
   const hasFilters=Boolean(value("q").trim()||value("sort")==="title"||(!fixedCategory&&selected)||applied.length||(availabilityFilter&&parseAvailability(value("availability"))));
   const label=(title:string,unit:string)=>unit?title+" ("+unit+")":title;
   return <form className={styles.search} data-fixed-category={fixedCategory?"true":"false"} data-availability={availabilityFilter?"true":"false"} action={action} method="get">
@@ -34,25 +36,27 @@ export function CatalogSmartSearch({locale,categories,query,index,action,selecte
       {availabilityOptions.map(status=><option key={status} value={status}>{availabilityCopy[locale][status]}</option>)}
     </select></label>}
     <button className="button button--primary" type="submit">{t.actions.search}</button>
-    <details key={category} className={styles.technical} open={category!==""}>
-      <summary>{c.title}{applied.length>0&&<span className={styles.filterCount}> ({applied.length})</span>}</summary>
+    <div className={styles.technical}>
+      <button type="button" className={styles.technicalToggle} aria-expanded={technicalOpen} aria-controls={technicalId} onClick={()=>setTechnicalOpen(open=>!open)}><span aria-hidden="true">{technicalOpen?"▾":"▸"}</span> {c.title}{applied.length>0&&<span className={styles.filterCount}> ({applied.length})</span>}</button>
+      <div id={technicalId} hidden={!technicalOpen}>
       {!category?<p>{c.choose}</p>:facets.length===0?<p>{c.none}</p>:<>
         <p>{c.help}</p>
         <div className={styles.technicalGrid}>{facets.map(facet=>{
           const active=applied.find(item=>item.facet.id===facet.id);
-          return facet.kind==="number"?<fieldset key={facet.id} className={styles.facet}>
-            <legend>{label(facet.label,facet.unit)}</legend>
-            <small>{c.range}: {facet.low.toLocaleString(locale)} – {facet.high.toLocaleString(locale)}</small>
+          return facet.kind==="number"?<div key={facet.id} className={styles.facet} role="group" aria-label={label(facet.label,facet.unit)}>
+            <strong className={styles.facetTitle}>{label(facet.label,facet.unit)}</strong>
+            {facet.low!==null&&facet.high!==null&&<small>{c.range}: {facet.low.toLocaleString(locale)} – {facet.high.toLocaleString(locale)}</small>}
             <div className={styles.rangeInputs}>
               <label>{c.min}<input name={technicalParam(facet,"min")} type="number" step="any" defaultValue={active?.min??""}/></label>
               <label>{c.max}<input name={technicalParam(facet,"max")} type="number" step="any" defaultValue={active?.max??""}/></label>
             </div>
-          </fieldset>:<fieldset key={facet.id} className={styles.facet}><legend>{facet.label}</legend><label><span className={styles.srOnly}>{facet.label}</span><select name={technicalParam(facet,"choice")} defaultValue={active?.choice??""}><option value="">{c.any}</option>{facet.choices.map(choice=><option key={choice} value={choice}>{choice}</option>)}</select></label></fieldset>;
+          </div>:<div key={facet.id} className={styles.facet} role="group" aria-label={label(facet.label,facet.unit)}><strong className={styles.facetTitle}>{facet.label}</strong><label><span className={styles.srOnly}>{facet.label}</span><select name={technicalParam(facet,"choice")} defaultValue={active?.choice??""}><option value="">{c.any}</option>{facet.choices.map(choice=><option key={choice} value={choice}>{choice}</option>)}</select></label></div>;
         })}</div>
         {applied.some(f=>f.invalid)&&<p role="alert">{c.invalid}</p>}
         <button className="button button--primary" type="submit">{t.actions.search}</button>
       </>}
-    </details>
+      </div>
+    </div>
     {hasFilters&&<Link className={styles.reset} href={action}>{catalogVisualCopy[locale].reset}</Link>}
   </form>;
 }

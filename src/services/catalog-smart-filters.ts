@@ -3,7 +3,7 @@ import type { EquipmentCategory, Machine, MachineSpecification } from "../types/
 
 export type CatalogQuery = Record<string, string | string[] | undefined>;
 type FacetBase = { id: string; key: string; unit: string; label: string; count: number };
-export type CatalogFacet = FacetBase & ({ kind: "number"; low: number; high: number } | { kind: "choice"; choices: string[] });
+export type CatalogFacet = FacetBase & ({ kind: "number"; low: number | null; high: number | null } | { kind: "choice"; choices: string[] });
 export type CatalogFacetIndex = Record<string, CatalogFacet[]>;
 type CatalogMachine = Pick<Machine, "categoryId" | "kind" | "specifications">;
 export type ActiveFacet = { facet: CatalogFacet; min?: number; max?: number; choice?: string; invalid: boolean };
@@ -25,7 +25,10 @@ function matchingSpecs(machine: CatalogMachine, facet: Pick<FacetBase, "key" | "
 
 // Only use same-kind, same-category, already published/catalogue-projected data.
 // Never merge different units or infer missing values.
-export function buildCatalogFacets(categories: readonly EquipmentCategory[], machines: readonly CatalogMachine[], locale: Locale): CatalogFacetIndex {
+export type CatalogFilterDefinition = {categoryId:string; key:string; label:string; unit:string};
+// Units used for quantitative specifications. Unrecognized units require recorded values.
+const numericUnit = /^(kg|t|ton|tonne|g|m|mm|cm|km|m2|m3|m²|m³|kw|w|hp|kva|v|a|ah|kwh|l|l\/min|bar|kn|rpm|km\/h|m\/s|h|min|s|%|°)$/i;
+export function buildCatalogFacets(categories: readonly EquipmentCategory[], machines: readonly CatalogMachine[], locale: Locale, definitions: readonly CatalogFilterDefinition[] = []): CatalogFacetIndex {
   return Object.fromEntries(categories.map(category => {
     const groups = new Map<string, { base: FacetBase; values: (string | number)[] }>();
     for (const machine of machines) {
@@ -55,6 +58,14 @@ export function buildCatalogFacets(categories: readonly EquipmentCategory[], mac
         const booleans = choices.every(v => yesNo[locale].includes(v));
         if ((booleans || choices.length >= 2) && choices.length <= 8 && choices.every(v=>v.length<=48)) facets.push({ ...base, kind: "choice", choices });
       }
+    }
+    // Approved category definitions can offer a range input before any machine
+    // has a value. Never invent bounds or combine different units.
+    for (const definition of definitions) {
+      if (definition.categoryId !== category.id || !numericUnit.test(definition.unit)) continue;
+      const id=JSON.stringify([category.slug,definition.key,definition.unit]);
+      if (!groups.has(id) && !facets.some(facet=>facet.id===id))
+        facets.push({id,key:definition.key,label:definition.label,unit:definition.unit,count:0,kind:"number",low:null,high:null});
     }
     return [category.slug, facets.sort((a,b)=>Number(priority.test(b.key))-Number(priority.test(a.key)) || b.count-a.count || a.id.localeCompare(b.id)).slice(0,maxFacets)];
   }));

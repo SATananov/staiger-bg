@@ -17,7 +17,8 @@ export type CatalogTable = keyof typeof catalogTables;
 export type Row = Record<string, unknown>;
 export type CatalogRows = Record<CatalogTable, Row[]>;
 export type CloudOffer = { code: string; machineId: string; machine: Machine };
-export type CloudCatalog = { categories: EquipmentCategory[]; offers: CloudOffer[] };
+export type CloudFilterDefinition = {categoryId:string; key:string; label:string; unit:string};
+export type CloudCatalog = { categories: EquipmentCategory[]; offers: CloudOffer[]; filterDefinitions?:CloudFilterDefinition[] };
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const id = (v: unknown): v is string => typeof v === "string" && uuid.test(v);
@@ -84,5 +85,12 @@ export function projectCloudCatalog(rows: CatalogRows, locale: Locale): CloudCat
     const specifications = (specsByMachine.get(r.machine_id) ?? []).sort((a,b) => a.order - b.order || a.item.key.localeCompare(b.item.key)).map(s => s.item);
     offers.push({ code, machineId: r.machine_id, machine: { id: listingId, slug: listingId, kind, categoryId: m.category_id, title, description: text(lt?.description) ?? text(mt?.description) ?? null, model: text(m.model, 240) ?? null, specifications, images: [], documents: [], isDemonstration: false } });
   }
-  return { categories: [...categories.values()].sort((a,b) => sortNumber(cats.get(a.id)?.sort_order) - sortNumber(cats.get(b.id)?.sort_order) || a.slug.localeCompare(b.slug)), offers };
+  const visibleCategoryIds = new Set([...categories.values()].map(category=>category.id));
+  const filterDefinitions:CloudFilterDefinition[] = [];
+  for (const [definitionId, definition] of definitions) {
+    const categoryId=definition.category_id, key=text(definition.stable_key,120), unit=text(definition.unit_code,30), label=text(labels.get(definitionId)?.label,240);
+    if (typeof categoryId==="string" && visibleCategoryIds.has(categoryId) && key && unit && label)
+      filterDefinitions.push({categoryId,key,unit,label});
+  }
+  return { ...(filterDefinitions.length?{filterDefinitions}:{}), categories: [...categories.values()].sort((a,b) => sortNumber(cats.get(a.id)?.sort_order) - sortNumber(cats.get(b.id)?.sort_order) || a.slug.localeCompare(b.slug)), offers };
 }

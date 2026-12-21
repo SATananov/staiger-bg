@@ -19,7 +19,7 @@ const copy={bg:{results:"Предложения",title:"По наименова�
 export async function CloudCatalogGrid({catalog,kind,locale,categories,category,query={}}:{catalog:CloudCatalog;kind:CatalogKind;locale:Locale;categories:EquipmentCategory[];category?:string;query?:Search}) {
   const t=getDictionary(locale),q=param(query,"q").slice(0,120),requested=param(query,"category"),selected=category??(categories.some(c=>c.slug===requested)?requested:""),sort=param(query,"sort")==="title"?"title":"";
   const availability=parseAvailability(param(query,"availability"));
-  const index=buildCatalogFacets(categories,catalog.offers.map(offer=>offer.machine),locale);
+  const index=buildCatalogFacets(categories,catalog.offers.map(offer=>offer.machine),locale,catalog.filterDefinitions);
   const active=parseCatalogFilters(query,facetsFor(index,selected));
   const result=pageOffers(selectCloudOffers(catalog,kind,selected||undefined,q,sort,locale).filter(offer=>matchesCatalogFilters(offer.machine,active)&&matchesAvailability(offer.machine.calendar,availability)),param(query,"page"));
   const machines=result.items.map(offer=>offer.machine);
