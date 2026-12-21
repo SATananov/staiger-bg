@@ -1,0 +1,14 @@
+.library{display:grid;gap:1.2rem}
+.library header h3,.group h4,.card h5{margin:0;color:#103452}
+.library header p{color:#466177;line-height:1.55;max-width:75ch}
+.library a{color:#a71226;font-weight:700;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:44px}
+.library a:focus-visible{outline:2px solid #103452;outline-offset:3px}
+.group{border-top:1px solid #c5d5e2;padding-top:1rem}
+.group h4{font-size:1.1rem;margin-bottom:.75rem}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem}
+.card{background:white;border:1px solid #c5d5e2;border-radius:10px;padding:1rem;display:flex;flex-direction:column;justify-content:space-between}
+.card h5{font-size:1rem;line-height:1.4}
+.actions{display:flex;flex-wrap:wrap;gap:0 1rem;margin-top:.4rem;font-size:.85rem}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.grid{grid-template-columns:1fr}}
+

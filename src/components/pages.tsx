@@ -6,6 +6,8 @@ import catalogStyles from "./catalog-landing.module.css";
 import { CatalogSmartSearch } from "@/components/catalog-smart-search";
 import { buildCatalogFacets, facetsFor, parseCatalogFilters, matchesCatalogFilters, appendCatalogFilters, orderCatalogCategories, catalogCategoryCounts } from "@/services/catalog-smart-filters";
 import { CatalogLanding } from "@/components/catalog-landing";
+import { RentalGuide } from "@/components/rental-guide";
+import { rentalGuideCopy } from "@/components/rental-guide-copy";
 import {ContactDirectory} from "@/components/contact-directory";
 import {SiteContentPage} from "@/components/site-content-page";
 import {publishedPage} from "@/lib/site-content/public";
@@ -114,7 +116,7 @@ async function CatalogPageContent({locale,kind,query}:{locale:Locale;kind:Catalo
 
 export function CatalogPage({locale,kind,query={}}:{locale:Locale;kind:CatalogKind;query?:Search}) {
   const t=getDictionary(locale),title=kind==="sales"?t.labels.salesTitle:t.labels.rentalsTitle;
-  return <main id="main-content" className="page"><Container><Breadcrumbs locale={locale} items={[{label:title}]}/><div className={catalogStyles.hero}><Image src={kind==="sales"?"/images/demo/slides/sales.webp":"/images/demo/slides/rentals.webp"} alt="" fill sizes="(max-width: 700px) 100vw, 1280px" unoptimized loading="eager" className={catalogStyles.heroImage}/><div className={catalogStyles.heroCopy}><SectionHeading level="h1" title={title} lead={kind==="sales"?t.home.salesLead:t.home.rentalsLead}/><Link className={catalogStyles.heroLink} href={hrefFor(locale,kind==="sales"?"/rentals":"/sales")}>{kind==="sales"?t.actions.rentals:t.actions.sales} <span aria-hidden="true">→</span></Link></div></div><Suspense fallback={<CatalogLoading locale={locale}/>}><CatalogPageContent locale={locale} kind={kind} query={query}/></Suspense></Container></main>;
+  return <main id="main-content" className="page"><Container><Breadcrumbs locale={locale} items={[{label:title}]}/><div className={catalogStyles.hero}><Image src={kind==="sales"?"/images/demo/slides/sales.webp":"/images/demo/slides/rentals.webp"} alt="" fill sizes="(max-width: 700px) 100vw, 1280px" unoptimized loading="eager" className={catalogStyles.heroImage}/><div className={catalogStyles.heroCopy}><SectionHeading level="h1" title={title} lead={kind==="sales"?t.home.salesLead:t.home.rentalsLead}/><Link className={catalogStyles.heroLink} href={hrefFor(locale,kind==="sales"?"/rentals":"/sales")}>{kind==="sales"?t.actions.rentals:t.actions.sales} <span aria-hidden="true">→</span></Link>{kind==="rentals"&&<a className={catalogStyles.heroGuideLink} href="#rental-guide">{rentalGuideCopy[locale].title} <span aria-hidden="true">↓</span></a>}</div></div><Suspense fallback={<CatalogLoading locale={locale}/>}><CatalogPageContent locale={locale} kind={kind} query={query}/></Suspense>{kind==="rentals"&&<RentalGuide locale={locale}/>}</Container></main>;
 }
 export async function CategoryPage({locale,kind,slug,query={}}:{locale:Locale;kind:CatalogKind;slug:string;query?:Search}) {
   const cloud=await readEnabledCloudCatalog(locale),snapshot=cloud?null:await readLegacyCatalog(),t=getDictionary(locale),category=cloud?cloudCategories(cloud,kind).find(c=>c.slug===slug):snapshot?legacyCategories(snapshot,kind,locale).find(c=>c.slug===slug):getCategory(kind,slug,locale);if(!category)notFound();const root=kind==="sales"?"/sales":"/rentals";

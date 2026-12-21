@@ -1,0 +1,35 @@
+.guide{margin:clamp(2rem,5vw,4rem) 0;padding:clamp(1rem,3vw,2.4rem);border:1px solid #c5d5e2;border-radius:16px;background:#f4f8fb;color:#123452}
+.guide h2,.guide h3,.guide h4,.sheet h1{color:#103452;margin:0}
+.guide h2,.sheet h1{font-size:clamp(1.7rem,3vw,2.6rem)}
+.guide h3{margin-top:2rem;font-size:1.35rem}
+.guide p,.sheet p{line-height:1.55}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem;list-style:none;padding:0;margin:1.4rem 0}
+.steps li,.card{border:1px solid #cedae4;border-radius:12px;background:white;padding:1rem}
+.steps li span{display:grid;place-items:center;background:#103452;color:white;border-radius:50%;width:2rem;height:2rem;font-weight:700}
+.steps p,.card p{margin:.65rem 0 0}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.85rem;margin-top:1rem}
+.card{display:flex;flex-direction:column;align-items:flex-start}
+.card h4{font-size:1.05rem}
+.card p{flex:1}
+.card a,.controls a{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;color:#a71226;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.notice{color:#466177;font-size:.9rem}
+.samplePage{max-width:800px;margin:1rem auto 3rem}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1rem}
+.controls button{min-height:44px;padding:.65rem 1rem;border:0;border-radius:8px;background:#103452;color:white;font:inherit;font-weight:700;cursor:pointer}
+.sheet{background:white;border:1px solid #c5d5e2;border-radius:12px;padding:clamp(1rem,4vw,2.5rem);color:#123452}
+.stamp{font-size:.85rem;font-weight:700;color:#a71226}
+.sheet dl{margin:1.5rem 0}
+.sheet dl div{display:grid;grid-template-columns:1fr 2fr;gap:1rem;padding:.7rem 0;border-bottom:1px solid #d5dfe6}
+.sheet dt{font-weight:700}
+.sheet dd{margin:0;overflow-wrap:anywhere}
+@media(max-width:850px){.steps,.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.steps,.cards{grid-template-columns:1fr}}
+@media print{
+ :global(body):has(.samplePage) *{visibility:hidden}
+ :global(body):has(.samplePage) .sheet,:global(body):has(.samplePage) .sheet *{visibility:visible}
+ .sheet{position:absolute;inset:0 auto auto 0;width:100%;border:0;border-radius:0;padding:0;box-shadow:none}
+ .controls{display:none}
+}
+
+
+.guide{scroll-margin-top:6rem}
