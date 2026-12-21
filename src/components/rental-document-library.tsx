@@ -8,6 +8,7 @@ const copy={
  sr:{title:"Primeri dokumenata",note:"Primeri na izabranom jeziku. Uslovi se dogovaraju ponudom i ugovorom. Pre potpisivanja potreban je pravni pregled.",view:"Pogledaj PDF",download:"Preuzmi",all:"Ceo pregled",groups:["Ponuda i ugovor","Predaja i vraćanje","Promene i događaji","Završetak"],names:["Ponuda za najam","Prihvatanje ponude","Ugovor o najmu","Aneks produženja","Zapisnik o predaji","Zapisnik o vraćanju","Transportni zapisnik","Izveštaj o incidentu","Zapisnik o oštećenju","Zapisnik o zastoju","Zapisnik o zameni","Zapisnik o priboru","Konačni obračun najma","Aneks komercijalnih uslova","Popis tehničkih dokumenata"]}
 };
 const groups=[[0,1,2,3,13],[4,5,6,14],[7,8,9,10,11],[12]];
+const disclosureCopy={bg:["Виж всички документи","Скрий документите"],en:["View all documents","Hide documents"],el:["Δείτε όλα τα έγγραφα","Απόκρυψη εγγράφων"],sr:["Pogledaj sve dokumente","Sakrij dokumente"]};
 
 export function RentalDocumentLibrary({locale}:{locale:Locale}){
  const c=copy[locale];
@@ -16,6 +17,9 @@ export function RentalDocumentLibrary({locale}:{locale:Locale}){
   <header><h3>{c.title}</h3><p>{c.note}</p>
    <a href={base+"STAIGER_BG_Rental_Documents_Review.pdf"} target="_blank" rel="noopener noreferrer">{c.all} ↗</a>
   </header>
+  <details className={styles.documentDisclosure}>
+   <summary><span className={styles.whenClosed}>{disclosureCopy[locale][0]}</span><span className={styles.whenOpen}>{disclosureCopy[locale][1]}</span></summary>
+   <div className={styles.documentCards}>
   {groups.map((indices,g)=><section key={g} className={styles.group}>
    <h4>{c.groups[g]}</h4>
    <div className={styles.grid}>{indices.map(i=>{
@@ -29,6 +33,8 @@ export function RentalDocumentLibrary({locale}:{locale:Locale}){
     </article>;
    })}</div>
   </section>)}
+   </div>
+  </details>
  </div>;
 }
 

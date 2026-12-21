@@ -12,3 +12,9 @@
 @media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.grid{grid-template-columns:1fr}}
 
+
+.documentDisclosure > summary{cursor:pointer;display:list-item;list-style-position:inside;width:fit-content;max-width:100%;padding:.65rem 1rem;border:1px solid #b7c9d7;border-radius:8px;color:#103452;background:#fff;font-weight:700;min-height:44px}
+.documentDisclosure > summary:focus-visible{outline:2px solid #103452;outline-offset:3px}
+.documentDisclosure .whenOpen,.documentDisclosure[open] .whenClosed{display:none}
+.documentDisclosure[open] .whenOpen{display:inline}
+.documentCards{display:grid;gap:1.2rem;margin-top:1rem}
