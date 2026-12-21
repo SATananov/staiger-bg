@@ -1,3 +1,4 @@
+import { isLastPostgrestPage } from "./postgrest-pagination.ts";
 import type { Locale } from "../../config/locales";
 import type { CatalogKind, EquipmentCategory } from "../../types/equipment";
 import { catalogTables, cloudLocales, projectCloudCatalog, type CatalogRows, type CatalogTable, type Row } from "./model.ts";
@@ -32,7 +33,7 @@ export function createAnonymousCatalogReader(config: { url: string; key: string 
     for (let offset = 0; offset < MAX_ROWS; ) {
       query.set("offset", String(offset)); query.set("limit", String(PAGE));
       const url = new URL(`/rest/v1/${table}?${query}`, origin);
-      const response = await fetcher(url, { method: "GET", headers: { ...headers, Accept: "application/json" }, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000) });
+      const response = await fetcher(url, { method: "GET", headers: { ...headers, Accept: "application/json", Prefer: "count=exact" }, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000) });
       if (!response.ok) throw Error(`Cloud catalog read failed: ${table} (${response.status})`);
       const page: unknown = await response.json();
       if (!Array.isArray(page) || page.length > PAGE) throw Error(`Invalid cloud catalog response: ${table}`);
@@ -42,6 +43,7 @@ export function createAnonymousCatalogReader(config: { url: string; key: string 
         seen.add(row.id); result.push(row);
       }
       // Do not assume that a short page is the end: PostgREST can apply a smaller server row limit.
+      if (isLastPostgrestPage(response.headers.get("content-range"), offset, page.length)) return result;
       offset += page.length;
     }
     throw Error(`Cloud catalog row limit reached: ${table}`);
