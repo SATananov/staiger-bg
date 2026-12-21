@@ -45,8 +45,9 @@ export function CalendarWorkspace({machines,entries,today}:{machines:CalendarMac
  const [search,setSearch]=useState("");
  const [filter,setFilter]=useState("");
  const [week,setWeek]=useState(()=>monday(today));
- const [editing,setEditing]=useState<CalendarMachine|null>(null);
- useEffect(()=>{setEditing(null);},[machines]);
+ const [editingId,setEditingId]=useState<string|null>(null);
+ const editing=machines.find(m=>m.machine_id===editingId)??null;
+
  const shown=machines.filter(m=>(!filter||m.status===filter)&&[m.code,m.title].some(v=>v.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())));
  const days=Array.from({length:7},(_,i)=>shift(week,i));
  return <div className={styles.workspace}>
@@ -62,7 +63,7 @@ export function CalendarWorkspace({machines,entries,today}:{machines:CalendarMac
    <thead><tr><th>Машина</th><th>Статус</th><th>До дата</th><th>Управление</th><th>Действие</th></tr></thead>
    <tbody>{shown.map(m=><tr key={m.machine_id}><th><div className={visualStyles.cell}><MachineThumbnail preview={m.preview} label={m.title} link={!!m.preview}/><div><Link href={"/admin/workspace/machines/"+m.machine_id}>{m.code}</Link><small>{m.title}</small></div></div></th>
     <td><Badge status={m.status}/></td><td>{dateText(m.ends_on)}{m.source==="automatic"&&<small>Изтекъл срок</small>}</td>
-    <td>{m.source==="override"?"Ръчно":"Автоматично"}</td><td>{m.listing_id?<button onClick={()=>setEditing(m)}>Промени</button>:<Link href={"/admin/workspace/machines/"+m.machine_id}>Отвори досие</Link>}</td>
+    <td>{m.source==="override"?"Ръчно":"Автоматично"}</td><td>{m.listing_id?<button onClick={()=>setEditingId(m.machine_id)}>Промени</button>:<Link href={"/admin/workspace/machines/"+m.machine_id}>Отвори досие</Link>}</td>
    </tr>)}</tbody></table>{!shown.length&&<p>Няма машини по тези филтри.</p>}</div>:
    <section className={styles.calendar}><div className={styles.weekNav}><button onClick={()=>setWeek(shift(week,-7))}>← Предишна</button>
     <button onClick={()=>setWeek(monday(today))}>Тази седмица</button><button onClick={()=>setWeek(shift(week,7))}>Следваща →</button></div>
@@ -71,7 +72,7 @@ export function CalendarWorkspace({machines,entries,today}:{machines:CalendarMac
      {entries.filter(e=>m.listing_ids.includes(e.listing_id)&&e.starts_on<=d&&(!e.ends_on||e.ends_on>=d)).map(e=><div key={e.source+e.id}><Badge status={e.status}/></div>)}
     </td>)}</tr>)}</tbody></table></div>
    </section>}
-  {editing&&<EditDialog machine={editing} today={today} close={()=>setEditing(null)}/>}
+  {editing&&<EditDialog machine={editing} today={today} close={()=>setEditingId(null)}/>}
  </div>;
 }
 

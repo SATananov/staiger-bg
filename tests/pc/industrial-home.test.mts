@@ -7,7 +7,7 @@ test("V2 starts on sales and preloads its existing hero image", () => {
   const hero = source("src/components/hero-slider.tsx");
   assert.match(hero, /initialSlide = HERO_SECTIONS.indexOf\("sales"\)/);
   assert.match(hero, /useState\(initialSlide\)/);
-  assert.match(hero, /preload=\{active===initialSlide\}/);
+  assert.match(hero, /fetchPriority=\{active===initialSlide\?"high":"auto"\}/);
 });
 
 test("V2 finder is immediately available and submits to the existing localized catalog", () => {

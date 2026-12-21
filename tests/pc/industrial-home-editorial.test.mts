@@ -50,7 +50,7 @@ test("services use three distinct existing context images and empty home invento
   assert.ok(images.every(assetExists));
   const home = source("src/components/pages.tsx").split("async function HomePageContent(")[1].split("export function HomePage(")[0];
   assert.match(home,/featuredMachines.length>0&&<section/);
-  assert.match(home,/selectCloudOffers\(cloud,"sales"/);
+  assert.match(home,/readEnabledCloudNavigation\(locale\)/);
   assert.ok(home.includes("visualCopy[locale].representative"));
 });
 

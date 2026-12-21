@@ -48,7 +48,7 @@ test("availability list exposes existing rental and sale status vocabulary", asy
 
 test("offer edit links open the matching dossier section", async () => {
   const page = await source("../../src/app/admin/workspace/[module]/page.tsx");
-  assert.ok(page.includes("?tab=${kind}"));
+  assert.ok((await source("../../src/app/admin/workspace/machines/offer-visual.tsx")).includes("?tab=${kind}"));
   assert.ok(page.includes("?tab=${r.kind}"));
 });
 

@@ -70,7 +70,7 @@ test("settings are functional, role-scoped and leave public site unchanged",asyn
  assert.match(actions,/requireStaffPage\("staff:manage"\)/);
  assert.match(actions,/httpOnly:true/);
  assert.match(shell,/preferences.density==="compact"/);
- assert.match(shell,/showCount=\{preferences.reminders\}/);
+ assert.match(shell,/<HeaderTools[^>]*reminders=\{preferences.reminders\}/);
  assert.match(staff,/PAGE_SIZE=preferences.pageSize/);
  assert.match(page,/Записването не променя публичния сайт/);
 });

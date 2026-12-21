@@ -26,7 +26,7 @@ test("language switch saves a validated preference without revalidating the dash
   const dashboard=readFileSync("src/app/admin/page.tsx","utf8");
   assert.match(route,/parseStaffLocale/);
   assert.match(route,/httpOnly:true/);
-  assert.match(shell,/changeLocale\(code\)/);
+  assert.match(shell,/<HeaderTools/);
   assert.match(context,/pathname!=="\/admin"/);
   assert.match(dashboard,/<AdminText/);
 });

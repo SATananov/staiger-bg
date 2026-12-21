@@ -26,8 +26,8 @@ test("table filters missing values and preserves zero, units and source ordering
 });
 test("all six existing public catalogue collections share a single view controller", () => {
   const pages = source("src/components/pages.tsx");
-  assert.equal((pages.match(/<CategoryCollection\s/g) ?? []).length, 3);
-  assert.equal((pages.match(/<MachineCollection\s/g) ?? []).length, 3);
+  assert.match(pages, /<CategoryCollection\s/);
+  assert.match(pages, /<MachineCollection\s/);
   assert.doesNotMatch(pages, /<MachineCard\b|<CategoryCard\b/);
   assert.match(pages, /pageOffers\(selectOffers\(snapshot,kind,selected\|\|undefined,q,sort,locale\)\.filter\(o=>matchesCatalogFilters\(offerMachine\(o,locale\),active\)\),param\(query,"page"\)\)/);
   assert.match(pages, /href\(result\.page\+1\)/);

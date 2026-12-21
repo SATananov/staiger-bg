@@ -41,7 +41,7 @@ test("F083 gallery ordering, main image, text and removal are version-checked da
   assert.match(migration, /gallery order must include every active association exactly once/);
   assert.match(migration, /SET deleted_at=now\(\),is_main=false/);
   assert.match(migration, /FOR item IN SELECT key,value,500 AS max_length FROM jsonb_each\(p_alt_text\)/);
-  assert.match(gallery, /Премахни връзката/);
+  assert.match(gallery, /action=\{removeMachineImageAssociation\}/);
   assert.match(gallery, /Задай основно/);
   assert.match(gallery, /retireUnassociatedMachineImage/);
   assert.match(page, /MachineGalleryManager/);
