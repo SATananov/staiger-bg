@@ -18,7 +18,7 @@ import { HERO_SECTIONS, type HeroSection } from "@/services/legacy-catalog/hero-
 import { DesktopNavigation } from "@/components/desktop-navigation";
 import { LanguageSwitcher,MobileNavigation,MobileShortcutNavigation } from "@/components/navigation";
 import { Container } from "@/components/ui";
-export function BrandWordmark({locale,footer=false}:{locale:Locale;footer?:boolean}) { const t=getDictionary(locale);return <Link className={`brand-wordmark${footer?" brand-wordmark--footer":""}`} href={hrefFor(locale,"")} aria-label={`${brand.name} — ${t.brand.slogan}`}><Image src={"/images/brand/logo-master-white.svg"} alt={brand.name} width={640} height={150} unoptimized priority={!footer}/><span className="brand-wordmark__descriptor">{t.brand.descriptor}</span><span className="brand-wordmark__slogan">{t.brand.slogan}</span></Link>; }
+export function BrandWordmark({locale,footer=false}:{locale:Locale;footer?:boolean}) { const t=getDictionary(locale);return <Link className={`brand-wordmark${footer?" brand-wordmark--footer":""}`} href={hrefFor(locale,"")} aria-label={`${brand.name} — ${t.brand.slogan}`}><Image src={"/images/brand/logo-master-white.svg"} alt={brand.name} width={640} height={150} unoptimized loading={footer?"lazy":"eager"} fetchPriority={footer?"auto":"high"}/><span className="brand-wordmark__descriptor">{t.brand.descriptor}</span><span className="brand-wordmark__slogan">{t.brand.slogan}</span></Link>; }
 export function SiteHeader({locale,categories}:{locale:Locale;categories?:Record<CatalogKind,Pick<EquipmentCategory,"id"|"slug"|"name">[]>}) {
   const t=getDictionary(locale);
   return <header className={`site-header ${styles.header}`}>

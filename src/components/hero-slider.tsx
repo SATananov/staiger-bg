@@ -35,7 +35,10 @@ export function HeroSlider({locale}:{locale:Locale}) {
       <div className="hero-copy" key={`copy-${active}`}><p className="hero-kicker"><span/>{t.nav[key]}</p><h1>{key==="sales"?t.brand.slogan:c.titles[active]}</h1><p>{c.descriptions[active]}</p><div className="hero__actions"><Link className="button button--primary" href={hrefFor(locale,`/${key}`)}>{c.calls[active]} <span aria-hidden="true">→</span></Link><Link className="button button--secondary" href={hrefFor(locale,secondary)}>{key==="rentals"?t.actions.sales:key==="sales"?t.actions.rentals:key==="service"?c.mobileService:t.actions.contact} <span aria-hidden="true">↗</span></Link></div></div>
       <figure className="hero-panorama" key={`media-${active}`}>
         <Link className="hero-panorama__link" href={hrefFor(locale,`/${key}`)} aria-label={`${l.section}: ${t.nav[key]}`}>
-          <Image src={`/images/demo/slides/${key}.webp`} alt={c.titles[active]} fill sizes="100vw" unoptimized preload={active===initialSlide} className="hero-panorama__photo"/>
+          <picture>
+            <source type="image/webp" srcSet={`/images/demo/slides/${key}-480.webp 480w, /images/demo/slides/${key}-800.webp 800w, /images/demo/slides/${key}.webp 1122w`} sizes="(max-width: 700px) 100vw, 1122px"/>
+            <Image src={`/images/demo/slides/${key}.webp`} alt={c.titles[active]} fill sizes="(max-width: 700px) 100vw, 1122px" unoptimized loading={active===initialSlide?"eager":"lazy"} fetchPriority={active===initialSlide?"high":"auto"} className="hero-panorama__photo"/>
+          </picture>
         </Link>
       </figure>
     </div></div>
