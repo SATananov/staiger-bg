@@ -27,7 +27,7 @@ export function WorkReminders({showCount=true}:{showCount?:boolean}) {
     document.addEventListener("visibilitychange",poll);
     return ()=>{controller.abort();window.clearInterval(timer);document.removeEventListener("visibilitychange",poll);};
   },[showCount]);
-  return <Link href="/admin/notifications" className={styles.staffReminderLink} aria-label={!showCount||count===null?t("Работни известия"):t("Работни известия")+": "+count}>
+  return <Link prefetch={false} href="/admin/notifications" className={styles.staffReminderLink} aria-label={!showCount||count===null?t("Работни известия"):t("Работни известия")+": "+count}>
     <span>{t("Известия")}</span>{showCount&&count!==null&&count>0&&<strong>{count>99?"99+":count}</strong>}
   </Link>;
 }

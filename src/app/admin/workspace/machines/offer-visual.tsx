@@ -38,10 +38,10 @@ export async function readOfferPreviews(client:StaffContext["client"],ids:string
 export function OfferMachineCell({machineId,title,code,model,preview}:{machineId:string;title:string;code:string;model:string;preview?:Preview}){
  const href=`/admin/workspace/machines/${machineId}`;
  return <div className={styles.machine}>
-  <Link className={styles.thumb} href={href} aria-label={`Отвори досието за ${title}`}>
+  <Link prefetch={false} className={styles.thumb} href={href} aria-label={`Отвори досието за ${title}`}>
    {preview?<CataloguePhotoPreview compact src={`/api/admin/media/${preview.id}/preview?machineId=${machineId}&variant=thumbnail`} alt={title}/>:<span className={styles.empty}>Без снимка</span>}
   </Link>
-  <div><Link className={styles.title} href={href}>{title}</Link><small>{code} · {model}</small>
+  <div><Link prefetch={false} className={styles.title} href={href}>{title}</Link><small>{code} · {model}</small>
    {preview?.provisional&&<small className={styles.provisional}>Временен преглед</small>}
   </div>
  </div>;
