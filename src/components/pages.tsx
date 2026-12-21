@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { homeCategoryTeasers, homeCoverCandidates, homeServiceImage } from "@/services/industrial-home";
+import { homeCategoryTeasers, homeCoverCandidates, homeServiceImage, homeEditorialCover } from "@/services/industrial-home";
 import { HomeFinder } from "@/components/home-finder";
 import styles from "./industrial-home.module.css";
 import catalogStyles from "./catalog-landing.module.css";
@@ -30,7 +30,7 @@ import { contacts, servicesFor } from "@/services/company";
 import { Breadcrumbs,Button,CatalogFilters,Container,EmptyState,publicCopy,SectionHeading,ServiceCard } from "@/components/ui";
 
 import { CloudCatalogGrid } from "@/components/cloud-catalog-grid";
-import { readEnabledCloudCatalog, readCloudOfferGallery } from "@/services/cloud-catalog/ui-server";
+import { readEnabledCloudCatalog, readCloudOfferGallery, readEnabledCloudNavigation } from "@/services/cloud-catalog/ui-server";
 import { cloudCategories, findCloudOffer, selectCloudOffers } from "@/services/cloud-catalog/ui-model";
 import { CategoryCollection, MachineCollection } from "@/components/public-catalog-collections";
 
@@ -69,19 +69,35 @@ function CatalogLoading({locale}:{locale:Locale}) {
   return <div className="catalog-loading"><p role="status">{loadingLabel[locale]}</p><div className="category-grid catalog-loading__grid" aria-hidden="true">{Array.from({length:4},(_,i)=><span className="catalog-loading__card" key={i}/>)}</div></div>;
 }
 
+// The editorial category cards can render from navigation data alone.
+async function HomeCloudCategories({categories,locale,className=""}:{categories:EquipmentCategory[];locale:Locale;className?:string}) {
+  const needsCovers=categories.some(c=>!homeEditorialCover(c.slug));
+  const cloud=needsCovers?await readEnabledCloudCatalog(locale):null;
+  return cloud?<DeferredCloudCategories categories={categories} candidates={homeCoverCandidates(cloudCoverCandidates(cloud,categories),categories)} locale={locale} className={className}/>:<CategoryCollection categories={categories} locale={locale} className={className}/>;
+}
+async function HomeCloudFeatured({locale}:{locale:Locale}) {
+  const cloud=await readEnabledCloudCatalog(locale);
+  if(!cloud)return null;
+  const machines=[...selectCloudOffers(cloud,"sales",undefined,"","",locale).slice(0,4),...selectCloudOffers(cloud,"rentals",undefined,"","",locale).slice(0,4)].map(o=>o.machine);
+  return machines.length?<section className="section"><Container><SectionHeading title={legacyLabels[locale].featured}/><DeferredCloudMachines machines={machines} locale={locale}/></Container></section>:null;
+}
 async function HomePageContent({locale}:{locale:Locale}) {
-  const cloud=await readEnabledCloudCatalog(locale),snapshot=cloud?null:await readLegacyCatalog(),t=getDictionary(locale),services=servicesFor(locale);
-  const sales=homeCategoryTeasers(cloud?cloudCategories(cloud,"sales"):(snapshot?legacyCategories(snapshot,"sales",locale):getCategories("sales",locale)),"sales");
-  const rentals=homeCategoryTeasers(cloud?cloudCategories(cloud,"rentals"):(snapshot?legacyCategories(snapshot,"rentals",locale):getCategories("rentals",locale)),"rentals");
+  const navigation=await readEnabledCloudNavigation(locale),snapshot=navigation?null:await readLegacyCatalog(),t=getDictionary(locale),services=servicesFor(locale);
+  const navigationCategories=(kind:CatalogKind):EquipmentCategory[]=>(navigation?.[kind]??[]).map(c=>({...c,kind}));
+  const sales=homeCategoryTeasers(navigation?navigationCategories("sales"):(snapshot?legacyCategories(snapshot,"sales",locale):getCategories("sales",locale)),"sales");
+  const rentals=homeCategoryTeasers(navigation?navigationCategories("rentals"):(snapshot?legacyCategories(snapshot,"rentals",locale):getCategories("rentals",locale)),"rentals");
   const featured=snapshot?[...selectOffers(snapshot,"sales").filter(o=>reviewedPhotos(o).length).slice(0,4),...selectOffers(snapshot,"rentals").filter(o=>reviewedPhotos(o).length).slice(0,4)]:[];
-  const featuredMachines=cloud?[...selectCloudOffers(cloud,"sales",undefined,"","",locale).slice(0,4),...selectCloudOffers(cloud,"rentals",undefined,"","",locale).slice(0,4)].map(o=>o.machine):featured.map(o=>offerCardMachine(o,locale));
+  const featuredMachines=featured.map(o=>offerCardMachine(o,locale));
   return <>
-  <section className="section section--sales"><Container><SectionHeading title={t.labels.salesTitle}/>{cloud?<DeferredCloudCategories categories={sales} candidates={homeCoverCandidates(cloudCoverCandidates(cloud,sales),sales)} locale={locale} className="category-grid--featured"/>:<CategoryCollection categories={sales} locale={locale} className="category-grid--featured"/>}<div className={styles.categoryAction}><p>{visualCopy[locale].representative}</p><Button href={hrefFor(locale,"/sales")}>{t.actions.sales} →</Button></div></Container></section>
-  <section className="section section--soft section--rentals"><Container><SectionHeading title={t.labels.rentalsTitle}/>{cloud?<DeferredCloudCategories categories={rentals} candidates={homeCoverCandidates(cloudCoverCandidates(cloud,rentals),rentals)} locale={locale}/>:<CategoryCollection categories={rentals} locale={locale}/>}<div className={styles.categoryAction}><p>{visualCopy[locale].representative}</p><Button href={hrefFor(locale,"/rentals")} variant="secondary">{t.actions.rentals} →</Button></div></Container></section>
-  {featuredMachines.length>0&&<section className="section"><Container><SectionHeading title={snapshot||cloud?legacyLabels[locale].featured:t.home.latest}/>{cloud?<DeferredCloudMachines machines={featuredMachines} locale={locale}/>:<MachineCollection machines={featuredMachines} locale={locale}/>}</Container></section>}
+  <section className="section section--sales"><Container><SectionHeading title={t.labels.salesTitle}/>{navigation?<HomeCloudCategories categories={sales} locale={locale} className="category-grid--featured"/>:<CategoryCollection categories={sales} locale={locale} className="category-grid--featured"/>}<div className={styles.categoryAction}><p>{visualCopy[locale].representative}</p><Button href={hrefFor(locale,"/sales")}>{t.actions.sales} →</Button></div></Container></section>
+  <section className="section section--soft section--rentals"><Container><SectionHeading title={t.labels.rentalsTitle}/>{navigation?<HomeCloudCategories categories={rentals} locale={locale}/>:<CategoryCollection categories={rentals} locale={locale}/>}<div className={styles.categoryAction}><p>{visualCopy[locale].representative}</p><Button href={hrefFor(locale,"/rentals")} variant="secondary">{t.actions.rentals} →</Button></div></Container></section>
+  {navigation&&<Suspense fallback={null}><HomeCloudFeatured locale={locale}/></Suspense>}
+  {featuredMachines.length>0&&<section className="section"><Container><SectionHeading title={snapshot?legacyLabels[locale].featured:t.home.latest}/><MachineCollection machines={featuredMachines} locale={locale}/></Container></section>}
   <section className="section section--navy"><Container><SectionHeading title={t.home.services}/><div className={styles.services}>{services.map(s=><Link className={styles.service} key={s.id} href={hrefFor(locale,s.href)}><Image src={homeServiceImage(s.id)} alt="" fill sizes="(max-width: 720px) 100vw, 33vw" unoptimized/><div className={styles.serviceCopy}><h3>{s.title}</h3><p>{s.description}</p><span>{t.actions.learnMore} →</span></div></Link>)}</div><p className={styles.serviceNote}>{visualCopy[locale].representative}</p></Container></section>
   <section className="section section--soft public-why"><Container><SectionHeading title={publicCopy[locale].why} lead={publicCopy[locale].whyLead}/><div className={styles.aboutStory}><div className={styles.aboutPhoto}><Image src="/images/demo/slides/rentals.webp" alt="" fill sizes="(max-width: 720px) 100vw, 50vw" unoptimized/><span>{visualCopy[locale].representative}</span></div><div className={styles.aboutText}><p className={styles.aboutLead}>{t.home.aboutLead}</p><h3>{t.brand.slogan}</h3><p>{t.home.intro}</p><div className={styles.aboutActions}><Button href={hrefFor(locale,"/about")} variant="secondary">{t.nav.about} →</Button><Button href={hrefFor(locale,"/contacts")}>{t.actions.contact} →</Button></div></div></div></Container></section></>;
 }
+
+
 
 export function HomePage({locale}:{locale:Locale}) {
   return <main id="main-content" className={styles.home}><HeroSlider locale={locale}/><HomeFinder locale={locale}/><Suspense fallback={<section className="section section--soft section--rentals"><Container><CatalogLoading locale={locale}/></Container></section>}><HomePageContent locale={locale}/></Suspense></main>;
