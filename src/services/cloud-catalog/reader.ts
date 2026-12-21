@@ -1,3 +1,4 @@
+import { firstPageTotal, readRemainingSpecPages } from "./parallel-spec-pages.ts";
 import { isLastPostgrestPage } from "./postgrest-pagination.ts";
 import type { Locale } from "../../config/locales";
 import type { CatalogKind, EquipmentCategory } from "../../types/equipment";
@@ -30,21 +31,40 @@ export function createAnonymousCatalogReader(config: { url: string; key: string 
     if (localizedTables.has(table)) query.set("locale", `eq.${cloudLocales[locale]}`);
     const result: Row[] = [];
     const seen = new Set<string>();
-    for (let offset = 0; offset < MAX_ROWS; ) {
-      query.set("offset", String(offset)); query.set("limit", String(PAGE));
-      const url = new URL(`/rest/v1/${table}?${query}`, origin);
+    const readPage = async (offset: number) => {
+      const params = new URLSearchParams(query);
+      params.set("offset", String(offset)); params.set("limit", String(PAGE));
+      const url = new URL(`/rest/v1/${table}?${params}`, origin);
       const response = await fetcher(url, { method: "GET", headers: { ...headers, Accept: "application/json", Prefer: "count=exact" }, cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000) });
       if (!response.ok) throw Error(`Cloud catalog read failed: ${table} (${response.status})`);
       const page: unknown = await response.json();
       if (!Array.isArray(page) || page.length > PAGE) throw Error(`Invalid cloud catalog response: ${table}`);
-      if (page.length === 0) return result;
-      for (const row of page) {
+      return {page, range: response.headers.get("content-range")};
+    };
+    const append = (page: unknown[]) => {
+      for (const row of page as Row[]) {
         if (!row || typeof row !== "object" || Array.isArray(row) || typeof row.id !== "string" || seen.has(row.id)) throw Error(`Invalid or repeated cloud catalog row: ${table}`);
         seen.add(row.id); result.push(row);
       }
-      // Do not assume that a short page is the end: PostgREST can apply a smaller server row limit.
-      if (isLastPostgrestPage(response.headers.get("content-range"), offset, page.length)) return result;
+    };
+    for (let offset = 0; offset < MAX_ROWS; ) {
+      const {page, range} = await readPage(offset);
+      if (!page.length) return result;
+      append(page);
+      if (isLastPostgrestPage(range, offset, page.length)) return result;
       offset += page.length;
+      // Only specifications use parallel pages. A consistent exact range is
+      // required; otherwise continue with the existing sequential reader.
+      if (table === "machine_specifications" && offset === page.length) {
+        const total = firstPageTotal(range, page.length, MAX_ROWS);
+        if (total !== null && total > offset) {
+          const remaining = await readRemainingSpecPages(total, offset, readPage);
+          if (remaining !== null) {
+            for (const part of remaining) append(part);
+            return result;
+          }
+        }
+      }
     }
     throw Error(`Cloud catalog row limit reached: ${table}`);
   };
