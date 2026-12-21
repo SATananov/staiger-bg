@@ -31,8 +31,8 @@ export function CatalogLanding({locale,kind,categories,query,categoryCards,child
     <CatalogSmartSearch key={JSON.stringify(query)} locale={locale} categories={categories} query={query} index={index} action={hrefFor(locale,root)} selected={selected} availabilityFilter={availabilityFilter}/>
     <div className={styles.layout}>
       <aside className={styles.sidebar}><h2>{copy.browse}</h2><nav aria-label={copy.browse}><ul>
-        <li><Link href={hrefFor(locale,root)+suffix} aria-current={!selected?"page":undefined}><span className={styles.icon}><CategoryIcon slug="equipment"/></span>{t.labels.allCategories}</Link></li>
-        {categories.map(c=><li key={c.id}><Link href={hrefFor(locale,root+"/category/"+c.slug)+suffix} aria-current={selected===c.slug?"page":undefined}><span className={styles.icon}><CategoryIcon slug={c.slug}/></span>{c.name}{counts&&<span className={styles.categoryCount}>{counts[c.slug]}</span>}</Link></li>)}
+        <li><Link prefetch={false} href={hrefFor(locale,root)+suffix} aria-current={!selected?"page":undefined}><span className={styles.icon}><CategoryIcon slug="equipment"/></span>{t.labels.allCategories}</Link></li>
+        {categories.map(c=><li key={c.id}><Link prefetch={false} href={hrefFor(locale,root+"/category/"+c.slug)+suffix} aria-current={selected===c.slug?"page":undefined}><span className={styles.icon}><CategoryIcon slug={c.slug}/></span>{c.name}{counts&&<span className={styles.categoryCount}>{counts[c.slug]}</span>}</Link></li>)}
       </ul></nav></aside>
       <div className={styles.content}>
         {showCategories&&categories.length>0&&<section className={styles.categorySection} aria-label={copy.browse}><div className={styles.sectionBar}><h2>{copy.browse} <span className={styles.count}>({categories.length})</span></h2><a href="#catalog-offers" className={styles.sectionLink}>{visualCopy.listings} <span aria-hidden="true">↓</span></a></div>{categoryCards}</section>}

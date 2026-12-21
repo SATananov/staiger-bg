@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { CatalogKind } from "@/types/equipment";
 import type { Locale } from "@/config/locales";
@@ -20,7 +20,7 @@ const representative = {
 } satisfies Record<Locale, string>;
 
 export function DesktopNavigation({locale,categories}:{locale:Locale;categories?:NavigationCategories}) {
-  const t = getDictionary(locale), pathname = usePathname();
+  const t = getDictionary(locale), pathname = usePathname(), router = useRouter();
   const [disclosure, setDisclosure] = useState<{kind: CatalogKind; path: string} | null>(null);
   const expanded = disclosure?.path === pathname ? disclosure.kind : null;
   const root = useRef<HTMLElement>(null);
@@ -57,7 +57,7 @@ export function DesktopNavigation({locale,categories}:{locale:Locale;categories?
           }
         }}>
         <div className={styles.navRow} data-active={active} data-open={isExpanded}>
-          <Link className={styles.navLink} href={hrefFor(locale,item.href)} aria-current={active ? "page" : undefined} onClick={() => setDisclosure(null)}>{t.nav[item.key]}</Link>
+          <Link prefetch={false} onMouseEnter={() => router.prefetch(hrefFor(locale,item.href))} onFocus={() => router.prefetch(hrefFor(locale,item.href))} className={styles.navLink} href={hrefFor(locale,item.href)} aria-current={active ? "page" : undefined} onClick={() => setDisclosure(null)}>{t.nav[item.key]}</Link>
           {kind && <button className={styles.disclosure} type="button" aria-label={`${t.nav[item.key]} — ${t.labels.categories}`} aria-expanded={isExpanded} aria-controls={isExpanded ? panelId : undefined}
             onClick={() => setDisclosure(isExpanded ? null : {kind,path:pathname})}>
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m5 7 5 5 5-5"/></svg>
@@ -66,7 +66,7 @@ export function DesktopNavigation({locale,categories}:{locale:Locale;categories?
         {kind && groups && <div className={styles.mega} id={panelId}>
           <div className={styles.megaHead}>
             <h2>{kind === "sales" ? t.labels.salesTitle : t.labels.rentalsTitle}</h2>
-            <Link href={hrefFor(locale,item.href)} className={styles.megaCta} onClick={() => setDisclosure(null)}>{kind === "sales" ? t.actions.sales : t.actions.rentals}<span aria-hidden="true">→</span></Link>
+            <Link prefetch={false} href={hrefFor(locale,item.href)} className={styles.megaCta} onClick={() => setDisclosure(null)}>{kind === "sales" ? t.actions.sales : t.actions.rentals}<span aria-hidden="true">→</span></Link>
           </div>
           {groups.featured.length > 0 && <div className={styles.megaFeatured}>
             {groups.featured.map(({category,image}) => <Link key={category.id} href={navigationCategoryHref(locale,kind,category.slug)} prefetch={false} onClick={() => setDisclosure(null)} className={styles.megaCard}>

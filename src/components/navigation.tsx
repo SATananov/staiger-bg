@@ -44,7 +44,7 @@ export function MobileNavigation({locale,categories}:{locale:Locale;categories?:
         const active=navigationActive(pathname,locale,item.href);
         const available=kind?navigationCategories(categories,kind,()=>getCategories(kind,locale)):[];
         return <li key={item.key}>
-          <Link className={styles.mobileLink} href={hrefFor(locale,item.href)} aria-current={active?"page":undefined} onClick={()=>setOpenPath(null)}>{t.nav[item.key]}<span aria-hidden="true">→</span></Link>
+          <Link prefetch={false} className={styles.mobileLink} href={hrefFor(locale,item.href)} aria-current={active?"page":undefined} onClick={()=>setOpenPath(null)}>{t.nav[item.key]}<span aria-hidden="true">→</span></Link>
           {kind&&available.length>0&&<details className={styles.mobileCategories}>
             <summary>{t.labels.categories}</summary>
             {available.map(category=><Link key={category.id} href={navigationCategoryHref(locale,kind,category.slug)} prefetch={false} onClick={()=>setOpenPath(null)}>{category.name}</Link>)}
