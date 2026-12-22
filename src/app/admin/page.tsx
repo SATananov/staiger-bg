@@ -1,3 +1,4 @@
+import {DashboardRentalAccess} from "./ui/dashboard-rental-access";
 import { Suspense } from "react";
 import type { StaffContext } from "@/lib/admin/access";
 import {DashboardWorkspaces} from "./ui/dashboard-workspaces";
@@ -90,8 +91,32 @@ export default async function AdminHomePage({ searchParams }: { searchParams: Pr
   return <AdminFrame signedIn staff={{ email: access.context.email, roles: access.context.roles }}>
     {params.logout === "failed" && <p role="alert" className={styles.muted}><AdminText text="Излизането не беше потвърдено. Сесията може да е активна; опитайте отново чрез бутона „Изход“."/></p>}
     <div className={styles.pageHeading}><div><h1><AdminText text="Табло"/></h1><p className={styles.muted}><AdminText text="Общ преглед на машините, офертите и дейността."/></p></div><span className={styles.status}><AdminText text="Достъпът е удостоверен"/></span></div>
+    {hasPermission(access.context.roles, "customers:manage") && <DashboardRentalAccess />}
+    <section className={styles.dashboardV2Actions} aria-label="Бързи действия">
+      <h2><AdminText text="Бързи действия"/></h2>
+      <div className={styles.dashboardV2ActionGrid}>
+        {hasPermission(access.context.roles, "content:draft") &&
+          <Link prefetch={false} href="/admin/workspace/machines/new">
+            <AdminText text="Нова машина"/>
+          </Link>}
+        {hasPermission(access.context.roles, "customers:manage") && <>
+          <Link prefetch={false} href="/admin/workspace/customers/new">
+            <AdminText text="Нов клиент"/>
+          </Link>
+          <Link prefetch={false} href="/admin/workspace/client-quotes/new">
+            <AdminText text="Нова оферта"/>
+          </Link>
+        </>}
+        {hasPermission(access.context.roles, "admin:read") &&
+          <Link prefetch={false} href="/admin/workspace/documents">
+            <AdminText text="Документи"/>
+          </Link>}
+      </div>
+    </section>
     <DashboardWorkspaces roles={access.context.roles}/>
     {hasPermission(access.context.roles, "staff:manage") && <ActivityPanel />}
+    <details className={styles.dashboardStatistics}>
+      <summary><AdminText text="Подробна статистика"/></summary>
     <Suspense fallback={<section className={styles.section} aria-busy="true"><p role="status">Зареждане на статистиката…</p></section>}>
       <CatalogOverview client={access.context.client}/>
     </Suspense>
@@ -110,5 +135,8 @@ export default async function AdminHomePage({ searchParams }: { searchParams: Pr
           <StatePanel state="ready"><AdminText text="Тестовите и наследените данни остават достъпни през отделните работни области; този общ преглед не представя исторически стойности като потвърдени текущи данни."/></StatePanel>
       </section>
     </div>
+
+
+    </details>
   </AdminFrame>;
 }

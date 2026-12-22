@@ -1,3 +1,4 @@
+import {InvitationLinkButton} from "./invitation-link-button";
 import Link from "next/link";
 import {getAdminPreferences} from "@/lib/admin/preferences-server";
 import {formatAdminDate} from "@/lib/admin/preferences-model";
@@ -139,6 +140,7 @@ export default async function StaffManagementPage({searchParams}:{searchParams:P
               <span>{staffRoleLabel(invite.requested_role)}</span>
               <span className={state==="accepted"?styles.staffOnline:state==="cancelled"||state==="expired"?styles.staffOffline:styles.staffStateBadge}>{INVITATION_LABELS[state]}</span>
               <span className={styles.muted}>Изтича: {formatAdminDate(invite.expires_at,preferences)}</span>
+              {state==="sent"&&<InvitationLinkButton id={invite.invitation_id} email={invite.email}/>}
               {(state==="sent"||state==="preparing")&&<CancelInviteDialog id={invite.invitation_id} email={invite.email}/>}
               {(state==="expired"||state==="cancelled")&&<InviteDialog email={invite.email} role={invite.requested_role}/>}
             </article>;

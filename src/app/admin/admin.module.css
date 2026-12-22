@@ -607,3 +607,185 @@
   white-space: nowrap;
   font-weight: 700;
 }
+
+
+/* ADMIN-V2-01 */
+.adminShell {
+  --admin-bg: #f0f5f8;
+  --admin-navy: #082d58;
+  --admin-red: #d71920;
+}
+
+.adminShell .topHeader {
+  min-height: 64px;
+  padding-inline: clamp(16px, 2vw, 32px);
+  border-bottom-width: 3px;
+}
+
+.adminShell .sidebar {
+  padding: 18px 12px 24px;
+  scrollbar-width: thin;
+  scrollbar-color: #6585a6 transparent;
+}
+
+.adminShell .sidebar nav {
+  gap: 18px;
+}
+
+.adminShell .navGroup summary {
+  min-height: 32px;
+  margin: 0 8px 6px;
+  color: #b7cce0;
+  font-size: 11px;
+  letter-spacing: .09em;
+  line-height: 1.4;
+}
+
+.adminShell .navGroup ul {
+  gap: 3px;
+}
+
+.adminShell .navGroup a {
+  min-height: 42px;
+  padding: 9px 12px;
+  border-radius: 7px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.adminShell .navGroup a.navActive {
+  background: #ffffff20;
+  border-left: 3px solid var(--admin-red);
+  color: #fff;
+}
+
+.adminShell .navGroup a:hover {
+  background: #ffffff18;
+}
+
+.adminShell .workspace {
+  padding: clamp(16px, 2vw, 32px);
+}
+
+.adminShell .breadcrumbs {
+  margin-bottom: 18px;
+  font-size: 13px;
+}
+
+@media (min-width: 1101px) {
+  .adminShell .sidebar:not(.sidebarCollapsed) {
+    flex-basis: 252px;
+    width: 252px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adminShell .sidebar {
+    transition: none;
+  }
+}
+
+/* ADMIN-V2-02 */
+.dashboardStatistics {
+  margin-block: 20px;
+  padding: 16px 20px;
+  border: 1px solid var(--admin-line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.dashboardStatistics > summary {
+  cursor: pointer;
+  color: var(--admin-navy);
+  font-size: 16px;
+  font-weight: 700;
+  min-height: 36px;
+}
+
+.dashboardStatistics > summary:focus-visible {
+  outline: 2px solid var(--admin-navy);
+  outline-offset: 4px;
+}
+
+.dashboardStatistics[open] > summary {
+  margin-bottom: 16px;
+}
+
+.workspace .dashboardColumns {
+  margin-block: 16px 24px;
+  align-items: start;
+}
+
+.workspace .dashboardColumns .quickLink {
+  min-height: 44px;
+  border-radius: 8px;
+}
+
+.workspace .metricGrid {
+  gap: 12px;
+}
+/* ADMIN-V2-02.1 */
+.dashboardV2Actions {
+  margin: 18px 0 24px;
+  padding: 18px 20px;
+  background: #fff;
+  border: 1px solid var(--admin-line);
+  border-radius: 12px;
+}
+
+.dashboardV2Actions h2 {
+  margin: 0 0 12px;
+  font-size: 19px;
+  color: var(--admin-navy);
+}
+
+.dashboardV2ActionGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.dashboardV2ActionGrid a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 20px;
+  border: 1px solid var(--admin-navy);
+  border-radius: 8px;
+  color: var(--admin-navy);
+  background: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.dashboardV2ActionGrid a:hover {
+  background: #e7eef6;
+}
+
+.dashboardV2ActionGrid a:focus-visible {
+  outline: 3px solid var(--admin-red);
+  outline-offset: 3px;
+}
+
+.workspace .dashboardStatistics .dashboardColumns {
+  margin-top: 20px;
+}
+
+@media (min-width: 1101px) {
+  .adminShell .sidebar:not(.sidebarCollapsed) {
+    flex-basis: 224px;
+    width: 224px;
+  }
+
+  .adminShell .sidebar nav {
+    gap: 12px;
+  }
+}
+
+@media (max-width: 560px) {
+  .dashboardV2ActionGrid a {
+    flex: 1 1 130px;
+  }
+}
