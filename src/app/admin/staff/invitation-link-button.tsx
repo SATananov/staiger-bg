@@ -26,10 +26,10 @@ export function InvitationLinkButton({id,email}:{id:string;email:string}){
   catch{setMessage("Маркирайте и копирайте връзката от полето.");}
  }
  return <>
-  <button type="button" className={styles.secondary} onClick={()=>dialog.current?.showModal()}>Връзка</button>
+  <button type="button" className={styles.secondary} onClick={()=>dialog.current?.showModal()}>Еднократна връзка</button>
   <dialog ref={dialog} className={styles.dialog} onClose={close}>
    <h2>Лична връзка за активиране</h2><p>{email}</p>
-   <p>Изпратете връзката лично на получателя. Тя дава достъп до активиране на профила.</p>
+   <p>Изпратете връзката лично на получателя. Тя дава достъп до активиране на профила. При изтекъл линк генерирайте нов.</p>
    {!url&&<button type="button" className={styles.button} disabled={busy} onClick={generate}>{busy?"Генериране…":"Генерирай връзка"}</button>}
    {url&&<><label className={styles.field}>Връзка<input readOnly value={url} onFocus={e=>e.currentTarget.select()}/></label>
     <button type="button" className={styles.button} onClick={copy}>Копирай връзката</button></>}

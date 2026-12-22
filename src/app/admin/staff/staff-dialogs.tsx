@@ -1,9 +1,10 @@
 "use client";
 import { useRef, useState, type ReactNode } from "react";
-import { STAFF_ROLE_OPTIONS, staffRoleLabel } from "@/lib/admin/staff-display";
+import { staffRoleLabel } from "@/lib/admin/staff-display";
 import { eligibleRoles, resultingRoles, type RoleOperation, type StaffRow, type StaffDetails } from "@/lib/admin/staff-workspace";
 import type { StaffRole } from "@/lib/admin/permissions";
-import { inviteStaffAction, cancelInvitationAction } from "../actions";
+import { cancelInvitationAction } from "../actions";
+import { InvitationCreateDialog } from "./invitation-create-dialog";
 import { changeRole, changeSuspension, saveStaffDetails } from "./workspace-actions";
 import { PendingButton } from "./pending-button";
 import styles from "../admin.module.css";
@@ -19,14 +20,7 @@ function Modal({label,title,children,primary=false,onClose}:{label:string;title:
   </>;
 }
 export function InviteDialog({email="",role=""}:{email?:string;role?:StaffRole|""}) {
-  return <Modal label={email?"Нова покана":"+ Покани служител"} title="Покана за служител" primary={!email}>
-    <p>Поканата е валидна 7 дни. Получателят потвърждава имейла и настройва двустепенна защита.</p>
-    <form action={inviteStaffAction} className={styles.form}>
-      <label className={styles.field}>Служебен имейл<input name="email" type="email" defaultValue={email} maxLength={254} required/></label>
-      <label className={styles.field}>Роля<select name="role" defaultValue={role} required><option value="" disabled>Изберете роля</option>{STAFF_ROLE_OPTIONS.map(r=><option key={r.value} value={r.value}>{r.label}</option>)}</select></label>
-      <PendingButton>Изпрати покана</PendingButton>
-    </form>
-  </Modal>;
+  return <InvitationCreateDialog email={email} role={role}/>;
 }
 export function CancelInviteDialog({id,email}:{id:string;email:string}) {
   return <Modal label="Отмени" title="Отмяна на покана"><p>Поканата за {email} ще бъде отменена.</p><form action={cancelInvitationAction} className={styles.form}><input type="hidden" name="invitationId" value={id}/><PendingButton>Потвърди отмяната</PendingButton></form></Modal>;
