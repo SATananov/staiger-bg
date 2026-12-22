@@ -7,7 +7,7 @@ import {saveCalendarEvent,completeCalendarEntry} from "./actions";
 import styles from "./workspace.module.css";
 export type CalendarMachine={preview?:MachinePreview;machine_id:string;listing_id:string|null;listing_ids:string[];code:string;title:string;status:string;ends_on:string|null;source:string};
 export type CalendarEntry={id:string;listing_id:string;code:string;status:string;starts_on:string;ends_on:string|null;source:string};
-const labels:Record<string,string>={available:"Налична",rented:"Под наем",reserved:"Резервирана",repair:"В сервиз",sold:"Продадена",planned:"Планирана оферта",closed:"Приключена",unknown:"Без статус"};
+const labels:Record<string,string>={available:"Налична",rented:"Под наем",reserved:"Резервирана",repair:"За профилактика / В сервиз",sold:"Продадена",planned:"Планирана оферта",closed:"Приключена",unknown:"Без статус"};
 const statuses=["available","rented","reserved","repair","sold","unknown"];
 const actions=[["rented","Дай под наем"],["reserved","Резервирай"],["repair","Изпрати в сервиз"],["sold","Отбележи продажба"],["available","Отбележи налична"]];
 function dateText(s:string|null){return s?s.split("-").reverse().join("."):"—";}

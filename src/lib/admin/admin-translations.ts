@@ -1866,7 +1866,7 @@ const messages: Record<string, readonly [string,string,string]> = {
     "Λειτουργικό",
     "Ispravna"
   ],
-  "В сервиз": [
+  "За профилактика / В сервиз": [
     "Under maintenance",
     "Σε συντήρηση",
     "Na servisu"

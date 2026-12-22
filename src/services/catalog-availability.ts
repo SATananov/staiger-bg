@@ -12,7 +12,7 @@ export function matchesAvailability(event:PublicCalendarStatus|undefined,filter:
  return publicStatus===filter;
 }
 export const availabilityCopy:Record<Locale,{label:string;all:string;available:string;rented:string;reserved:string;repair:string;sold:string;unknown:string}>={
- bg:{label:"Наличност",all:"Всички статуси",available:"Налични",rented:"Под наем",reserved:"Резервирани",repair:"В сервиз",sold:"Продадени",unknown:"Без потвърден статус"},
+ bg:{label:"Наличност",all:"Всички статуси",available:"Налични",rented:"Под наем",reserved:"Резервирани",repair:"За профилактика / В сервиз",sold:"Продадени",unknown:"Без потвърден статус"},
  en:{label:"Availability",all:"All statuses",available:"Available",rented:"On rent",reserved:"Reserved",repair:"In service",sold:"Sold",unknown:"Unconfirmed"},
  el:{label:"Διαθεσιμότητα",all:"Όλες οι καταστάσεις",available:"Διαθέσιμα",rented:"Μισθωμένα",reserved:"Κρατημένα",repair:"Σε επισκευή",sold:"Πωλημένα",unknown:"Χωρίς επιβεβαίωση"},
  sr:{label:"Dostupnost",all:"Svi statusi",available:"Dostupno",rented:"Iznajmljeno",reserved:"Rezervisano",repair:"Na servisu",sold:"Prodato",unknown:"Nepotvrđeno"}

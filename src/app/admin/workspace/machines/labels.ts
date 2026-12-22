@@ -2,7 +2,7 @@ const labels: Record<string, string> = {
   undetermined: "Не е определено",
   unknown: "Не е определено",
   operational: "Работоспособна",
-  maintenance: "В сервиз",
+  maintenance: "За профилактика / В сервиз",
   retired: "Изведена от употреба",
   unverified: "Непроверена",
   provisional: "Временна",
