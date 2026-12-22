@@ -17,14 +17,14 @@ const statuses = ["available","reserved","rented","repair","sold","unknown"] as 
 function Dot({color}:{color:string}) {
  return <span aria-hidden="true" style={{display:"inline-block",width:12,height:12,flex:"0 0 12px",borderRadius:"50%",background:color}}/>;
 }
-export function MachineCalendarBadge({locale,event,fallback=false,legend=false}:{locale:Locale;event?:PublicCalendarStatus;fallback?:boolean;legend?:boolean}) {
+export function MachineCalendarBadge({locale,event,fallback=false,legend=false,onDark=false}:{locale:Locale;event?:PublicCalendarStatus;fallback?:boolean;legend?:boolean;onDark?:boolean}) {
  const label=calendarLabel(locale,event);
  if(!label&&!fallback&&!legend)return null;
  const status=label&&event?event.status:"unknown";
  const c=copy[locale], text=label||c.unknown;
  const color=status==="unknown"?unknownColor:colors[status];
  const indicator=<><Dot color={color}/><span>{text}</span></>;
- const style={display:"inline-flex",alignItems:"center",gap:7,color:"#334155",fontSize:".85rem",fontWeight:700} as const;
+ const style={display:"inline-flex",alignItems:"center",gap:7,color:onDark?"#ffffff":"#334155",fontSize:".85rem",fontWeight:700} as const;
  if(!legend)return <span title={c.explanations[status]} style={style}>{indicator}</span>;
  return <details style={{marginBottom:10,color:"#334155"}}>
   <summary title={c.explanations[status]} style={{...style,cursor:"pointer",minHeight:32,listStyle:"none"}}>{indicator}<span aria-hidden="true">⌄</span></summary>

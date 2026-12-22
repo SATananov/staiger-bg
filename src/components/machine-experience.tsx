@@ -44,7 +44,7 @@ export function MachineExperience({locale,machine,category,code,primaryImages,re
         <EquipmentSelectionActions item={equipmentItem(machine,images)} locale={locale}/>
         <section className={styles.enquiry}>
           <h2>{c.enquiry}</h2>
-          <p><MachineCalendarBadge locale={locale} event={machine.calendar} fallback/></p>
+          <p><MachineCalendarBadge locale={locale} event={machine.calendar} fallback onDark/></p>
           {machine.calendar?.status==="rented"||machine.calendar?.status==="reserved"||machine.calendar?.status==="repair"
             ?<p>{{bg:"Попитайте ни за следваща възможна дата.",en:"Ask us for the next available date.",el:"Ρωτήστε μας για την επόμενη διαθέσιμη ημερομηνία.",sr:"Pitajte nas za sledeći slobodan termin."}[locale]}</p>
             :!machine.calendar&&<p>{t.labels.availabilityUnconfirmed}</p>}
