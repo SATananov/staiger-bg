@@ -3,7 +3,7 @@
 .heroCopy { padding:clamp(1.5rem,3.8vw,3.8rem); align-self:center; min-width:0; }
 .kicker { font-size:.75rem; font-weight:800; letter-spacing:.11em; color:var(--color-red); margin:0 0 .65rem; }
 .heroCopy .kicker { color:white; }
-.heroCopy h1 { font-size:clamp(2.1rem,4.2vw,4.3rem); color:white; margin:0 0 .7rem; overflow-wrap:anywhere; }
+.heroCopy h1 { font-size:clamp(2.1rem,4.2vw,4.3rem); color:white; margin:0 0 .7rem; overflow-wrap:normal; word-break:normal; hyphens:none; }
 .heroCopy p:not(.kicker) { color:#e4edf5; }
 .subtitle { font-weight:750; font-size:1.15rem; }
 .heroPhoto,.published { position:relative; aspect-ratio:3/2; align-self:center; overflow:hidden; }
@@ -43,3 +43,6 @@
 .truckLogo {
     translate: 0 -0.5cm;
 }
+/* STAIGER_HEADING_WRAP */
+.heroCopy { container-type:inline-size; }
+@supports (font-size:1cqw) { .heroCopy h1 { font-size:clamp(1.4rem,11cqw,4.3rem); } }

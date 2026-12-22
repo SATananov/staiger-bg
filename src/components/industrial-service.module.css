@@ -16,7 +16,7 @@
 .intro { padding:clamp(1.5rem,4vw,4rem); }
 .kicker { margin:0 0 .65rem; font-size:.75rem; font-weight:800; letter-spacing:.12em; color:var(--color-red); }
 .intro .kicker { color:white; }
-.intro h1 { color:white; font-size:clamp(2.4rem,5.5vw,5rem); margin:0 0 .85rem; overflow-wrap:anywhere; }
+.intro h1 { color:white; font-size:clamp(2.4rem,5.5vw,5rem); margin:0 0 .85rem; overflow-wrap:normal; word-break:normal; hyphens:none; }
 .intro > p:not(.kicker) { max-width:55ch; color:#e4edf5; font-size:clamp(1rem,1.4vw,1.22rem); }
 .actions { display:flex; flex-wrap:wrap; align-items:center; gap:.85rem; }
 .heroLink { color:white; font-weight:750; text-decoration:underline; text-underline-offset:4px; padding:.65rem; }
@@ -74,3 +74,6 @@
 /* LOGO_LEFT_V3 */
 .brand_hero { left: 65%; }
 .brand_inspection { left: 16.5%; }
+/* STAIGER_HEADING_WRAP */
+.intro { container-type:inline-size; }
+@supports (font-size:1cqw) { .intro h1 { font-size:clamp(1.4rem,11cqw,5rem); } }
