@@ -77,15 +77,20 @@ export async function requestPasswordRecoveryAction(formData: FormData): Promise
 }
 
 export async function updatePasswordAction(formData: FormData): Promise<void> {
+  const setup = formData.get("setup") === "1";
   const password = String(formData.get("password") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
-  if (password.length < 12 || password.length > 128 || password !== confirm) redirect("/admin/password/update?error=1");
+  if (password.length < 12 || password.length > 128 || password !== confirm) redirect("/admin/password/update?error=1" + (setup ? "&setup=1" : ""));
   let supabase;
   try { supabase = await createSupabaseServerClient(); } catch { redirect("/admin/unavailable"); }
   const { data: user, error: userError } = await supabase.auth.getUser();
   if (userError || !user.user) redirect("/admin/login?expired=1");
   const { error } = await supabase.auth.updateUser({ password });
-  if (error) redirect("/admin/password/update?error=1");
+  if (error) redirect("/admin/password/update?error=1" + (setup ? "&setup=1" : ""));
+  if (setup) {
+    const { error: invitationError } = await supabase.rpc("phase06_activate_staff_invitation");
+    if (invitationError) redirect("/admin/denied?invite=1");
+  }
   redirect("/admin/login?passwordUpdated=1");
 }
 

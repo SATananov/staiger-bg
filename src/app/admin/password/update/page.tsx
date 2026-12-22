@@ -26,6 +26,7 @@ export default async function UpdatePasswordPage({ searchParams }: { searchParam
     <h1>Задаване на нова парола</h1>
     {params.error && <Feedback>Паролите не съвпадат или не отговарят на изискванията. Изберете поне 12 знака.</Feedback>}
     <form className={styles.form} action={updatePasswordAction}>
+      {params.setup === "1" && <input type="hidden" name="setup" value="1" />}
       <label className={styles.field}>Нова парола<input name="password" type="password" autoComplete="new-password" minLength={12} maxLength={128} required /></label>
       <label className={styles.field}>Повторете паролата<input name="confirm" type="password" autoComplete="new-password" minLength={12} maxLength={128} required /></label>
       <button className={styles.button} type="submit">Запази новата парола</button>

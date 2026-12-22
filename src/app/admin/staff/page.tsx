@@ -60,7 +60,7 @@ export default async function StaffManagementPage({searchParams}:{searchParams:P
   const preferences=await getAdminPreferences();
   const PAGE_SIZE=preferences.pageSize;
   const tab=tabs.some(t=>t.key===params.tab)?scalar(params.tab):"staff";
-  const q=scalar(params.q).slice(0,120),role=scalar(params.role),status=scalar(params.status);
+  const q=scalar(params.q).slice(0,120),role=scalar(params.role),status=tab==="invites"?"":scalar(params.status);
   const [staffResult,countResult,detailsResult,invitesResult]=await Promise.all([
     access.client.rpc("admin_v3_staff_list"),
     access.client.rpc("admin_v31_invitation_pending_count"),
@@ -76,7 +76,7 @@ export default async function StaffManagementPage({searchParams}:{searchParams:P
   const pending=countResult.error?"—":typeof countResult.data==="number"?countResult.data:"—";
   const failed=!!staffResult.error||!!detailsResult.error||!!invitesResult.error||!!countResult.error;
   const filtered=filterStaff(staff,details,q,role,status);
-  const filteredInvitations=invitations.filter(i=>(!q||i.email.toLowerCase().includes(q.toLowerCase()))&&(!role||i.requested_role===role)&&(!status||invitationState(i)===status));
+  const filteredInvitations=invitations.filter(i=>invitationState(i)==="sent"&&(!q||i.email.toLowerCase().includes(q.toLowerCase()))&&(!role||i.requested_role===role)&&(!status||invitationState(i)===status));
   const total=tab==="invites"?filteredInvitations.length:filtered.length;
   const page=Math.min(readPage(params.page),Math.max(1,Math.ceil(total/PAGE_SIZE)));
   const start=(page-1)*PAGE_SIZE;
@@ -103,7 +103,7 @@ export default async function StaffManagementPage({searchParams}:{searchParams:P
         <input type="hidden" name="tab" value={tab}/>
         <label className={styles.field}>Търсене<input type="search" name="q" defaultValue={q} maxLength={120} placeholder={tab==="staff"?"Име, имейл или длъжност":"Имейл"}/></label>
         <label className={styles.field}>Роля<select name="role" defaultValue={role}><option value="">Всички роли</option><RoleOptions/></select></label>
-        <label className={styles.field}>Състояние<select name="status" defaultValue={status}><option value="">Всички</option>{tab==="staff"?<><option value="active">Активни</option><option value="online">Онлайн</option><option value="suspended">Спрени</option><option value="unassigned">Без права</option></>:<><option value="sent">Очакват приемане</option><option value="preparing">Непотвърдени</option><option value="accepted">Приети</option><option value="expired">Изтекли</option><option value="cancelled">Отменени</option></>}</select></label>
+        {tab==="staff"&&<label className={styles.field}>Състояние<select name="status" defaultValue={status}><option value="">Всички</option>{tab==="staff"?<><option value="active">Активни</option><option value="online">Онлайн</option><option value="suspended">Спрени</option><option value="unassigned">Без права</option></>:<><option value="sent">Очакват приемане</option><option value="preparing">Непотвърдени</option><option value="accepted">Приети</option><option value="expired">Изтекли</option><option value="cancelled">Отменени</option></>}</select></label>}
         <button type="submit" className={styles.secondary}>Търси</button>
         {(q||role||status)&&<Link href={"/admin/staff?tab="+tab} className={styles.secondary}>Изчисти</Link>}
       </form>}
@@ -142,11 +142,10 @@ export default async function StaffManagementPage({searchParams}:{searchParams:P
               <span className={styles.muted}>Изтича: {formatAdminDate(invite.expires_at,preferences)}</span>
               {state==="sent"&&<InvitationLinkButton id={invite.invitation_id} email={invite.email}/>}
               {(state==="sent"||state==="preparing")&&<CancelInviteDialog id={invite.invitation_id} email={invite.email}/>}
-              {(state==="expired"||state==="cancelled")&&<InviteDialog email={invite.email} role={invite.requested_role}/>}
             </article>;
           })}
         </div>}
-        <p className={styles.muted}>Показват се до 500 покани, с активните най-отгоре.</p>
+        <p className={styles.muted}>Показват се само активните покани. Историята се запазва в базата.</p>
         <Pagination page={page} total={total} tab={tab} q={q} role={role} status={status} PAGE_SIZE={PAGE_SIZE}/>
       </>}
       {tab==="roles"&&<>
