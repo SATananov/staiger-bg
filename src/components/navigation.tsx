@@ -52,8 +52,8 @@ export function MobileNavigation({locale,categories}:{locale:Locale;categories?:
         </li>;
       })}</ul>
       <div className={styles.mobileContacts}>
-        <a href={`tel:${contacts.salesPhone.replaceAll(" ","")}`}>{t.nav.sales}: {contacts.salesPhone}</a>
         <a href={`tel:${contacts.rentalsPhone.replaceAll(" ","")}`}>{t.nav.rentals}: {contacts.rentalsPhone}</a>
+        <a href={`tel:${contacts.salesPhone.replaceAll(" ","")}`}>{t.nav.sales}: {contacts.salesPhone}</a>
         <a href={`mailto:${contacts.officeEmail}`}>{contacts.officeEmail}</a>
       </div>
     </nav>}

@@ -16,7 +16,7 @@ const copy = {
 } satisfies Record<Locale, { title: string; mode: string; query: string; purpose: string; all: string; tasks: string[] }>;
 
 export function HomeFinder({ locale }: { locale: Locale }) {
-  const [kind, setKind] = useState<"sales" | "rentals">("sales");
+  const [kind, setKind] = useState<"sales" | "rentals">("rentals");
   const [task, setTask] = useState<HomeTask | "">("");
   const t = getDictionary(locale), c = copy[locale];
   return <section className={styles.finder} aria-label={c.title}>
@@ -37,8 +37,8 @@ export function HomeFinder({ locale }: { locale: Locale }) {
         </fieldset>
         <label><span>{c.mode}</span>
           <select value={kind} onChange={event => setKind(event.target.value === "rentals" ? "rentals" : "sales")}>
-            <option value="sales">{t.nav.sales}</option>
             <option value="rentals">{t.nav.rentals}</option>
+            <option value="sales">{t.nav.sales}</option>
           </select>
         </label>
         <label><span>{c.query}</span><input type="search" name="q" maxLength={120} placeholder={c.query}/></label>

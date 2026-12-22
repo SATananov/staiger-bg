@@ -6,8 +6,8 @@ import { homeCategoryPriorities, homeEditorialCover } from "./industrial-home.ts
 export type NavigationCategory = Pick<EquipmentCategory, "id" | "slug" | "name">;
 export type NavigationCategories = Record<CatalogKind, NavigationCategory[]>;
 
-// Sales has priority in the header without changing the existing route model.
-export const industrialNavigation = [navigation[0], navigation[2], navigation[1], ...navigation.slice(3)];
+// Rentals lead the public navigation.
+export const industrialNavigation = [...navigation];
 
 export function navigationCategories(categories: NavigationCategories | undefined, kind: CatalogKind, fallback: () => NavigationCategory[]): NavigationCategory[] {
   // An explicitly empty published cloud category list is authoritative.

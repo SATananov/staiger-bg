@@ -80,7 +80,7 @@ async function HomeCloudCategories({categories,locale,className=""}:{categories:
 async function HomeCloudFeatured({locale}:{locale:Locale}) {
   const cloud=await readEnabledCloudCatalog(locale);
   if(!cloud)return null;
-  const machines=[...selectCloudOffers(cloud,"sales",undefined,"","",locale).slice(0,4),...selectCloudOffers(cloud,"rentals",undefined,"","",locale).slice(0,4)].map(o=>o.machine);
+  const machines=[...selectCloudOffers(cloud,"rentals",undefined,"","",locale).slice(0,4),...selectCloudOffers(cloud,"sales",undefined,"","",locale).slice(0,4)].map(o=>o.machine);
   return machines.length?<section className="section"><Container><SectionHeading title={legacyLabels[locale].featured}/><DeferredCloudMachines machines={machines} locale={locale}/></Container></section>:null;
 }
 async function HomePageContent({locale}:{locale:Locale}) {
@@ -88,11 +88,11 @@ async function HomePageContent({locale}:{locale:Locale}) {
   const navigationCategories=(kind:CatalogKind):EquipmentCategory[]=>(navigation?.[kind]??[]).map(c=>({...c,kind}));
   const sales=homeCategoryTeasers(navigation?navigationCategories("sales"):(snapshot?legacyCategories(snapshot,"sales",locale):getCategories("sales",locale)),"sales");
   const rentals=homeCategoryTeasers(navigation?navigationCategories("rentals"):(snapshot?legacyCategories(snapshot,"rentals",locale):getCategories("rentals",locale)),"rentals");
-  const featured=snapshot?[...selectOffers(snapshot,"sales").filter(o=>reviewedPhotos(o).length).slice(0,4),...selectOffers(snapshot,"rentals").filter(o=>reviewedPhotos(o).length).slice(0,4)]:[];
+  const featured=snapshot?[...selectOffers(snapshot,"rentals").filter(o=>reviewedPhotos(o).length).slice(0,4),...selectOffers(snapshot,"sales").filter(o=>reviewedPhotos(o).length).slice(0,4)]:[];
   const featuredMachines=featured.map(o=>offerCardMachine(o,locale));
   return <>
-  <section className="section section--sales"><Container><SectionHeading title={t.labels.salesTitle}/>{navigation?<HomeCloudCategories categories={sales} locale={locale} className="category-grid--featured"/>:<CategoryCollection categories={sales} locale={locale} className="category-grid--featured"/>}<div className={styles.categoryAction}><p>{visualCopy[locale].representative}</p><Button href={hrefFor(locale,"/sales")}>{t.actions.sales} →</Button></div></Container></section>
-  <section className="section section--soft section--rentals"><Container><SectionHeading title={t.labels.rentalsTitle}/>{navigation?<HomeCloudCategories categories={rentals} locale={locale}/>:<CategoryCollection categories={rentals} locale={locale}/>}<div className={styles.categoryAction}><p>{visualCopy[locale].representative}</p><Button href={hrefFor(locale,"/rentals")} variant="secondary">{t.actions.rentals} →</Button></div></Container></section>
+  <section className="section section--rentals"><Container><SectionHeading title={t.labels.rentalsTitle}/>{navigation?<HomeCloudCategories categories={rentals} locale={locale}/>:<CategoryCollection categories={rentals} locale={locale}/>}<div className={styles.categoryAction}><p>{visualCopy[locale].representative}</p><Button href={hrefFor(locale,"/rentals")} variant="secondary">{t.actions.rentals} →</Button></div></Container></section>
+  <section className="section section--soft section--sales"><Container><SectionHeading title={t.labels.salesTitle}/>{navigation?<HomeCloudCategories categories={sales} locale={locale} className="category-grid--featured"/>:<CategoryCollection categories={sales} locale={locale} className="category-grid--featured"/>}<div className={styles.categoryAction}><p>{visualCopy[locale].representative}</p><Button href={hrefFor(locale,"/sales")}>{t.actions.sales} →</Button></div></Container></section>
   {navigation&&<Suspense fallback={null}><HomeCloudFeatured locale={locale}/></Suspense>}
   {featuredMachines.length>0&&<section className="section"><Container><SectionHeading title={snapshot?legacyLabels[locale].featured:t.home.latest}/><MachineCollection machines={featuredMachines} locale={locale}/></Container></section>}
   <section className="section section--navy"><Container><SectionHeading title={t.home.services}/><div className={styles.services}>{services.map(s=><Link className={styles.service} key={s.id} href={hrefFor(locale,s.href)}><Image src={homeServiceImage(s.id)} alt="" fill sizes="(max-width: 720px) 100vw, 33vw" unoptimized/><div className={styles.serviceCopy}><h3>{s.title}</h3><p>{s.description}</p><span>{t.actions.learnMore} →</span></div></Link>)}</div><p className={styles.serviceNote}>{visualCopy[locale].representative}</p></Container></section>
@@ -102,7 +102,7 @@ async function HomePageContent({locale}:{locale:Locale}) {
 
 
 export function HomePage({locale}:{locale:Locale}) {
-  return <main id="main-content" className={styles.home}><HeroSlider locale={locale}/><HomeFinder locale={locale}/><Suspense fallback={<section className="section section--soft section--rentals"><Container><CatalogLoading locale={locale}/></Container></section>}><HomePageContent locale={locale}/></Suspense></main>;
+  return <main id="main-content" className={styles.home}><HeroSlider locale={locale}/><HomeFinder locale={locale}/><Suspense fallback={<section className="section section--rentals"><Container><CatalogLoading locale={locale}/></Container></section>}><HomePageContent locale={locale}/></Suspense></main>;
 }
 async function CatalogPageContent({locale,kind,query}:{locale:Locale;kind:CatalogKind;query:Search}) {
   const cloud=await readEnabledCloudCatalog(locale),snapshot=cloud?null:await readLegacyCatalog(),cats=orderCatalogCategories(cloud?cloudCategories(cloud,kind):snapshot?legacyCategories(snapshot,kind,locale):getCategories(kind,locale));
@@ -147,4 +147,3 @@ export async function AboutPage({locale}:{locale:Locale}) {
 export function ContactsPage({locale}:{locale:Locale}) {
  return <ContactDirectory locale={locale}/>;
 }
-

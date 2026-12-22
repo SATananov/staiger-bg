@@ -26,8 +26,8 @@ export function SiteHeader({locale,categories}:{locale:Locale;categories?:Record
     <div className={styles.utility}>
       <Container className={styles.utilityInner}>
         <div className={styles.contactLinks}>
-          <a className={styles.primaryPhone} href={`tel:${contacts.salesPhone.replaceAll(" ","")}`}><span>{t.nav.sales}</span><b>{contacts.salesPhone}</b></a>
           <a className={styles.secondaryContact} href={`tel:${contacts.rentalsPhone.replaceAll(" ","")}`}><span>{t.nav.rentals}</span><b>{contacts.rentalsPhone}</b></a>
+          <a className={styles.primaryPhone} href={`tel:${contacts.salesPhone.replaceAll(" ","")}`}><span>{t.nav.sales}</span><b>{contacts.salesPhone}</b></a>
           <a className={styles.secondaryContact} href={`mailto:${contacts.officeEmail}`}>{contacts.officeEmail}</a>
         </div>
         <Suspense fallback={null}><LanguageSwitcher locale={locale}/></Suspense>
