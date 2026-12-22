@@ -1,6 +1,7 @@
 "use client";
 import {useId,useState} from "react";
-import {availabilityOptions,availabilityCopy,parseAvailability} from "@/services/catalog-availability";
+import {parseAvailability} from "@/services/catalog-availability";
+import {AvailabilityFilterControl} from "./availability-filter";
 import Link from "next/link";
 import type {Locale} from "@/config/locales";
 import type {EquipmentCategory} from "@/types/equipment";
@@ -31,10 +32,7 @@ export function CatalogSmartSearch({locale,categories,query,index,action,selecte
     <label>{c.search}<input name="q" type="search" defaultValue={value("q").slice(0,120)} maxLength={120} placeholder={c.placeholder}/></label>
     {!fixedCategory&&<label>{t.labels.categories}<select name="category" value={category} onChange={event=>setCategory(event.target.value)}><option value="">{t.labels.allCategories}</option>{categories.map(item=><option key={item.id} value={item.slug}>{item.name}</option>)}</select></label>}
     <label>{c.sort}<select name="sort" defaultValue={value("sort")==="title"?"title":""}><option value="">{t.labels.recommended}</option><option value="title">{c.name}</option></select></label>
-    {availabilityFilter&&<label>{availabilityCopy[locale].label}<select name="availability" defaultValue={parseAvailability(value("availability"))}>
-      <option value="">{availabilityCopy[locale].all}</option>
-      {availabilityOptions.map(status=><option key={status} value={status}>{availabilityCopy[locale][status]}</option>)}
-    </select></label>}
+    {availabilityFilter&&<AvailabilityFilterControl locale={locale} initial={parseAvailability(value("availability"))}/>}
     <button className="button button--primary" type="submit">{t.actions.search}</button>
     <div className={styles.technical}>
       <button type="button" className={styles.technicalToggle} aria-expanded={technicalOpen} aria-controls={technicalId} onClick={()=>setTechnicalOpen(open=>!open)}><span aria-hidden="true">{technicalOpen?"▾":"▸"}</span> {c.title}{applied.length>0&&<span className={styles.filterCount}> ({applied.length})</span>}</button>
@@ -60,4 +58,3 @@ export function CatalogSmartSearch({locale,categories,query,index,action,selecte
     {hasFilters&&<Link className={styles.reset} href={action}>{catalogVisualCopy[locale].reset}</Link>}
   </form>;
 }
-

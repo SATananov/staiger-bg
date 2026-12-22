@@ -1,0 +1,16 @@
+.root {min-width:0;display:grid;gap:.35rem}
+.label {font-size:.86rem;font-weight:650;color:#fff}
+.details {position:relative;min-width:0}
+.details[open] {z-index:10}
+.summary {display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:44px;padding:.55rem .7rem;border:1px solid #aebfce;border-radius:8px;background:#fff;color:#12304d;cursor:pointer;font-size:.93rem;font-weight:650;list-style:none}
+.summary::-webkit-details-marker {display:none}
+.summary:focus-visible {outline:3px solid #e34a4e;outline-offset:3px}
+.choice {display:inline-flex;align-items:center;gap:.55rem;min-width:0}
+.dot {width:12px;height:12px;flex:0 0 12px;border-radius:50%;box-shadow:0 0 0 1px #00000012}
+.chevron {font-size:1.2rem;line-height:1}
+.details[open] .chevron {transform:rotate(180deg)}
+.options {position:absolute;top:calc(100% + 4px);left:0;right:0;min-width:min(210px,100%);padding:4px;background:#fff;border:1px solid #b6c8d8;border-radius:9px;box-shadow:0 8px 24px #0b31502b;max-height:min(350px,55vh);overflow:auto}
+.root .option {position:relative;display:flex;align-items:center;justify-content:space-between;gap:.5rem;min-height:42px;padding:.45rem .6rem;border-radius:6px;color:#12304d;font-size:.9rem;font-weight:600;cursor:pointer}
+.option:hover,.option:has(.radio:focus-visible) {background:#e8f0f7;outline:2px solid #537da0;outline-offset:-2px}
+.option:has(.radio:checked) {background:#e8f0f7}
+.root .radio {position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0;pointer-events:none}

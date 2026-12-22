@@ -1,11 +1,8 @@
 import type {Locale} from "@/config/locales";
-import {calendarLabel, calendarLabels, type CalendarStatus, type PublicCalendarStatus} from "@/services/machine-calendar";
+import {calendarLabel, calendarLabels, type PublicCalendarStatus} from "@/services/machine-calendar";
 
-const colors:Record<CalendarStatus,string> = {
- available:"#22865a", reserved:"#b77913", rented:"#bb1924", repair:"#7546b8",
- sold:"#475569", planned:"#64748b", closed:"#64748b"
-};
-const unknownColor="#8795a5";
+import {availabilityColors as colors} from "@/services/availability-colors";
+const unknownColor=colors.unknown;
 const copy:Record<Locale,{unknown:string;legend:string; explanations:Record<string,string>}> = {
  bg:{unknown:"Свържете се с нас",legend:"Легенда на наличността",explanations:{
  available:"Машината е отбелязана като налична.",reserved:"Има резервация за определен период.",rented:"Машината е отдадена под наем.",repair:"Машината е в сервиз или профилактика.",sold:"Машината е продадена.",unknown:"Наличността не е потвърдена. Свържете се с нас за актуална информация."}},
