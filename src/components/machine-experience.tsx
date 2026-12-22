@@ -29,11 +29,9 @@ export function MachineExperience({locale,machine,category,code,primaryImages,re
     </div>
     <div className={styles.hero}>
       <div className={styles.galleryPanel}>
+        <MachineCalendarBadge locale={locale} event={machine.calendar} fallback legend/>
         <div style={{position:"relative"}}>
           {images.length?<VisualMedia key={machine.kind+"-"+machine.id} images={images} locale={locale} watermark="auto" className="machine-gallery" sizes="(max-width: 800px) 100vw, 58vw"/>:<BrandPlaceholder className="detail-placeholder"/>}
-          <div style={{position:"absolute",top:10,left:10,zIndex:2,pointerEvents:"none",maxWidth:"calc(100% - 20px)",boxShadow:"0 2px 8px #0002",borderRadius:6}}>
-            <MachineCalendarBadge locale={locale} event={machine.calendar} fallback/>
-          </div>
         </div>
         {images.length>0&&<p className={styles.galleryHint}>{c.galleryHint}</p>}
       </div>
@@ -77,4 +75,3 @@ export function MachineExperience({locale,machine,category,code,primaryImages,re
     </section>}
   </div>;
 }
-
