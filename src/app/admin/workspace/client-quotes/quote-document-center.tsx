@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type {Locale} from "@/config/locales";
 import {QUOTE_PATH,QUOTE_UUID} from "@/lib/admin/client-quote";
@@ -22,7 +23,7 @@ function href(view:CenterView,q:string,offset=0){
 function Thumb({row}:{row:CenterRow}){
  const src=row.photo_listing_id&&row.photo_asset_id&&QUOTE_UUID.test(row.photo_listing_id)&&QUOTE_UUID.test(row.photo_asset_id)
   ?"/api/public-catalog-media/"+row.photo_listing_id+"/"+row.photo_asset_id:"/images/brand/logo-master.svg";
- return <span className={ui.thumb}>{/* eslint-disable-next-line @next/next/no-img-element */}<img src={src} alt=""/></span>;
+ return <span className={ui.thumb}><Image src={src} alt="" width={64} height={46} unoptimized /></span>;
 }
 function date(v:string){const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(v||"");return m?m[3]+"."+m[2]+"."+m[1]:"—";}
 export function QuoteDocumentCenter({rows,more,view,search,offset,locale}:{rows:CenterRow[];more:boolean;view:CenterView;search:string;offset:number;locale:Locale}){

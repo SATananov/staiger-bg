@@ -1,9 +1,0 @@
-:global(#main-content) .cards.cards {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.15rem;align-items:stretch}
-:global(#main-content) .cards.cards article {padding:0;overflow:hidden;display:flex;flex-direction:column}
-.frame {position:relative;aspect-ratio:16/10;background:#e4ebf3;overflow:hidden}
-.frame img {object-fit:cover}
-.copy {padding:1.25rem 1.4rem;flex:1}
-@media(max-width:800px) {
- :global(#main-content) .cards.cards {grid-template-columns:1fr}
-}
-:global(#main-content) .cards .label {font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#b91520;margin:0 0 .45rem}

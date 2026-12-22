@@ -1,4 +1,0 @@
-.sections{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.15rem;align-items:stretch}
-.sections>article:first-child,.sections>article:last-child{grid-column:1/-1}
-.sections>article p{white-space:pre-line}
-@media(max-width:850px){.sections{grid-template-columns:1fr}}
