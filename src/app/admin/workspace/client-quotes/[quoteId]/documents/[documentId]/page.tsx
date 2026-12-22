@@ -58,7 +58,7 @@ export default async function DocumentEditor({params,searchParams}:{params:Promi
     {details.length>0&&<section className={ui.panel}><h2>{words.details}</h2><div className={ui.grid}>{details.map(field)}</div></section>}
     {conditions.length>0&&<section className={ui.panel}><h2>{words.terms}</h2>
      <div className={ui.stack}>{conditions.map(field)}</div></section>}
-    <DocumentStaffFields kind={d.kind} locale={locale} directory={people} initial={initial} currentUser={staff.userId} readOnly={!!directory.error}/>
+    <DocumentStaffFields kind={d.kind} locale={locale} directory={people} initial={initial} currentUser={staff.userId} periodStart={q.terms.start??""} periodEnd={q.terms.end??""} readOnly={!!directory.error}/>
     <div className={ui.dock}><button className={ui.primary} disabled={!!directory.error}>{w.save}</button><span>{words.preview}</span></div>
    </form>
    <form action={rentalDocumentAction} className={ui.panel}>{hidden("finalize")}

@@ -8,6 +8,7 @@ import {getQuoteLabels} from "@/lib/admin/quote-labels";
 import {rentalText} from "@/lib/admin/rental-labels";
 import {PrintButton} from "../../../../print-button";
 import {DocumentPhoto} from "@/app/admin/workspace/client-quotes/document-photo";
+import {shiftLabel} from "@/app/admin/workspace/client-quotes/document-shifts";
 import styles from "./document.module.css";
 import {roleLabel,type DocumentAssignment} from "@/app/admin/workspace/client-quotes/document-staff";
 
@@ -18,6 +19,9 @@ export default async function PrintDocument({params}:{params:Promise<{quoteId:st
  const d=parseRentalDocument(data);if(error||!d)notFound();
  const q=d.snapshot.quote,s=q.snapshot,t=q.terms,w=rentalWords(s.language);
  const assignments=(data as {assignments?:DocumentAssignment[]}).assignments??[];
+ const uniqueAssignments=assignments.filter((a,i,all)=>all.findIndex(b=>
+  b.role===a.role&&b.id===a.id&&b.start===a.start&&b.end===a.end&&b.shift===a.shift&&b.shift_code===a.shift_code
+ )===i);
  const printWords={bg:"Печат / Запази като PDF",en:"Print / Save as PDF",el:"Εκτύπωση / PDF",sr:"Štampaj / PDF"};
  const print=printWords[s.language.slice(0,2) as keyof typeof printWords]??printWords.bg;
  const emailWords={bg:"Подготви имейл",en:"Prepare email",el:"Προετοιμασία email",sr:"Pripremi email"};
@@ -61,13 +65,13 @@ export default async function PrintDocument({params}:{params:Promise<{quoteId:st
     </dl>}
    </section>
    {fieldsFor[d.kind].map(k=>d.fields[k]?<section className={styles.section} key={k}><h2>{w.fields[k]}</h2><p className={styles.text}>{["date","new_end","from_time","to_time"].includes(k)?date(d.fields[k]):k==="amount"?money(d.fields[k]):d.fields[k]}</p></section>:null)}
-   {assignments.length>0&&<section className={styles.section}>
+   {uniqueAssignments.length>0&&<section className={styles.section}>
     <h2>{({bg:"Отговорни служители",en:"Responsible staff",el:"Υπεύθυνοι",sr:"Odgovorni zaposleni"} as const)[s.language.slice(0,2) as "bg"|"en"|"el"|"sr"]??"Staff"}</h2>
-    <dl className={styles.amounts}>{assignments.map((a,i)=><div key={i}>
-     <dt>{roleLabel(a.role,s.language)}</dt><dd>{a.name}{a.title?" · "+a.title:""}{a.start||a.end?" · "+date(a.start)+" — "+date(a.end):""}{a.shift?" · "+a.shift:""}</dd>
+    <dl className={styles.amounts}>{uniqueAssignments.map((a,i)=><div key={i}>
+     <dt>{roleLabel(a.role,s.language)}</dt><dd>{a.name}{a.title?" · "+a.title:""}{a.start||a.end?" · "+date(a.start)+" — "+date(a.end):""}{[shiftLabel(a.shift_code,s.language),a.shift].filter(Boolean).map(v=>" · "+v).join("")}</dd>
     </div>)}</dl>
    </section>}
-   <footer className={styles.footer}><p>{w.prepared} · {t.prepared_name||"—"}</p>
+   <footer className={styles.footer}>{!uniqueAssignments.some(a=>a.role==="prepared")&&t.prepared_name&&<p>{w.prepared} · {t.prepared_name}</p>}
    <div className={styles.signatures}><p>{w.lessor} · {t.lessor_signer||"—"}<br/>{w.sign} __________________</p>
     <p>{w.lessee} · {t.lessee_signer||"—"}<br/>{w.sign} __________________</p></div></footer>
   </article>

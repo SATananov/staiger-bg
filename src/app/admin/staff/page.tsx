@@ -84,7 +84,7 @@ export default async function StaffManagementPage({searchParams}:{searchParams:P
   return <AdminFrame signedIn staff={{email:access.email,roles:access.roles,isSystemAdmin:!staffResult.error&&staff.some(r=>r.user_id===access.userId&&r.is_system_admin&&!r.disabled_at)}}>
     <div className={styles.staffHeading}>
       <div><h1>Служители</h1><p className={styles.muted}>Управление на профилите, поканите и служебния достъп.</p></div>
-      {!failed&&<InviteDialog key={"invite-"+revision}/>}
+      <div style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"center"}}><Link href="/admin/staff/test-directory" style={{display:"inline-flex",alignItems:"center",padding:"10px 14px",border:"1px solid #bdcbd5",borderRadius:9,color:"#164467",fontWeight:650,textDecoration:"none"}}>Тестови служители</Link>{!failed&&<InviteDialog key={"invite-"+revision}/>}</div>
     </div>
     <div className={styles.staffMetrics}>
       <div><span>Активни профили</span><strong>{staffResult.error?"—":totalActive}</strong></div>

@@ -1,7 +1,7 @@
 import type {RentalKind} from "@/lib/admin/rental-documents";
 export type DirectoryPerson={id:string;name:string;title:string};
 export type AssignmentRole="prepared"|"handed"|"received"|"technician"|"inspector"|"approved"|"operator"|"transport";
-export type DocumentAssignment=DirectoryPerson & {role:AssignmentRole;start:string;end:string;shift:string};
+export type DocumentAssignment=DirectoryPerson & {role:AssignmentRole;start:string;end:string;shift:string;shift_code?:string};
 const roles:AssignmentRole[]=["prepared","handed","received","technician","inspector","approved","operator","transport"];
 export const roleLabels={
  bg:["Изготвил","Предал","Приел","Сервизен техник","Проверил","Одобрил","Оператор","Транспортен отговорник"],
