@@ -24,6 +24,19 @@ export async function rentalDocumentAction(form:FormData):Promise<void>{
   if(Object.values(fields).some(v=>v.length>8000))redirect(path+"/"+id+"?error=invalid");
   data={fields};
  }
+ if(action==="save"||action==="finalize"){
+  let assignments:unknown=[];
+  if(action==="save"){
+   try{assignments=JSON.parse(String(form.get("assignments")??"null"));}catch{redirect(path+"/"+id+"?error=invalid");}
+   if(!Array.isArray(assignments)||assignments.length>100)redirect(path+"/"+id+"?error=invalid");
+  }
+  const result=await access.context.client.rpc("admin_rental_document_staff",{p_action:action,p_quote_id:quoteId,
+   p_id:id,p_version:version,p_data:action==="save"?{...data,assignments}:null});
+  const doc=parseRentalDocument(result.data);
+  if(result.error||!doc)redirect(path+"/"+id+"?error=invalid");
+  revalidatePath(path);
+  redirect(path+"/"+doc.id+"?saved="+action);
+ }
  const result=await access.context.client.rpc("admin_rental_document",{p_action:action,p_quote_id:quoteId,
   p_id:action==="create"?null:id,p_version:action==="create"?null:version,p_data:data});
  const doc=parseRentalDocument(result.data);

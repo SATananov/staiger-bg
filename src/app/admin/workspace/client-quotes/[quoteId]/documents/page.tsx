@@ -6,13 +6,14 @@ import {QUOTE_UUID,QUOTE_PATH,parseQuote} from "@/lib/admin/client-quote";
 import {RENTAL_KINDS,rentalDocsPath,type RentalKind} from "@/lib/admin/rental-documents";
 import {rentalWords} from "@/lib/admin/rental-document-labels";
 import {bundleWords} from "@/lib/admin/rental-workspace-labels";
-import {AdminFrame,Feedback,adminStyles as styles} from "@/app/admin/admin-ui";
+import {AdminFrame,Feedback} from "@/app/admin/admin-ui";
 import {ConfirmForm} from "@/app/admin/staff/confirm-form";
 import {PendingButton} from "@/app/admin/staff/pending-button";
 import {deleteWords} from "@/lib/admin/rental-delete-labels";
 import {deleteRentalDocument} from "./delete-actions";
 import {createRentalBundle} from "./bundle-actions";
-import view from "./workspace.module.css";
+import {QuotePhoto} from "../../quote-photo";
+import view from "./document-center-v2.module.css";
 
 export default async function Documents({params,searchParams}:{params:Promise<{quoteId:string}>;searchParams:Promise<{error?:string;created?:string;deleted?:string}>}){
  const staff=await requireStaffPage("customers:manage");
@@ -27,40 +28,48 @@ export default async function Documents({params,searchParams}:{params:Promise<{q
  if(list.error||quote.error||!q||!Array.isArray(list.data))return <AdminFrame signedIn staff={staff}><Feedback>{w.error}</Feedback><Link href={QUOTE_PATH+"/"+quoteId}>{w.back}</Link></AdminFrame>;
  const docs=list.data as {id:string;number:string;kind:RentalKind;state:"draft"|"final";version:number}[];
  const common:RentalKind[]=["contract","handover","return","transport","settlement"];
- return <AdminFrame signedIn staff={staff}>
-  <Link className={styles.secondary} href={QUOTE_PATH+"/"+quoteId}>← {w.back}</Link>
-  <h1>{w.title}</h1>
-  <header className={view.summary}>
-   <strong>OFF-{q.number} · {q.snapshot.machine.title}</strong>
-   <span>{q.snapshot.customer.legal_name||q.snapshot.customer.name} · {q.snapshot.machine.code}</span>
-   {q.terms.start&&q.terms.end&&<span>{q.terms.start.replace("T"," ")} — {q.terms.end.replace("T"," ")}</span>}
-  </header>
-  {query.error&&<Feedback>{query.error==="delete"||query.error==="conflict"?del.failed:b.failed}</Feedback>}
-  {query.created&&<Feedback ok>{b.created}</Feedback>}{query.deleted&&<Feedback ok>{del.deleted}</Feedback>}
-  <form action={createRentalBundle} className={view.panel}>
+ const machine=q.snapshot.machine as typeof q.snapshot.machine & {photo_listing_id?:string;photo_asset_id?:string};
+ const photo=machine.photo_listing_id&&machine.photo_asset_id&&QUOTE_UUID.test(machine.photo_listing_id)&&QUOTE_UUID.test(machine.photo_asset_id)
+  ?"/api/public-catalog-media/"+machine.photo_listing_id+"/"+machine.photo_asset_id:undefined;
+ const labels={
+  bg:{quote:"Към офертата",new:"Подготви документи",extra:"Допълнителни документи",common:"Основни документи",empty:"Все още няма създадени документи.",period:"Период на наема",client:"Клиент",machine:"Машина",select:"Изберете документи за създаване на чернови.",count:"Документи"},
+  en:{quote:"Back to quotation",new:"Prepare documents",extra:"Additional documents",common:"Common documents",empty:"No documents created yet.",period:"Rental period",client:"Customer",machine:"Machine",select:"Select documents to create as drafts.",count:"Documents"},
+  el:{quote:"Πίσω στην προσφορά",new:"Προετοιμασία εγγράφων",extra:"Πρόσθετα έγγραφα",common:"Συνήθη έγγραφα",empty:"Δεν υπάρχουν ακόμη έγγραφα.",period:"Περίοδος μίσθωσης",client:"Πελάτης",machine:"Μηχάνημα",select:"Επιλέξτε έγγραφα για πρόχειρα.",count:"Έγγραφα"},
+  sr:{quote:"Nazad na ponudu",new:"Pripremi dokumente",extra:"Dodatni dokumenti",common:"Uobičajeni dokumenti",empty:"Još nema dokumenata.",period:"Period zakupa",client:"Klijent",machine:"Mašina",select:"Izaberite dokumente za izradu nacrta.",count:"Dokumenti"}
+ }[locale];
+ const date=(v:string)=>{const m=/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}:\d{2}))?/.exec(v);return m?m[3]+"."+m[2]+"."+m[1]+(m[4]?" "+m[4]:""):v;};
+ const pick=(k:RentalKind)=><label className={view.pick} key={k}>
+   <input type="checkbox" name="kind" value={k} defaultChecked={docs.length===0&&(k==="contract"||k==="handover")}/>
+   <span>{w.types[k]}</span>
+ </label>;
+ const create=<section className={view.panel}>
+  <div className={view.sectionHead}><div><h2>{labels.new}</h2><p>{labels.select}</p></div></div>
+  <form action={createRentalBundle}>
    <input type="hidden" name="quote_id" value={quoteId}/>
    <input type="hidden" name="request_id" value={randomUUID()}/>
-   <h2>{b.bundle}</h2><p>{b.intro}</p>
-   {[common,RENTAL_KINDS.filter(k=>!common.includes(k))].map((group,i)=><fieldset className={view.group} key={i}>
-    <legend>{i===0?b.standard:b.extra}</legend>
-    <div className={view.grid}>{group.map(k=><label className={view.card} key={k}>
-     <input type="checkbox" name="kind" value={k} defaultChecked={k==="contract"||k==="handover"}/>
-     <span>{w.types[k]}</span>
-    </label>)}</div>
-   </fieldset>)}
-   <button className={styles.button}>{b.create}</button>
+   <fieldset className={view.group}><legend>{labels.common}</legend>
+    <div className={view.grid}>{common.map(pick)}</div>
+   </fieldset>
+   <details className={view.more}><summary>{labels.extra}</summary>
+    <fieldset className={view.group} aria-label={labels.extra}>
+     <div className={view.grid}>{RENTAL_KINDS.filter(k=>!common.includes(k)).map(pick)}</div>
+    </fieldset>
+   </details>
+   <div className={view.footer}><button className={view.primary}>{b.create}</button></div>
   </form>
-  <section className={view.panel}>
-   <h2>{b.existing}</h2>
-   {docs.length?<>
-    <p>{b.select} · {b.limit}</p>
-    <form id="bundle-preview" method="get" action={path+"/bundle/print"}/>
-    <div className={view.rows}>{docs.filter(d=>QUOTE_UUID.test(d.id)).map(d=><div className={view.row} key={d.id}>
-     <label><input form="bundle-preview" type="checkbox" name="doc" value={d.id}/> <strong>{w.types[d.kind]??d.kind} · {d.number}</strong></label>
-     <span className={view.badge}>{d.state==="draft"?w.draft:w.final}</span>
-     <Link href={path+"/"+d.id}>{b.edit}</Link>
-     <Link href={path+"/"+d.id+"/print"} target="_blank">{w.print}</Link>
-     {(d.state==="draft"||staff.roles.includes("owner"))&&<div>
+ </section>;
+ const existing=<section className={view.panel}>
+  <div className={view.sectionHead}><h2>{b.existing}</h2><span className={view.count}>{docs.length}</span></div>
+  {docs.length?<>
+   <p>{b.select} · {b.limit}</p>
+   <form id="bundle-preview" method="get" action={path+"/bundle/print"}/>
+   <div className={view.rows}>{docs.filter(d=>QUOTE_UUID.test(d.id)).map(d=><div className={view.row} key={d.id}>
+    <label className={view.docName}><input form="bundle-preview" type="checkbox" name="doc" value={d.id}/>
+     <span><strong>{w.types[d.kind]??d.kind}</strong><small>{d.number}</small></span></label>
+    <span className={view.badge+" "+(d.state==="final"?view.final:"")}>{d.state==="draft"?w.draft:w.final}</span>
+    <Link className={view.open} href={path+"/"+d.id}>{b.edit}</Link>
+    <Link className={view.print} href={path+"/"+d.id+"/print"} target="_blank">{w.print}</Link>
+     {(d.state==="draft"||staff.roles.includes("owner"))&&<details className={view.more}><summary>{del.delete}</summary><div>
       {d.state==="final"&&<details><summary>{del.final}</summary><p>{del.warning}</p>
        <ConfirmForm action={deleteRentalDocument} message={del.confirm}>
         <input type="hidden" name="quote_id" value={quoteId}/><input type="hidden" name="id" value={d.id}/>
@@ -74,10 +83,30 @@ export default async function Documents({params,searchParams}:{params:Promise<{q
        <input type="hidden" name="version" value={d.version}/><input type="hidden" name="number" value={d.number}/>
        <PendingButton secondary>{del.delete}</PendingButton>
       </ConfirmForm>}
-     </div>}
-    </div>)}</div>
-    <button form="bundle-preview" className={styles.secondary}>{b.preview}</button>
-   </>:<p>{b.empty}</p>}
-  </section>
+     </div></details>}
+   </div>)}</div>
+   <div className={view.footer}><button form="bundle-preview" className={view.print}>{b.preview}</button></div>
+  </>:<p>{labels.empty}</p>}
+ </section>;
+ return <AdminFrame signedIn staff={staff}>
+  <main className={view.page}>
+   <nav className={view.crumb}><Link href={QUOTE_PATH}>{({bg:"Клиентски оферти",en:"Customer quotations",el:"Προσφορές πελατών",sr:"Ponude klijentima"} as const)[locale]}</Link>
+    <span>/</span><span>{w.title}</span></nav>
+   <header className={view.hero}>
+    <QuotePhoto src={photo} alt={machine.title||labels.machine}/>
+    <div className={view.identity}><span className={view.eyebrow}>OFF-{q.number}</span>
+     <h1>{w.title}</h1><p>{machine.title} · {machine.code}</p></div>
+    <Link className={view.print} href={QUOTE_PATH+"/"+quoteId}>← {labels.quote}</Link>
+   </header>
+   <div className={view.facts}>
+    <div><span>{labels.client}</span><strong>{q.snapshot.customer.legal_name||q.snapshot.customer.name}</strong></div>
+    {q.terms.start&&q.terms.end&&<div><span>{labels.period}</span><strong>{date(q.terms.start)} — {date(q.terms.end)}</strong></div>}
+   </div>
+   {query.error&&<Feedback>{query.error==="delete"||query.error==="conflict"?del.failed:b.failed}</Feedback>}
+   {query.created&&<Feedback ok>{b.created}</Feedback>}{query.deleted&&<Feedback ok>{del.deleted}</Feedback>}
+   {docs.length?existing:null}
+   {create}
+   {!docs.length&&existing}
+  </main>
  </AdminFrame>;
 }

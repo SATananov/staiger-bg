@@ -1,0 +1,29 @@
+.page{max-width:1180px;margin:0 auto;display:grid;gap:16px;color:#12334d}
+.crumb,.actions,.dock{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.crumb{color:#526779;font-size:.92rem}.crumb a{color:#174c72;text-underline-offset:3px}
+.hero,.panel{background:#fff;border:1px solid #d5dfe6;border-radius:16px;box-shadow:0 2px 6px #14314c0a;padding:20px;min-width:0}
+.hero{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;border-top:3px solid #16466b}
+.hero h1{font-size:clamp(1.6rem,2.7vw,2.3rem);margin:4px 0 9px;line-height:1.15;color:#102f4c}
+.eyebrow,.facts dt,.dock span,.panel p{color:#526779}
+.eyebrow{font-size:.8rem;font-weight:700;letter-spacing:.06em}
+.badge{display:inline-block;background:#e5edf5;color:#244b6c;border-radius:20px;padding:5px 11px;font-size:.85rem;font-weight:700}
+.panel h2{margin:0 0 14px;color:#153b5c;font-size:1.25rem}
+.facts,.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px;margin:0}
+.facts dt{font-size:.85rem}.facts dd{margin:3px 0 0;font-weight:650;overflow-wrap:anywhere}
+.editor,.stack,.field{display:grid;gap:14px;min-width:0}
+.field{gap:6px;color:#27485e;font-weight:650;font-size:.94rem}
+.field input,.field textarea{box-sizing:border-box;width:100%;border:1px solid #bdcbd5;border-radius:9px;padding:10px 12px;color:#12334d;background:white;font:inherit;font-weight:400;min-height:42px}
+.field textarea{resize:vertical;line-height:1.55}
+.primary,.secondary{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 16px;border:1px solid #bdcbd5;border-radius:9px;background:#fff;color:#164467;font:inherit;font-weight:650;text-decoration:none;cursor:pointer}
+.primary{background:#123d60;color:white;border-color:#123d60}
+.dock{position:sticky;bottom:8px;z-index:2;background:#e6edf3;border:1px solid #cbd7df;border-radius:12px;padding:12px}
+.dock span{font-size:.88rem}
+.page :focus-visible{outline:2px solid #247aa8;outline-offset:3px}
+@media(max-width:650px){.facts,.grid{grid-template-columns:1fr}.hero,.panel{padding:14px}.actions>*{flex:1}.dock{bottom:0}}
+
+.preset{display:grid;gap:8px;align-content:start;min-width:0}
+.field select{box-sizing:border-box;width:100%;min-height:42px;border:1px solid #bdcbd5;border-radius:9px;padding:8px 12px;color:#12334d;background:white;font:inherit;font-weight:400}
+
+.staffRow{display:grid;gap:10px;border-top:1px solid #d5dfe6;margin-top:12px;padding-top:12px}
+.staffRow>.secondary{justify-self:start}
+.primary:disabled,.secondary:disabled{opacity:.55;cursor:not-allowed}
