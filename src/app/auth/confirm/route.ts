@@ -15,7 +15,10 @@ export async function GET(request: NextRequest) {
   const response = NextResponse.redirect(new URL(destination, siteOrigin));
   response.headers.set("Cache-Control", "private, no-store, max-age=0");
   response.headers.set("Referrer-Policy", "no-referrer");
-  if (!tokenHash || tokenHash.length > 2048 || !["invite", "recovery"].includes(rawType)) {
+  const code = url.searchParams.get("code") ?? "";
+  const useCode = !tokenHash && code.length > 0 && code.length <= 2048;
+  const useTokenHash = tokenHash.length > 0 && tokenHash.length <= 2048 && ["invite", "recovery"].includes(rawType);
+  if (!useCode && !useTokenHash) {
     return NextResponse.redirect(new URL("/admin/login?invalid=1", siteOrigin), { headers: { "Cache-Control": "no-store" } });
   }
   let config;
@@ -30,7 +33,9 @@ export async function GET(request: NextRequest) {
       },
     },
   });
-  const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: rawType as "invite" | "recovery" });
+  const { error } = useCode
+    ? await supabase.auth.exchangeCodeForSession(code)
+    : await supabase.auth.verifyOtp({ token_hash: tokenHash, type: rawType as "invite" | "recovery" });
   if (error) return NextResponse.redirect(new URL("/admin/login?invalid=1", siteOrigin), { headers: { "Cache-Control": "no-store" } });
   return response;
 }
