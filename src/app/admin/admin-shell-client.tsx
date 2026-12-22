@@ -64,7 +64,7 @@ export function AdminShellClient({ children, email, roles, isSystemAdmin = false
         </aside>
       </>}
       <main className={styles.workspace} id="admin-main">
-        {groups.length > 0 && <div className={styles.breadcrumbs} aria-label={t("Навигационен път")}><span>{t("Администрация")}</span><span aria-hidden="true">/</span><strong>{t(title)}</strong></div>}
+        {groups.length > 0 && !pathname.startsWith("/admin/workspace/offer-revisions/") && <div className={styles.breadcrumbs} aria-label={t("Навигационен път")}><span>{t("Администрация")}</span><span aria-hidden="true">/</span><strong>{t(title)}</strong></div>}
         {children}
         <footer className={styles.footer}>{t("STAIGER BG · защитена администрация")}</footer>
       </main>

@@ -34,3 +34,27 @@
 .section table tbody tr:nth-child(even){background:#f8fafc}
 
 /* STAIGER_MACHINE_UNIFIED */
+
+/* STAIGER_ACTION_MENU_FIX */
+.actions details {
+  position: relative;
+}
+
+.actions details .menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: auto;
+  z-index: 50;
+  width: max-content;
+  min-width: 210px;
+  max-width: 280px;
+  box-shadow: 0 8px 24px rgba(16, 47, 81, .18);
+  white-space: normal;
+}
+
+.actions details .menu a {
+  display: block;
+  padding: 11px 15px;
+  border-radius: 6px;
+}

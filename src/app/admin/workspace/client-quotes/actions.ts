@@ -33,7 +33,14 @@ export async function clientQuoteAction(form:FormData):Promise<void>{
  const result=await access.context.client.rpc("admin_client_quote_rental",{p_action:action,p_id:action==="create"?null:id,p_version:action==="create"?null:version,p_data:data});
  const quote=parseQuote(result.data);
  if(result.error||!quote)redirect(action==="create"?QUOTE_PATH+"/new?error=unavailable":QUOTE_PATH+"/"+id+"?error="+(result.error?.code==="40001"?"conflict":result.error?.code==="22023"||result.error?.code==="22007"||result.error?.code==="22008"?"fields":"database"));
- if(action==="finalize"&&!await syncFinalQuote(quote.id)) {
+ let shouldSync=true;
+ if(action==="finalize"){
+  const meta=await access.context.client.rpc("admin_quote_workspace",{p_action:"read",p_id:quote.id,p_version:null});
+  // A revision must never create a second calendar booking for the original period.
+  shouldSync=!meta.error&&!meta.data?.parent_id;
+  if(meta.error){revalidatePath(QUOTE_PATH);redirect(QUOTE_PATH+"/"+quote.id+"?calendar_error=1");}
+ }
+ if(action==="finalize"&&shouldSync&&!await syncFinalQuote(quote.id)) {
   revalidatePath(QUOTE_PATH);
   redirect(QUOTE_PATH+"/"+quote.id+"?calendar_error=1");
  }
@@ -47,6 +54,8 @@ export async function clientQuoteAction(form:FormData):Promise<void>{
 async function syncFinalQuote(id:string):Promise<boolean>{
  const access=await getStaffAccess("customers:manage");
  if(!access.ok||!access.context.roles.some(r=>r==="owner"||r==="admin"))return false;
+ const meta=await access.context.client.rpc("admin_quote_workspace",{p_action:"read",p_id:id,p_version:null});
+ if(meta.error||meta.data?.parent_id)return false;
  const read=await access.context.client.rpc("admin_client_quote_rental",{p_action:"read",p_id:id,p_version:null,p_data:null});
  const q=parseQuote(read.data);
  if(read.error||!q||q.state!=="final")return false;

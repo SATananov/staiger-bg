@@ -5,6 +5,7 @@ import type {Locale} from "@/config/locales";
 import {rentalText} from "@/lib/admin/rental-labels";
 import {estimateQuoteTax,rentalBillableUnits} from "@/lib/admin/quote-tax";
 import styles from "@/app/admin/admin.module.css";
+import compact from "./quote-compact.module.css";
 
 const words={
  bg:{hint:"Ставката за България е предложена по подразбиране. Проверете приложимия режим за конкретната доставка.",title:"Търговски условия",quantity:"Количество",rate:"Единична цена без ДДС",currency:"Валута",unit:"Единица",transport:"Транспорт без ДДС",tax:"Режим на ДДС",custom:"Друга ставка (%)",vat:"ДДС",net:"Данъчна основа",total:"Общо",valid:"Валидна до",notes:"Условия и бележки",modes:["Изберете режим","България · 20%","Обратно начисляване","Освободена доставка","Нулева ставка","Друга ставка"],units:["Брой","Комплект","Метър","Килограм","Тон","Услуга"]},
@@ -44,26 +45,12 @@ export function CommercialFields({terms,country,rental,locale}:{terms:QuoteTerms
   update();form.addEventListener("input",update);form.addEventListener("change",update);
   return ()=>{form.removeEventListener("input",update);form.removeEventListener("change",update);};
  },[rental]);
- const plurals={
-  bg:{hour:"часа",half_shift:"полусмени",day:"дни",week:"седмици",month:"месеца",custom:"периода"},
-  en:{hour:"hours",half_shift:"half-shifts",day:"days",week:"weeks",month:"months",custom:"periods"},
-  el:{hour:"ώρες",half_shift:"μισές βάρδιες",day:"ημέρες",week:"εβδομάδες",month:"μήνες",custom:"περίοδοι"},
-  sr:{hour:"sati",half_shift:"polusmene",day:"dani",week:"nedelje",month:"meseci",custom:"periodi"}
- };
- const quantityUnit=period&&period in plurals[locale]?plurals[locale][period as keyof typeof plurals.bg]:"";
  const automatic=rental&&(period==="hour"||period==="day");
  const effectiveQty=automatic?(billed===null?"":String(billed)):qty;
  const result=estimateQuoteTax(effectiveQty,rate,transport,mode,custom);
- const fmt=(n:string)=>Number(n).toLocaleString(locale,{minimumFractionDigits:2,maximumFractionDigits:2})+" "+currency;
  const unitOptions=[...units] as string[];
- return <fieldset ref={fieldset} className={styles.section}><legend>{w.title}</legend>
-  <div className={styles.form}>
-   <label className={styles.field}>{rental&&unitLabel?w.quantity+" · "+unitLabel:w.quantity}<input name="quantity" required inputMode="decimal" value={effectiveQty} readOnly={automatic} onChange={e=>setQty(e.target.value.replace(",","."))}/></label>
-   {rental&&effectiveQty&&quantityUnit&&<p aria-live="polite">{effectiveQty} {quantityUnit}</p>}
-   {automatic&&billed!==null&&<p>{{bg:"Изчислено от периода. Започнат час или 24-часов ден се таксува изцяло.",en:"Calculated from the period. Each started hour or 24-hour day is charged in full.",el:"Κάθε αρχισμένη ώρα ή ημέρα 24 ωρών χρεώνεται ολόκληρη.",sr:"Svaki započeti sat ili dan od 24 sata naplaćuje se u celosti."}[locale]}</p>}
-   {rental&&<p className={styles.muted}>{automatic
-    ?({bg:"Количеството се изчислява от началото и края.",en:"Quantity is calculated from start and end.",el:"Η ποσότητα υπολογίζεται από την αρχή και το τέλος.",sr:"Količina se računa iz početka i kraja."} as const)[locale]
-    :({bg:"Въведете броя на избраните периоди по договорка.",en:"Enter the agreed number of selected periods.",el:"Εισαγάγετε τον συμφωνημένο αριθμό περιόδων.",sr:"Unesite dogovoreni broj perioda."} as const)[locale]}</p>}
+ return <fieldset ref={fieldset} className={compact.fieldset}><legend>{w.title}</legend>
+  <div className={compact.grid}>
    {rental&&<input type="hidden" name="unit" value={period}/>}
    <label className={styles.field}>{w.rate} *<input name="rate" required inputMode="decimal" value={rate} onChange={e=>setRate(e.target.value.replace(",","."))}/></label>
    <label className={styles.field}>{w.currency} *<select name="currency" required value={currency} onChange={e=>setCurrency(e.target.value)}>
@@ -77,16 +64,21 @@ export function CommercialFields({terms,country,rental,locale}:{terms:QuoteTerms
    <label className={styles.field}>{w.tax}<select name="tax_mode" value={mode} onChange={e=>setMode(e.target.value)}>
     {modes.map((m,i)=><option value={m} key={m}>{w.modes[i]}</option>)}
    </select></label>
-   {bg&&mode==="bg_standard"&&<p>{w.hint}</p>}
+   {bg&&mode==="bg_standard"&&<p className={compact.hint+" "+compact.full}>{w.hint}</p>}
    {mode==="custom"&&<label className={styles.field}>{w.custom}<input name="tax_rate" required inputMode="decimal" value={custom} onChange={e=>setCustom(e.target.value.replace(",","."))}/></label>}
    {mode!=="custom"&&<input type="hidden" name="tax_rate" value=""/>}
    <input type="hidden" name="vat" value={result?.vat??""}/>
-   {result&&<div aria-live="polite"><p>{w.net} · {fmt(result.net)}</p>
-    {result.vat!==null&&<p>{w.vat} · {fmt(result.vat)}</p>}
-    {result.total!==null&&<strong>{w.total} · {fmt(result.total)}</strong>}
-   </div>}
    <label className={styles.field}>{w.valid} *<input type="date" name="valid_until" required defaultValue={terms.valid_until}/></label>
-   <label className={styles.field}>{w.notes}<textarea name="notes" maxLength={4000} rows={4} defaultValue={terms.notes}/></label>
+   <label className={styles.field}>{rental&&unitLabel?w.quantity+" · "+unitLabel:w.quantity}<input name="quantity" required inputMode="decimal" value={effectiveQty} readOnly={automatic} onChange={e=>setQty(e.target.value.replace(",","."))}/></label>
+   {automatic&&<p className={compact.hint+" "+compact.full} aria-live="polite">{({
+    bg:"Количеството се изчислява от началото и края. Всеки започнат час или 24-часов ден се таксува изцяло.",
+    en:"Quantity follows the dates. Each started hour or 24-hour day is charged in full.",
+    el:"Η ποσότητα υπολογίζεται από τις ημερομηνίες. Κάθε αρχισμένη ώρα ή ημέρα χρεώνεται ολόκληρη.",
+    sr:"Količina se računa iz datuma. Svaki započeti sat ili dan od 24 sata naplaćuje se u celosti."
+   } as const)[locale]}</p>}
   </div>
+  <details className={compact.notes} open={terms.notes?true:undefined}><summary>{w.notes}</summary>
+   <label className={styles.field}>{w.notes}<textarea name="notes" maxLength={4000} rows={3} defaultValue={terms.notes}/></label>
+  </details>
  </fieldset>;
 }

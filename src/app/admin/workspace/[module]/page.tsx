@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RentalWorkspace } from "./rental-workspace";
 import { OfferMachineCell, OfferRowActions, readOfferPreviews } from "../machines/offer-visual";
 import visualStyles from "../machines/offer-visual.module.css";
 
@@ -31,11 +32,15 @@ async function offerPage(slug: "sales" | "rentals", search: Search) {
   const q = (search.q ?? "").replace(/[,%()]/g, " ").trim().slice(0, 100);
   let ids: string[] | null = null;
   if (q) {
-    const [{ data: codes }, { data: texts }] = await Promise.all([
+    const [{ data: codes }, { data: texts }, { data: models }] = await Promise.all([
       staff.client.from("listings").select("id").eq("kind", kind).ilike("listing_code", `%${q}%`).limit(500),
       staff.client.from("listing_translations").select("listing_id").eq("locale", "bg-BG").ilike("title", `%${q}%`).limit(500),
+      staff.client.from("machines").select("id").ilike("model", `%${q}%`).limit(500),
     ]);
-    ids = [...new Set([...(codes ?? []).map((r) => r.id), ...(texts ?? []).map((r) => r.listing_id)])];
+    const modelListings = models?.length
+      ? (await staff.client.from("listings").select("id").eq("kind", kind).in("machine_id", models.map(m=>m.id)).limit(500)).data
+      : [];
+    ids = [...new Set([...(codes ?? []).map((r) => r.id), ...(texts ?? []).map((r) => r.listing_id), ...(modelListings ?? []).map(r=>r.id)])];
     if (!ids.length) return <AdminFrame signedIn staff={{ email: staff.email, roles: staff.roles }}><StatePanel state="ready">Няма оферти, отговарящи на търсенето.</StatePanel><Link href={`/admin/workspace/${slug}`}>Изчисти търсенето</Link></AdminFrame>;
   }
   let query = staff.client.from("listings").select("id,machine_id,kind,listing_code,review_status,publication_status,rental_status,sale_status,amount,currency,price_mode,price_unit,vat_included,updated_at", { count: "exact" }).eq("kind", kind).is("deleted_at", null);
@@ -61,6 +66,11 @@ async function offerPage(slug: "sales" | "rentals", search: Search) {
   });
   const previews=await readOfferPreviews(staff.client,machineIds);
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / pageSize));
+  if (kind === "rental") return <AdminFrame signedIn staff={{ email: staff.email, roles: staff.roles }}>
+    <RentalWorkspace rows={displayRows.map(r=>({...r, preview:previews.get(r.machine_id)}))} search={search}
+      count={count} page={page} totalPages={totalPages} unavailable={!!error}
+      canManage={staff.roles.some(role=>role==="owner"||role==="admin")}/>
+  </AdminFrame>;
   return <AdminFrame signedIn staff={{ email: staff.email, roles: staff.roles }}>
     <div className={styles.pageHeading}><div><h1>{kind === "sale" ? "Продажби" : "Под наем"}</h1><p className={styles.muted}>{kind === "sale" ? "Историческите цени не потвърждават текуща оферта." : "Наличността е показана само когато е записана; липсата ѝ означава неизвестно."}</p></div><StatusBadge tone="ready">{count ?? "—"} оферти</StatusBadge></div>
     {staff.roles.some(role=>role==="owner"||role==="admin")&&<p><Link prefetch={false} className={styles.secondary} href="/admin/workspace/client-quotes">{qt("Клиентски оферти")}</Link></p>}

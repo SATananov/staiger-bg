@@ -1,4 +1,6 @@
 import Link from "next/link";
+import {RentalRevision} from "./rental-revision";
+import {readRentalMachinePhoto} from "./rental-machine-preview";
 import {notFound} from "next/navigation";
 import {requireStaffPage} from "@/lib/admin/access";
 import {AdminFrame,adminStyles as styles} from "@/app/admin/admin-ui";
@@ -22,8 +24,19 @@ export default async function OfferRevision({params,searchParams}:{params:Promis
  const query=await searchParams;
  const result=await staff.client.rpc("admin_offer_commercial_revision",{p_listing:listingId,p_action:"read",p_version:null,p_payload:null});
  const r=parse(result.data);
+ if(r?.kind==="rental"&&!result.error) {
+   const [preview,machine]=await Promise.all([
+     readRentalMachinePhoto(staff.client,r.machine_id),
+     staff.client.from("machines").select("model").eq("id",r.machine_id).maybeSingle()
+   ]);
+   return <AdminFrame signedIn staff={{email:staff.email,roles:staff.roles}}>
+     <RentalRevision key={listingId} revision={r} listingId={listingId} owner={staff.roles.includes("owner")} saved={!!query.saved} error={!!query.error}
+       model={machine.data?.model??null} preview={preview}/>
+   </AdminFrame>;
+ }
  const hidden=(action:string)=><><input type="hidden" name="id" value={listingId}/><input type="hidden" name="version" value={r?.version??0}/><input type="hidden" name="action" value={action}/></>;
  return <AdminFrame signedIn staff={{email:staff.email,roles:staff.roles}}>
+   {r?.kind==="sale"&&<nav aria-label="Навигационен път"><AdminText text="Администрация"/> / <Link href="/admin/workspace/sales"><AdminText text="Продажба"/></Link> / <AdminText text="Редакция на оферта"/></nav>}
    <Link className={styles.secondary} href={`/admin/workspace/${r?.kind==="sale"?"sales":"rentals"}`}><AdminText text="Назад към офертите"/></Link>
    <h1><OfferText text="Редакция на търговска оферта"/></h1>
    <p><AdminText text="Черновата остава в администрацията до публикуване от собственик."/></p>

@@ -1,0 +1,23 @@
+.workspace,.editor { display:grid; gap:16px; min-width:0; }
+.workspace { color:#173b5b; }
+.breadcrumb { display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:.9rem; color:#526779; }
+.breadcrumb a,.saveBar a { color:#184e79; font-weight:650; }
+.header,.cardHead { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; }
+.header h1,.card h2 { margin:0; color:#102f51; }
+.card h2 { font-size:1.2rem; }
+.card { display:grid; gap:14px; padding:20px; border:1px solid #d5dfe8; border-radius:14px; background:white; min-width:0; }
+.field { display:grid; gap:6px; font-size:.92rem; font-weight:650; min-width:0; }
+.field input,.field select { box-sizing:border-box; width:100%; min-width:0; min-height:42px; border:1px solid #b9c9d6; border-radius:8px; padding:9px 11px; background:white; color:#173b5b; font:inherit; }
+.search { display:grid; grid-template-columns: minmax(0,2fr) minmax(0,1fr) auto; gap:12px; align-items:end; }
+.secondary { display:inline-flex; align-items:center; justify-content:center; border:1px solid #bacbd8; border-radius:8px; padding:10px 14px; background:white; color:#173b5b; font:inherit; font-weight:650; text-decoration:none; cursor:pointer; }
+.machineCard { display:flex; align-items:center; gap:14px; padding:12px; background:#f3f6f9; border:1px solid #d5dfe8; border-radius:10px; }
+.thumb { flex:0 0 112px; height:72px; display:flex; align-items:center; justify-content:center; background:white; border:1px solid #c6d3df; border-radius:8px; overflow:hidden; }
+.thumb img { width:100%; height:100%; object-fit:contain; }
+.thumb .logo { width:78%; height:auto; }
+.machineCard p { margin:3px 0; color:#526779; }
+.machineCard span { font-size:.8rem; font-weight:700; color:#184e79; }
+.saveBar { display:flex; align-items:center; flex-wrap:wrap; gap:14px; padding:12px; border-radius:10px; background:#e6edf4; }
+.primary { background:#123b62; color:white; border:0; padding:12px 20px; border-radius:8px; font:inherit; font-weight:700; cursor:pointer; }
+.primary:disabled { opacity:.55; cursor:not-allowed; }
+.workspace :focus-visible { outline:3px solid #367cc1; outline-offset:2px; }
+@media(max-width:700px){ .search { grid-template-columns:minmax(0,1fr); } .card { padding:14px; } }
