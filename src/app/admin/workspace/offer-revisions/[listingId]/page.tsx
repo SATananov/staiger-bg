@@ -29,9 +29,26 @@ export default async function OfferRevision({params,searchParams}:{params:Promis
      readRentalMachinePhoto(staff.client,r.machine_id),
      staff.client.from("machines").select("model").eq("id",r.machine_id).maybeSingle()
    ]);
+   const {data:rateRows}=await staff.client.from("listings")
+     .select("amount,currency,price_unit,price_mode,vat_included")
+     .eq("kind","rental")
+     .eq("publication_status","published")
+     .is("deleted_at",null)
+     .not("amount","is",null)
+     .order("updated_at",{ascending:false})
+     .limit(200);
+   const presets=(rateRows??[]).map(row=>({
+     amount:row.amount==null?null:String(row.amount),
+     currency:row.currency?.trim()??null,
+     unit:row.price_unit??null,
+     mode:row.price_mode??null,
+     vat:row.vat_included==null?null:String(row.vat_included),
+     status:null
+   }));
+
    return <AdminFrame signedIn staff={{email:staff.email,roles:staff.roles}}>
      <RentalRevision key={listingId} revision={r} listingId={listingId} owner={staff.roles.includes("owner")} saved={!!query.saved} error={!!query.error}
-       model={machine.data?.model??null} preview={preview}/>
+       model={machine.data?.model??null} preview={preview} presets={presets}/>
    </AdminFrame>;
  }
  const hidden=(action:string)=><><input type="hidden" name="id" value={listingId}/><input type="hidden" name="version" value={r?.version??0}/><input type="hidden" name="action" value={action}/></>;

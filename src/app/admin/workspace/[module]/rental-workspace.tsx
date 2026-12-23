@@ -83,7 +83,7 @@ export function RentalWorkspace({ rows, search, count, page, totalPages, unavail
         {rows.map(r=><article key={r.id} className={styles.row}>
           <div className={styles.machine}>
             <OfferMachineCell machineId={r.machine_id} title={r.machineTitle} code={r.machineCode} model={r.machineModel} preview={r.preview}/>
-            <small>Оферта {r.listing_code}{r.title!==r.machineTitle ? " · " + r.title : ""}</small>
+            {(r.listing_code!==r.machineCode||r.title!==r.machineTitle)&&<small>Оферта {r.listing_code}{r.title!==r.machineTitle ? " · " + r.title : ""}</small>}
           </div>
           <div className={styles.cell} data-label="Тарифа"><strong>{price(r)}</strong>
             <small>{r.vat_included===null ? "ДДС не е посочен" : r.vat_included ? "ДДС включен" : "Без ДДС"}</small></div>
