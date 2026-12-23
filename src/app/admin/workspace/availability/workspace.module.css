@@ -255,3 +255,68 @@
   box-shadow:0 -4px 12px #082d5820;
  }
 }
+
+/* Availability machine list on phones */
+@media (max-width: 700px) {
+  .workspace .scroll {
+    border: 0;
+    background: transparent;
+    overflow: visible;
+  }
+
+  .workspace .table,
+  .workspace .table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .workspace .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .workspace .table tbody {
+    display: grid;
+    gap: 12px;
+  }
+
+  .workspace .table tbody tr {
+    display: grid;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid var(--admin-line);
+    border-radius: 12px;
+    background: white;
+  }
+
+  .workspace .table tbody th,
+  .workspace .table tbody td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  .workspace .table tbody th {
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--admin-line);
+  }
+
+  .workspace .table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: var(--admin-muted);
+    font-size: .8rem;
+    font-weight: 600;
+  }
+
+  .workspace .table td:last-child button {
+    width: 100%;
+    min-height: 44px;
+    background: var(--admin-navy);
+    color: white;
+  }
+}

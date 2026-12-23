@@ -51,7 +51,7 @@ function suggestFreePeriod(machine:CalendarMachine,entries:CalendarEntry[],start
  return {start:candidate,end:last,days};
 }
 function EditDialog({machine,today,entries,close}:{machine:CalendarMachine;today:string;entries:CalendarEntry[];close:()=>void}){
- const active=entries.filter(e=>machine.listing_ids.includes(e.listing_id)&&e.starts_on<=today&&
+ const active=entries.filter(e=>machine.listing_ids.includes(e.listing_id)&&e.starts_on<=today&&(!e.ends_on||e.ends_on>=today)&&
   ((e.source==="reservation"&&e.status==="rented")||(e.source==="calendar"&&["rented","reserved","repair"].includes(e.status))||e.source==="maintenance"));
  const ref=useRef<HTMLDialogElement>(null);
  const [status,setStatus]=useState(actions.some(([v])=>v===machine.status)?machine.status:"rented");
@@ -168,8 +168,8 @@ export function CalendarWorkspace({machines,entries,today}:{machines:CalendarMac
   {view==="machines"?<div className={styles.scroll}><table className={styles.table}>
    <thead><tr><th>Машина</th><th>Статус</th><th>До дата</th><th>Управление</th><th>Действие</th></tr></thead>
    <tbody>{shown.map(m=><tr key={m.machine_id}><th><div className={visualStyles.cell}><MachineThumbnail preview={m.preview} label={m.title} link={!!m.preview}/><div><Link href={"/admin/workspace/machines/"+m.machine_id}>{m.code}</Link><small>{m.title}</small></div></div></th>
-    <td><Badge status={m.status}/><UpcomingCalendarEntries machine={m} entries={entries} today={today}/></td><td>{dateText(m.status==="available"?null:m.ends_on)}{m.source==="automatic"&&<small>Изтекъл срок</small>}</td>
-    <td>{m.source==="override"?"Ръчно":"Автоматично"}</td><td>{m.listing_id?<button onClick={()=>setEditingId(m.machine_id)}>Промени</button>:<Link href={"/admin/workspace/machines/"+m.machine_id}>Отвори досие</Link>}</td>
+    <td data-label="Статус"><Badge status={m.status}/><UpcomingCalendarEntries machine={m} entries={entries} today={today}/></td><td data-label="До дата">{dateText(m.status==="available"?null:m.ends_on)}{m.source==="automatic"&&<small>Изтекъл срок</small>}</td>
+    <td data-label="Управление">{m.source==="override"?"Ръчно":"Автоматично"}</td><td data-label="Действие">{m.listing_id?<button onClick={()=>setEditingId(m.machine_id)}>Промени</button>:<Link href={"/admin/workspace/machines/"+m.machine_id}>Отвори досие</Link>}</td>
    </tr>)}</tbody></table>{!shown.length&&<p>Няма машини по тези филтри.</p>}</div>:
    <section className={styles.calendar} aria-label="Седмичен календар">
     <div className={styles.calendarHeader}>
