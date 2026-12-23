@@ -2,6 +2,7 @@ import Link from "next/link";
 import {requireStaffPage} from "@/lib/admin/access";
 import {AdminFrame,Feedback} from "@/app/admin/admin-ui";
 import {listingUuid,rentalReference,type RentalRequest} from "@/lib/rental-requests/model";
+import {RentalReply,type RentalReplyDraft} from "./reply";
 import {handleRentalRequest} from "./actions";
 import ui from "./requests.module.css";
 type Row={id:string;number:number;status:"new"|"quoted"|"rejected";created_at:string;listing_id:string;listing_code:string;model:string;payload:RentalRequest;quote_id:string|null;rejection_reason:string|null};
@@ -19,6 +20,8 @@ export default async function RentalRequests({searchParams}:{searchParams:Promis
   id?staff.client.rpc("admin_rental_requests",{p_action:"read",p_id:id,p_data:{}}):Promise.resolve({data:null,error:null})
  ]);
  const rows=(Array.isArray(list.data)?list.data:[]) as Row[],r=detail.data as Row|null;
+ const reply=r?await staff.client.rpc("admin_rental_request_reply",{p_action:"read",p_id:r.id,p_data:{}}):null;
+ const draft=(reply?.data??null) as RentalReplyDraft|null;
  const query=(p.customer??r?.payload.name??"").trim().slice(0,100);
  const customers=r?.status==="new"?await staff.client.rpc("admin_v40_customer_list_names",{p_query:query,p_kind:"all",p_status:"active",p_country:"all",p_assignee:"all",p_relationship:"all",p_offset:0,p_limit:51}):null;
  const options=(Array.isArray(customers?.data)?customers.data:[]) as {id:string;name:string;number:number|string}[];
@@ -31,12 +34,16 @@ export default async function RentalRequests({searchParams}:{searchParams:Promis
  return <AdminFrame signedIn staff={staff}><main className={ui.page}>
   <header className={ui.header}><div><p>Бизнес дейности / Наеми</p><h1>Запитвания за наем</h1><p>Проверете периода и наличността преди да подготвите оферта.</p></div>
    <Link href="/admin/workspace/rentals">Към наемите</Link></header>
+  {reply?.error&&<Feedback>Черновата на отговора временно не е достъпна. Проверете миграцията.</Feedback>}
   {(list.error||detail.error||customers?.error)&&<Feedback>Данните временно не са достъпни. Проверете миграцията и правата.</Feedback>}
   {p.error&&<Feedback>Действието не е изпълнено. Проверете избрания клиент и статуса.</Feedback>}
   {p.saved&&<Feedback ok>Промяната е запазена.</Feedback>}
   <nav className={ui.tabs}>{(["new","quoted","rejected","all"] as const).map(s=><Link key={s} aria-current={status===s?"page":undefined} href={path+"?status="+s}>{s==="all"?"Всички":labels[s]}</Link>)}</nav>
-  {r&&<section className={ui.panel}><div className={ui.header}><h2>{rentalReference(r.number)} · {labels[r.status]}</h2><Link href="/admin/workspace/availability">Отвори календара</Link></div>
-   <dl className={ui.facts}>{[["Машина",r.model+" · "+r.listing_code],["Клиент",r.payload.name],["Желан период",day(r.payload.start)+" – "+day(r.payload.end)],["Контакт",[r.payload.phone,r.payload.email].filter(Boolean).join(" · ")],["Място",[countryName(r.payload.country),r.payload.city,r.payload.address].filter(Boolean).join(", ")],["Услуги",[r.payload.transport?"Транспорт":"",r.payload.operator?"Оператор":""].filter(Boolean).join(" · ")||"Без допълнителни услуги"]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||"—"}</dd></div>)}</dl>
+  {r&&<section className={ui.panel}><div className={ui.header}><h2>{rentalReference(r.number)} · {labels[r.status]}</h2>
+   <RentalReply id={r.id} listingId={r.listing_id} number={rentalReference(r.number)} name={r.payload.name} code={r.listing_code}
+    requestedStart={r.payload.start} requestedEnd={r.payload.end} email={r.payload.email} phone={r.payload.phone} draft={draft}/>
+   <Link href={"/admin/workspace/availability?listing="+encodeURIComponent(r.listing_id)+"&date="+encodeURIComponent(r.payload.start)}>Календар на тази машина</Link></div>
+   <dl className={ui.facts}>{[["Машина",[r.model,r.listing_code].filter(Boolean).join(" · ")],["Клиент",r.payload.name],["Желан период",day(r.payload.start)+" – "+day(r.payload.end)],["Контакт",[r.payload.phone,r.payload.email].filter(Boolean).join(" · ")],["Място",[countryName(r.payload.country),r.payload.city,r.payload.address].filter(Boolean).join(", ")],["Услуги",[r.payload.transport?"Транспорт":"",r.payload.operator?"Оператор":""].filter(Boolean).join(" · ")||"Без допълнителни услуги"]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||"—"}</dd></div>)}</dl>
    {r.payload.notes&&<p>{r.payload.notes}</p>}
    {r.quote_id&&<Link href={"/admin/workspace/client-quotes/"+r.quote_id}>Отвори офертата →</Link>}
    {r.rejection_reason&&<p>Причина: {r.rejection_reason}</p>}

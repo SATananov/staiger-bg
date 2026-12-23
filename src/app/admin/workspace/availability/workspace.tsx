@@ -143,17 +143,18 @@ function UpcomingCalendarEntries({machine,entries,today}:{machine:CalendarMachin
   {conflict&&<small role="status" className={styles.conflict}>Застъпващи се периоди</small>}
  </div>;
 }
-export function CalendarWorkspace({machines,entries,today}:{machines:CalendarMachine[];entries:CalendarEntry[];today:string}){
- const [view,setView]=useState<"machines"|"calendar">("machines");
+export function CalendarWorkspace({machines,entries,today,initialListing="",initialDate=""}:{machines:CalendarMachine[];entries:CalendarEntry[];today:string;initialListing?:string;initialDate?:string}){
+ const listing=initialListing;
+ const [view,setView]=useState<"machines"|"calendar">(initialListing?"calendar":"machines");
  const [search,setSearch]=useState("");
  const [filter,setFilter]=useState("");
- const [week,setWeek]=useState(()=>monday(today));
+ const [week,setWeek]=useState(()=>monday(initialDate||today));
  const [editingId,setEditingId]=useState<string|null>(null);
  const [conflictsOnly,setConflictsOnly]=useState(false);
  const [activityOnly,setActivityOnly]=useState(false);
  const editing=machines.find(m=>m.machine_id===editingId)??null;
 
- const shown=machines.filter(m=>(!filter||m.status===filter)&&[m.code,m.title].some(v=>v.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())));
+ const shown=machines.filter(m=>(!listing||m.listing_ids.includes(listing)||m.listing_id===listing)&&(!filter||m.status===filter)&&[m.code,m.title].some(v=>(v??"").toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())));
  const days=Array.from({length:7},(_,i)=>shift(week,i));
  const conflictsByMachine=new Map(shown.map(m=>[m.machine_id,weekConflicts(m,entries,week,days[6])]));
  const conflictCount=shown.filter(m=>(conflictsByMachine.get(m.machine_id)?.length??0)>0).length;
@@ -164,11 +165,15 @@ export function CalendarWorkspace({machines,entries,today}:{machines:CalendarMac
 
  return <div className={styles.workspace}>
   <header className={styles.heading}><div><h1>Наличност и календар</h1><p>Управление на машините, наемите и сервизните периоди.</p></div></header>
-  <div className={styles.stats}>{statuses.map(s=><button key={s} data-status={s} aria-pressed={filter===s} onClick={()=>setFilter(filter===s?"":s)}>
-   <strong>{machines.filter(m=>m.status===s).length}</strong><span>{labels[s]}</span></button>)}</div>
+  {listing&&<div className={styles.calendarHeader}>
+   <p role="status">Избрана машина · {machines.find(m=>m.listing_ids.includes(listing)||m.listing_id===listing)?.code||"Няма запис в календара"}</p>
+   <Link href="/admin/workspace/availability">Покажи всички машини</Link>
+  </div>}
+  {!listing&&<div className={styles.stats}>{statuses.map(s=><button key={s} data-status={s} aria-pressed={filter===s} onClick={()=>setFilter(filter===s?"":s)}>
+   <strong>{machines.filter(m=>m.status===s).length}</strong><span>{labels[s]}</span></button>)}</div>}
   <div className={styles.toolbar}>
    <div className={styles.tabs}><button aria-pressed={view==="machines"} onClick={()=>setView("machines")}>Машини</button><button aria-pressed={view==="calendar"} onClick={()=>setView("calendar")}>Календар</button></div>
-   <label>Търсене<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Код или модел"/></label>
+   {!listing&&<label>Търсене<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Код или модел"/></label>}
    <label>Статус<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="">Всички</option>{statuses.map(s=><option key={s} value={s}>{labels[s]}</option>)}</select></label>
   </div>
   {view==="machines"?<div className={styles.scroll}><table className={styles.table}>
