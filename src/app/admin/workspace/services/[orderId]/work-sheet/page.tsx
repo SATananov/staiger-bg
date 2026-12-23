@@ -1,0 +1,73 @@
+import Link from "next/link";
+import Image from "next/image";
+import {notFound} from "next/navigation";
+import {requireStaffPage} from "@/lib/admin/access";
+import {SERVICE_PATH,UUID,modes,categories,numberLabel,displayDate,type Order} from "../../model";
+import {PrintButton} from "../../print-button";
+import ui from "./work-sheet.module.css";
+
+export default async function WorkSheet({params}:{params:Promise<{orderId:string}>}){
+ const {orderId}=await params;
+ if(!UUID.test(orderId))notFound();
+ const staff=await requireStaffPage("customers:manage");
+ const {data,error}=await staff.client.rpc("admin_service_workspace",{
+  p_action:"read",p_id:orderId,p_version:null,p_data:{}
+ });
+ if(error||!data?.id)notFound();
+ const o=data as Order,d=o.details;
+ const tasks=o.checklist??[];
+
+ return <main className={ui.page}>
+  <div className={ui.tools}>
+   <Link href={SERVICE_PATH+"/"+o.id}>← Към поръчката</Link>
+   <PrintButton/>
+  </div>
+  <article className={ui.paper}>
+   <header className={ui.header}>
+    <Image src="/images/brand/logo-master.svg" alt="STAIGER BG" width={125} height={44}/>
+    <div><h1>Сервизен работен лист</h1><strong>{numberLabel(o.number)}</strong></div>
+   </header>
+
+   <section>
+    <h2>Данни за поръчката</h2>
+    <dl className={ui.facts}>
+     <div><dt>Клиент / собственик</dt><dd>{o.customer_name}</dd></div>
+     <div><dt>Машина</dt><dd>{o.machine_name}</dd></div>
+     <div><dt>Код / сериен номер</dt><dd>{o.machine_code}</dd></div>
+     <div><dt>Вид сервиз</dt><dd>{modes[o.mode]}</dd></div>
+     <div><dt>Вид работа</dt><dd>{categories[d.category as keyof typeof categories]||"—"}</dd></div>
+     <div><dt>Обект</dt><dd>{d.location||"________________"}</dd></div>
+    </dl>
+    {d.planned_start&&<p>Планирано начало · {displayDate(d.planned_start)}</p>}
+    {d.symptoms&&<p className={ui.notes}>Заявка · {d.symptoms}</p>}
+   </section>
+
+   <section>
+    <h2>Зададени проверки и дейности</h2>
+    <p>Отбележете изпълнените дейности. Запишете датата и резултата.</p>
+    <table className={ui.table}>
+     <thead><tr><th>№</th><th>Дейност</th><th>Готово</th><th>Дата</th><th>Резултат / бележка</th></tr></thead>
+     <tbody>
+      {(tasks.length?tasks.map(t=>t.label):["","",""]).map((label,i)=>
+       <tr key={i}>
+        <td>{i+1}</td><td>{label||"________________"}</td>
+        <td><span className={ui.box}/></td>
+        <td>__.__.____</td><td className={ui.writeLine}></td>
+       </tr>
+      )}
+     </tbody>
+    </table>
+   </section>
+   <section>
+    <h2>Допълнителни констатации</h2>
+    <div className={ui.lines}></div>
+    <div className={ui.lines}></div>
+   </section>
+   <section className={ui.signatures}>
+    <p>Техник __________________________</p>
+    <p>Дата ______________ Подпис ______________</p>
+    <p>Приел __________________________</p>
+   </section>
+  </article>
+ </main>;
+}

@@ -12,7 +12,7 @@ export async function serviceAction(form:FormData):Promise<void>{
  const path=action==="create"?SERVICE_PATH+"/new":SERVICE_PATH+"/"+id;
  let data:Record<string,unknown>={};
  if(action==="create"){
-  for(const key of ["mode","ownership","customer_id","listing_id","machine_name","machine_code","symptoms"])data[key]=String(form.get(key)??"").trim();
+  for(const key of ["mode","ownership","customer_id","listing_id","machine_name","machine_code","symptoms","location"])data[key]=String(form.get(key)??"").trim();
  }else if(action==="save"){
   data=Object.fromEntries(detailKeys.map(k=>[k,String(form.get(k)??"").trim()]));
   try{data.technicians=JSON.parse(String(form.get("technicians")??"[]"));}catch{redirect(path+"?error=invalid");}

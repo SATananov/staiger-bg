@@ -1,0 +1,21 @@
+.page{max-width:900px;margin:20px auto;padding:12px;color:#18364c;font-family:Arial,sans-serif}
+.tools,.header{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.tools{margin-bottom:16px}
+.paper{background:white;border:1px solid #d5dfe6;padding:32px}
+.header{border-bottom:3px solid #164467;padding-bottom:16px}
+.header h1{font-size:24px;margin:0}
+.paper h2{font-size:17px;margin:0 0 8px}
+.paper p{margin:6px 0}
+.paper section{padding:14px 0;border-bottom:1px solid #cbd7df}
+.entry table{width:100%;border-collapse:collapse;font-size:12px}
+.entry th,.entry td{border:1px solid #bdcbd5;padding:7px;text-align:left;overflow-wrap:anywhere}
+.notes{white-space:pre-wrap;overflow-wrap:anywhere}
+.paper footer{margin-top:20px;font-size:11px;color:#526779}
+@media print{
+ .page{max-width:none;margin:0;padding:0;color:#111}
+ .tools{display:none!important}
+ .paper{border:0;padding:0}
+ .entry tr{break-inside:avoid}
+ .entry thead{display:table-header-group}
+ .paper h2{break-after:avoid}
+}

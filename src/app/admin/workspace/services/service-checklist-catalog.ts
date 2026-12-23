@@ -21,4 +21,4 @@ export const serviceChecks = {
  functional:"Функционална проба",
  cleaning:"Почистване и финален оглед"
 } as const;
-export type ServiceCheck={key:string;label:string;done:boolean;date:string;note:string};
+export type ServiceCheck={key:string;label:string;done:boolean;date:string;note:string;technician_id?:string;technician_name?:string};
