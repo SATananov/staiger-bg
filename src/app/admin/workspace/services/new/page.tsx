@@ -1,3 +1,4 @@
+import {ServiceCreateForm} from "../service-create-form";
 import Link from "next/link";
 import {requireStaffPage} from "@/lib/admin/access";
 import {AdminFrame,Feedback} from "@/app/admin/admin-ui";
@@ -18,21 +19,24 @@ export default async function NewService({searchParams}:{searchParams:Promise<{c
  ]);
  const cs=(Array.isArray(customers.data)?customers.data:[]) as Customer[],ls=(listings.data??[]) as Listing[];
  return <AdminFrame signedIn staff={staff}><main className={ui.page}>
-  <header className={ui.header}><h1>Нова сервизна поръчка</h1><Link className={ui.secondary} href={SERVICE_PATH}>← Към сервиза</Link></header>
+  <header className={ui.header}><h1>Ново сервизно обслужване / профилактика</h1><Link className={ui.secondary} href={SERVICE_PATH}>← Към сервиза</Link></header>
   {(p.error||customers.error||listings.error)&&<Feedback>Проверете избраните данни. Ако списъците липсват, обновете страницата.</Feedback>}
-  <section className={ui.card}><h2>Търсене в каталозите</h2>
-   <form method="get" className={ui.toolbar}><label className={ui.field}>Клиент<input name="customer" defaultValue={c} placeholder="Име или ЕИК"/></label>
+  <details className={ui.card}><summary className={ui.serviceSummary}>Търсене в каталозите</summary>
+   <form method="get" className={ui.toolbar}><label className={ui.field}>Клиент *<input name="customer" defaultValue={c} placeholder="Име или ЕИК"/></label>
     <label className={ui.field}>Код на машина<input name="machine" defaultValue={m}/></label>
     <button className={ui.secondary}>Търси</button></form>
-  </section>
-  <form action={serviceAction} className={ui.stack}>
+  </details>
+  <ServiceCreateForm action={serviceAction}>
    <input type="hidden" name="action" value="create"/>
    <section className={ui.card}><h2>Основни данни</h2><div className={ui.grid}>
     <MachineChoice listings={ls} customers={cs}/>
-    <label className={ui.field+" "+ui.full}>Заявка / описание на проблема<textarea name="symptoms" placeholder="По желание при избрани дейности" maxLength={4000}/></label>
+    <label className={ui.field+" "+ui.full}>Описание на обслужването * (или избрана дейност)<textarea name="symptoms" placeholder="Опишете необходимото обслужване" maxLength={4000}/></label>
    </div></section>
-   <ServiceChecklist/>
-   <div className={ui.dock}><button className={ui.primary}>Създай чернова</button></div>
-  </form>
+   <details className={ui.card}>
+      <summary className={ui.serviceSummary}>Сервизен чек и дейности</summary>
+      <ServiceChecklist/>
+    </details>
+   <div className={ui.serviceFormActions}><button className={ui.primary}>Създай сервизно обслужване</button></div>
+  </ServiceCreateForm>
  </main></AdminFrame>;
 }

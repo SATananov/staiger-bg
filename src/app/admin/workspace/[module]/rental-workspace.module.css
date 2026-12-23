@@ -47,3 +47,42 @@
   .filters, .row { grid-template-columns: minmax(0,1fr); }
   .links { align-items: stretch; }
 }
+
+/* Rental workspace refinement */
+@media (min-width: 1200px) {
+  .filters {
+    grid-template-columns: minmax(180px, 2fr) repeat(3,minmax(110px,1fr)) auto;
+  }
+  .filterActions {
+    grid-column: auto;
+  }
+}
+.filterActions button,
+.filterActions a {
+  min-height: 42px;
+  box-sizing: border-box;
+}
+.machine > small {
+  line-height: 1.4;
+}
+.badge {
+  display: inline-block;
+  white-space: normal;
+  line-height: 1.35;
+}
+.row {
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+.cell small {
+  line-height: 1.4;
+}
+@media (max-width: 580px) {
+  .filterActions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .filterActions button {
+    flex: 1;
+  }
+}

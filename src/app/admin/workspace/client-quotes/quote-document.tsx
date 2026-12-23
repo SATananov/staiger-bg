@@ -7,6 +7,7 @@ import {PrintButton} from "./print-button";
 import {QuoteEmail} from "./quote-email";
 import {DocumentPhoto} from "./document-photo";
 import styles from "./quote-document.module.css";
+import {operatorLabels} from "@/lib/admin/operator-labels";
 
 export function QuoteDocument({quote:q,contract}:{quote:ClientQuote;contract:boolean}){
  const s=q.snapshot,t=q.terms,l=getQuoteLabels(s.language),r=rentalText(s.language),m=machineLabels(s.language);
@@ -37,7 +38,8 @@ export function QuoteDocument({quote:q,contract}:{quote:ClientQuote;contract:boo
   return Number.isFinite(n)?new Intl.NumberFormat(locale,{minimumFractionDigits:2,maximumFractionDigits:2}).format(n)+" "+t.currency:v;
  };
  const period=t.period&&t.period in r?r[t.period as keyof typeof r]:t.unit||undefined;
- const operator=t.operator&&t.operator in r?r[t.operator as keyof typeof r]:undefined;
+ const ol=operatorLabels[(locale.slice(0,2) as keyof typeof operatorLabels)]??operatorLabels.bg;
+ const operator=t.operator==="separate"?ol.separate:t.operator&&t.operator in r?r[t.operator as keyof typeof r]:undefined;
  const logo=s.company.logo&&/^[A-Za-z0-9+/]+={0,2}$/.test(s.company.logo)?"data:image/webp;base64,"+s.company.logo:"/images/brand/logo-master.svg";
  const fact=(label:string,value:string|null|undefined)=>value?<div className={styles.fact} key={label}><dt>{label}</dt><dd>{value}</dd></div>:null;
  const tax=t as typeof t & {tax_mode?:string;tax_rate?:string};
@@ -56,6 +58,7 @@ export function QuoteDocument({quote:q,contract}:{quote:ClientQuote;contract:boo
   [rental?w.price+(period?" "+w.per+" "+period:""):l.rate,t.rate?money(t.rate):undefined],
   ...(!rental&&unit?[[l.unit,unit] as [string,string]]:[]),
   ...(t.transport&&Number(t.transport)!==0?[[l.transport,money(t.transport)] as [string,string]]:[]),
+  ...(rental&&t.operator==="separate"&&t.operator_total?[[ol.price+" · "+t.operator_quantity+" × "+money(t.operator_rate),money(t.operator_total)] as [string,string]]:[]),
   [l.net,t.net?money(t.net):undefined],[vatLabel,t.vat?money(t.vat):undefined],
   [l.total,t.total?money(t.total):undefined]
  ];

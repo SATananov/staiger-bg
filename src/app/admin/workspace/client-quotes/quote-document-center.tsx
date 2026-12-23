@@ -28,7 +28,7 @@ function Thumb({row}:{row:CenterRow}){
 function date(v:string){const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(v||"");return m?m[3]+"."+m[2]+"."+m[1]:"—";}
 export function QuoteDocumentCenter({rows,more,view,search,offset,locale}:{rows:CenterRow[];more:boolean;view:CenterView;search:string;offset:number;locale:Locale}){
  const l=labels[locale],w=rentalWords(locale);
- const money=(r:CenterRow)=>r.total!=null&&r.total!==""&&Number.isFinite(Number(r.total))?new Intl.NumberFormat(locale,{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(r.total))+" "+r.currency:"—";
+ const noPrice=({bg:"Цена не е въведена",en:"Price not entered",el:"Δεν έχει οριστεί τιμή",sr:"Cena nije uneta"})[locale]; const money=(r:CenterRow)=>r.total!=null&&r.total!==""&&Number.isFinite(Number(r.total))?new Intl.NumberFormat(locale,{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(r.total))+" "+r.currency:noPrice;
  const visible=(d:Doc)=>view==="contracts"?d.kind==="contract":view==="protocols"?!["contract","extension","settlement"].includes(d.kind):view==="drafts"?d.state==="draft":true;
  return <>
   <nav className={ui.tabs} aria-label={l.docs}>{views.map((v,i)=><Link key={v} href={href(v,search)} aria-current={v===view?"page":undefined}>{l.tabs[i]}</Link>)}</nav>
@@ -51,23 +51,23 @@ export function QuoteDocumentCenter({rows,more,view,search,offset,locale}:{rows:
        <span>{r.machine||"—"} · {r.code||"—"}</span></div></div>
       <div className={ui.meta}><span>{l.total}</span><strong>{money(r)}</strong></div>
       <div className={ui.meta}><span>{l.valid}</span><strong>{date(r.valid_until)}</strong></div>
-      <span className={ui.badge+" "+(r.state==="final"?ui.final:"")}>{r.state==="final"?l.final:l.draft}</span>
+      <span className={ui.badge+" "+(r.state==="final"?ui.final:ui.draft)}>{r.state==="final"?l.final:l.draft}</span>
       <div className={ui.actions}><Link className={ui.secondary} href={QUOTE_PATH+"/"+r.id}>{l.quote} · {l.open}</Link>
        <Link className={ui.secondary} href={QUOTE_PATH+"/"+r.id+"/print"} target="_blank">{l.pdf}</Link></div>
      </div>
-     <details className={ui.details} open={view==="contracts"||view==="protocols"||view==="drafts"||undefined}>
+     {(docs.length>0||r.state==="final")&&<details className={ui.details} open={view==="contracts"||view==="protocols"||undefined}>
       <summary>{l.docs} <span className={ui.countBadge}>{docs.length}</span></summary>
       <div className={ui.docList}>
        {docs.map(d=><div className={ui.doc} key={d.id}>
         <div><strong>{w.types[d.kind]??d.kind}</strong><small>№ {d.number}</small></div>
-        <span className={ui.badge+" "+(d.state==="final"?ui.final:"")}>{d.state==="final"?l.final:l.draft}</span>
+        <span className={ui.badge+" "+(d.state==="final"?ui.final:ui.draft)}>{d.state==="final"?l.final:l.draft}</span>
         <div className={ui.actions}><Link className={ui.secondary} href={path+"/"+d.id}>{l.open}</Link>
          <Link className={ui.secondary} href={path+"/"+d.id+"/print"} target="_blank">{l.pdf}</Link></div>
        </div>)}
        {!docs.length&&<p>{l.none}</p>}
        {r.state==="final"&&<Link className={ui.manage} href={path}>{docs.length?l.manage:l.prepare} →</Link>}
       </div>
-     </details>
+     </details>}
     </article>;
    })}
    {(offset>0||more)&&<nav className={ui.pagination}>

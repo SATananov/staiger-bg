@@ -10,8 +10,8 @@ type Values={mode:string|null;amount:string|null;currency:string|null;unit:strin
 type Revision={kind:"rental"|"sale";code:string;machine_id:string;current_version:number;base_version:number;version:number;payload:Values;live:Values};
 const statusLabels:Record<string,string>={unknown:"Не е определено",available:"Наличен",reserved:"Резервиран",rented:"Отдаден под наем",unavailable:"Неналичен"};
 const modeLabels:Record<string,string>={fixed:"Фиксирана цена",from:"Цена от",on_request:"По запитване"};
-export function RentalRevision({revision:r,listingId,owner,saved,error,model,preview}:{
- revision:Revision;listingId:string;owner:boolean;saved:boolean;error:boolean;model:string|null;preview:{id:string;provisional:boolean}|null
+export function RentalRevision({revision:r,listingId,owner,saved,error,model,preview,presets}:{
+ revision:Revision;presets:Values[];listingId:string;owner:boolean;saved:boolean;error:boolean;model:string|null;preview:{id:string;provisional:boolean}|null
 }) {
  const {t}=useAdminLocale();
  const [photoFailed,setPhotoFailed]=useState(false);
@@ -20,6 +20,29 @@ export function RentalRevision({revision:r,listingId,owner,saved,error,model,pre
  const initialUnit=r.payload.unit??"";
  const [unitChoice,setUnitChoice]=useState(units.includes(initialUnit)||!initialUnit?initialUnit:"__custom");
  const [customUnit,setCustomUnit]=useState(units.includes(initialUnit)?"":initialUnit);
+ const seenRates=new Set<string>();
+ const availableRates=[...presets,r.payload,r.live].filter(p=>{
+   if(p.amount==null||p.amount.trim()===""||!Number.isFinite(Number(p.amount)))return false;
+   const key=JSON.stringify([Number(p.amount),p.currency,p.unit,p.mode,p.vat]);
+   if(seenRates.has(key))return false;
+   seenRates.add(key);
+   return true;
+ });
+ function applyRate(form:HTMLFormElement|null,rate:Values){
+   if(!form)return;
+   for(const [name,value] of [
+     ["amount",rate.amount],["currency",rate.currency],
+     ["mode",rate.mode],["vat",rate.vat]
+   ] as const){
+     const field=form.elements.namedItem(name);
+     if(field instanceof HTMLInputElement||field instanceof HTMLSelectElement){
+       field.value=value??"";
+     }
+   }
+   const unit=rate.unit??"";
+   setUnitChoice(!unit||units.includes(unit)?unit:"__custom");
+   setCustomUnit(units.includes(unit)?"":unit);
+ }
  const hidden=(action:string)=><><input type="hidden" name="id" value={listingId}/><input type="hidden" name="version" value={r.version}/><input type="hidden" name="action" value={action}/></>;
  const stale=r.base_version!==r.current_version;
  const status=(v:string|null)=>t(statusLabels[v??"unknown"]??v??"Не е определено");
@@ -54,12 +77,47 @@ export function RentalRevision({revision:r,listingId,owner,saved,error,model,pre
        {hidden("save")}<input type="hidden" name="base" value={r.base_version}/>
        <section className={styles.card}>
          <h2>{t("Тарифа")}</h2><p>{t("Въведете договорената цена и периода, за който важи.")}</p>
+         <label className={styles.field}>
+           {t("Избери съществуваща тарифа")}
+           <select disabled={availableRates.length===0} defaultValue="" onChange={e=>{
+             const index=e.target.value;
+             if(index!==""){
+               const rate=availableRates[Number(index)];
+               if(rate)applyRate(e.currentTarget.form,rate);
+             }
+             e.target.value="";
+           }}>
+             <option value="">{t("Избери тарифа или въведи ръчно")}</option>
+             {availableRates.map((rate,index)=><option key={index} value={index}>
+               {[Number(rate.amount).toLocaleString("bg-BG",{maximumFractionDigits:2}),
+                 rate.currency,rate.unit,modeLabels[rate.mode??""]??rate.mode,
+                 rate.vat==="true"?t("ДДС включен"):rate.vat==="false"?t("Без ДДС"):null
+               ].filter(Boolean).join(" · ")}
+             </option>)}
+           </select>
+           <small>{t("След избора можеш да редактираш всички полета ръчно.")}</small>
+         </label>
+
          <label className={styles.field}>{t("Начин на ценообразуване")}
            <select name="mode" defaultValue={r.payload.mode??""}>
              <option value="">{t("Не е посочен")}</option>
              {Object.entries(modeLabels).map(([v,label])=><option key={v} value={v}>{t(label)}</option>)}
            </select>
          </label>
+         <label className={styles.field}>{t("Бърз избор на цена")}
+  <select name="quickAmount" defaultValue="" onChange={e=>{
+    const amount=e.currentTarget.form?.elements.namedItem("amount");
+    if(amount instanceof HTMLInputElement && e.currentTarget.value!==""){
+      amount.value=e.currentTarget.value;
+    }
+    e.currentTarget.value="";
+  }}>
+    <option value="">{t("Избери стойност или въведи ръчно")}</option>
+    {Array.from({length:50},(_,i)=>(i+1)*10).map(value=>
+      <option key={value} value={value}>{value}</option>
+    )}
+  </select>
+</label>
          <div className={styles.rateGrid}>
            <label className={styles.field}>{t("Цена")}
              <input name="amount" type="number" min="0" max="999999999999.99" step="0.01" defaultValue={r.payload.amount??""} placeholder="0.00"/>

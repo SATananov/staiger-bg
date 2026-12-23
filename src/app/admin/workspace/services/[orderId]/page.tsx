@@ -1,3 +1,4 @@
+import {ServiceLocation} from "../service-location";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {requireStaffPage} from "@/lib/admin/access";
@@ -6,7 +7,7 @@ import {SERVICE_PATH,UUID,modes,states,categories,numberLabel,type Order,type Pe
 import {serviceAction} from "../actions";
 import {Technicians} from "../technicians";
 import ui from "../service.module.css";
-import {ServiceChecklist} from "../service-checklist";
+import {AssignedServiceChecklist} from "../assigned-service-checklist";
 
 const eventNames:Record<string,string>={create:"Създадена",save:"Запазена",plan:"Планирана",start:"Започната",complete:"Приключена",cancel:"Отказана"};
 export default async function ServiceDetail({params,searchParams}:{params:Promise<{orderId:string}>;searchParams:Promise<{error?:string;saved?:string}>}){
@@ -18,41 +19,49 @@ export default async function ServiceDetail({params,searchParams}:{params:Promis
   staff.client.rpc("admin_document_staff_directory")]);
  if(result.error?.code==="P0002")notFound();
  const o=result.data as Order|null;
- if(result.error||!o?.id)return <AdminFrame signedIn staff={staff}><Feedback>Поръчката не е достъпна. Проверете миграцията и правата.</Feedback></AdminFrame>;
+ if(result.error||!o?.id)return <AdminFrame signedIn staff={staff}><Feedback>Сервизното обслужване не е достъпно. Проверете миграцията и правата.</Feedback></AdminFrame>;
  const locked=o.state==="completed"||o.state==="cancelled",d=o.details;
  const people=(Array.isArray(directory.data)?directory.data:[]) as Person[];
  const hidden=(action:string)=><><input type="hidden" name="action" value={action}/><input type="hidden" name="id" value={o.id}/><input type="hidden" name="version" value={o.version}/></>;
  const textField=(key:"symptoms"|"diagnosis"|"work"|"parts"|"notes",label:string,required=false)=><label className={ui.field+" "+ui.full}>{label}<textarea name={key} defaultValue={d[key]} required={required} maxLength={8000} disabled={locked}/></label>;
  const input=(key:"location"|"contact"|"planned_start"|"planned_end"|"actual_start"|"actual_end",label:string,date=false)=><label className={ui.field}>{label}<input name={key} type={date?"datetime-local":"text"} defaultValue={d[key]} disabled={locked} maxLength={date?16:500}/></label>;
- const transitions=o.state==="draft"?[["plan","Планирай"],["cancel","Откажи"]]:o.state==="planned"?[["start","Започни работа"],["cancel","Откажи"]]:o.state==="in_progress"?[["complete","Приключи поръчката"]]:[];
+ const transitions=o.state==="draft"?[["plan","Планирай"],["cancel","Откажи"]]:o.state==="planned"?[["start","Започни работа"],["cancel","Откажи"]]:o.state==="in_progress"?[["complete","Приключи обслужването"]]:[];
  return <AdminFrame signedIn staff={staff}><main className={ui.page}>
   <Link className={ui.secondary+" "+ui.back} href={SERVICE_PATH}>← Към сервиза</Link>
   <header className={ui.header}><div><h1>{numberLabel(o.number)}</h1><p>{modes[o.mode]} · {o.customer_name}</p></div>
    <div className={ui.actions}><span className={ui.badge+" "+(o.state==="completed"?ui.done:ui.active)}>{states[o.state]}</span>
-    <Link className={ui.secondary} href={SERVICE_PATH+"/"+o.id+"/print"} target="_blank">Отчет / PDF</Link></div></header>
+    <Link className={ui.primary} href={SERVICE_PATH+"/"+o.id+"/work-sheet"} target="_blank">
+  Работен лист / PDF
+</Link>
+
+    <Link className={ui.secondary} href={SERVICE_PATH+"/"+o.id+"/print"} target="_blank">Отчет / PDF</Link>
+    {o.listing_id&&<Link className={ui.secondary}
+ href={SERVICE_PATH+"/machine-history/"+o.listing_id}>
+ Сервизна история
+</Link>}</div></header>
   {query.saved&&<Feedback ok>Промяната е запазена.</Feedback>}
-  {query.error&&<Feedback>{query.error==="conflict"?"Поръчката е променена от друг служител. Обновете страницата.":query.error==="locked"?"Действието е блокирано. Проверете отчета, датите и отметките в сервизния чек, както и дали е избран тестов служител.":"Проверете периода, екипа и задължителните полета. Запазете данните преди промяна на статуса."}</Feedback>}
-  <section className={ui.card}><h2>Поръчка</h2><dl className={ui.facts}><div><dt>{o.ownership==="internal"?"Собственост":"Клиент"}</dt><dd>{o.customer_name}</dd></div><div><dt>Машина</dt><dd>{o.machine_name}</dd></div><div><dt>Номер</dt><dd>{o.machine_code}</dd></div></dl></section>
+  {query.error&&<Feedback>{query.error==="conflict"?"Обслужването е променено от друг служител. Обновете страницата.":query.error==="locked"?"Действието е блокирано. Проверете отчета, датите и отметките в сервизния чек, както и дали е избран тестов служител.":"Проверете периода, екипа и задължителните полета. Запазете данните преди промяна на статуса."}</Feedback>}
+  <section className={ui.card}><h2>Сервизно обслужване</h2><dl className={ui.facts}><div><dt>{o.ownership==="internal"?"Собственост":"Клиент"}</dt><dd>{o.customer_name}</dd></div><div><dt>Машина</dt><dd>{o.machine_name}</dd></div><div><dt>Номер</dt><dd>{o.machine_code}</dd></div></dl></section>
   <form action={serviceAction} className={ui.stack}>
    {hidden("save")}
-   <section className={ui.card}><h2>Заявка и организация</h2><div className={ui.grid}>
-    <label className={ui.field}>Вид работа<select name="category" defaultValue={d.category} disabled={locked}>{Object.entries(categories).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-    {input("location","Място / обект")}{input("contact","Контакт на обекта")}
-    {textField("symptoms","Заявка / проблем",true)}
+   <details className={ui.card} open={o.state!=="in_progress"}><summary>1. Заявка и организация</summary><div className={ui.grid}>
+    <label className={ui.field}>Вид обслужване<select name="category" defaultValue={d.category} disabled={locked}>{Object.entries(categories).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+    <ServiceLocation mobile={o.mode==="mobile"} initial={d.location||""}/>{input("contact","Контакт на обекта")}
+    {textField("symptoms","Описание на обслужването",true)}
     {input("planned_start","Планирано начало",true)}{input("planned_end","Планиран край",true)}
-   </div></section>
+   </div></details>
    {directory.error&&<Feedback>Списъкът със служители не е достъпен.</Feedback>}
-   <ServiceChecklist initial={o.checklist??[]} locked={locked}/>
-   <Technicians people={people} initial={o.technicians??[]} plannedStart={d.planned_start} plannedEnd={d.planned_end} locked={locked}/>
-   <section className={ui.card}><h2>Сервизен отчет</h2><div className={ui.grid}>
+   <details className={ui.card}><summary>2. Сервизен екип</summary><Technicians people={people} initial={o.technicians??[]} plannedStart={d.planned_start} plannedEnd={d.planned_end} locked={locked}/></details>
+   <details className={ui.card} open={o.state==="in_progress"}><summary>3. Проверки и дейности</summary><AssignedServiceChecklist initial={o.checklist??[]} people={people.filter(p=>o.technicians.some(t=>t.id===p.id))} locked={locked}/></details>
+   <details className={ui.card} ><summary>4. Извършена работа и отчет</summary><div className={ui.grid}>
     {input("actual_start","Реално начало",true)}{input("actual_end","Реален край",true)}
     {textField("diagnosis","Констатации / диагноза")}{textField("work","Извършена работа")}
     {textField("parts","Части и консумативи")}{textField("notes","Бележки")}
-   </div></section>
-   {!locked&&<div className={ui.dock}><button className={ui.primary}>Запази данните</button></div>}
+   </div></details>
+   {!locked&&<div className={ui.actions}><button className={ui.primary}>Запази данните</button></div>}
   </form>
   {!!transitions.length&&<section className={ui.card}><h2>Следващо действие</h2><p>Първо запазете промените. Приключването заключва отчета.</p><div className={ui.actions}>
    {transitions.filter(([action])=>!(action==="cancel"&&o.return_reservation_id)).map(([action,label])=><form action={serviceAction} key={action}>{hidden(action)}{action==="complete"&&o.ownership==="internal"&&<label><input type="checkbox" name="ready" value="true" required/> Потвърждавам техническата готовност</label>}<button className={action==="cancel"?ui.danger:ui.primary}>{label}</button></form>)}</div></section>}
-  <details className={ui.card}><summary>История на поръчката</summary>{(o.events??[]).map((e,i)=><p key={i}>{eventNames[e.action]??e.action} · {new Intl.DateTimeFormat("bg-BG",{timeZone:"Europe/Sofia",dateStyle:"short",timeStyle:"short"}).format(new Date(e.at))}</p>)}</details>
+  <details className={ui.card}><summary>История на обслужването</summary>{(o.events??[]).map((e,i)=><p key={i}>{eventNames[e.action]??e.action} · {new Intl.DateTimeFormat("bg-BG",{timeZone:"Europe/Sofia",dateStyle:"short",timeStyle:"short"}).format(new Date(e.at))}</p>)}</details>
  </main></AdminFrame>;
 }

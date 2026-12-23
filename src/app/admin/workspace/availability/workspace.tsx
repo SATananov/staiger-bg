@@ -51,7 +51,7 @@ function suggestFreePeriod(machine:CalendarMachine,entries:CalendarEntry[],start
  return {start:candidate,end:last,days};
 }
 function EditDialog({machine,today,entries,close}:{machine:CalendarMachine;today:string;entries:CalendarEntry[];close:()=>void}){
- const active=entries.filter(e=>machine.listing_ids.includes(e.listing_id)&&e.starts_on<=today&&
+ const active=entries.filter(e=>machine.listing_ids.includes(e.listing_id)&&e.starts_on<=today&&(!e.ends_on||e.ends_on>=today)&&
   ((e.source==="reservation"&&e.status==="rented")||(e.source==="calendar"&&["rented","reserved","repair"].includes(e.status))||e.source==="maintenance"));
  const ref=useRef<HTMLDialogElement>(null);
  const [status,setStatus]=useState(actions.some(([v])=>v===machine.status)?machine.status:"rented");
@@ -59,7 +59,9 @@ function EditDialog({machine,today,entries,close}:{machine:CalendarMachine;today
  const [start,setStart]=useState(today);
  const [end,setEnd]=useState("");
  const canSuggest=["rented","reserved","repair"].includes(status);
- const suggestion=canSuggest?suggestFreePeriod(machine,entries,start,end):null;
+ const needsEnd=status==="reserved"||status==="rented";
+ const datesReady=!!start&&(!needsEnd||!!end);
+ const suggestion=canSuggest&&datesReady?suggestFreePeriod(machine,entries,start,end):null;
  const shifted=!!suggestion&&suggestion.start!==start;
  useEffect(()=>{const dialog=ref.current;if(dialog&&!dialog.open)dialog.showModal();},[]);
  return <dialog ref={ref} className={styles.dialog} onClose={close}>
@@ -73,7 +75,10 @@ function EditDialog({machine,today,entries,close}:{machine:CalendarMachine;today
     <p>Налична без крайна дата. Бъдещите резервации се запазват.</p>
    </>:<div className={styles.dates}><label>От<input type="date" name="start" required value={start} onChange={e=>setStart(e.target.value)}/></label>
     {status!=="sold"&&<label>До<input type="date" name="end" min={start||undefined} required={status==="rented"||status==="reserved"} value={end} onChange={e=>setEnd(e.target.value)}/></label>}</div>}
-   {canSuggest&&<section className={styles.suggestion} aria-live="polite">
+   {needsEnd&&!end&&<p role="status" className={styles.dateHint}>
+    Въведете начална и крайна дата, за да проверите свободния период.
+   </p>}
+   {canSuggest&&datesReady&&<section className={styles.suggestion} aria-live="polite">
     <strong>Проверка за свободен период</strong>
     {suggestion?<><p><strong>{suggestion.days===1?"Свободна за 1 ден":("Свободна за "+suggestion.days+" дни")}</strong> · {dateText(suggestion.start)} – {dateText(suggestion.end)}</p>
      {shifted&&<small>Избраният период се застъпва. Показан е първият свободен период със същата продължителност.</small>}
@@ -90,6 +95,7 @@ function EditDialog({machine,today,entries,close}:{machine:CalendarMachine;today
     <strong>Какво ще се запази</strong>
     <small>{status==="available"?"Промяна на статуса на „Налична“.":
       status==="sold"?"Статус „Продадена“ от избраната дата.":
+      needsEnd&&!end?"Липсва задължителна крайна дата.":
       (labels[status]??status)+" · "+dateText(start||null)+" – "+(end?dateText(end):"без крайна дата")}</small>
     <small>{override?"С ръчен приоритет.":"Календарен запис без ръчен приоритет."} Записът се проверява при запазване.</small>
    </div>
@@ -168,8 +174,8 @@ export function CalendarWorkspace({machines,entries,today}:{machines:CalendarMac
   {view==="machines"?<div className={styles.scroll}><table className={styles.table}>
    <thead><tr><th>Машина</th><th>Статус</th><th>До дата</th><th>Управление</th><th>Действие</th></tr></thead>
    <tbody>{shown.map(m=><tr key={m.machine_id}><th><div className={visualStyles.cell}><MachineThumbnail preview={m.preview} label={m.title} link={!!m.preview}/><div><Link href={"/admin/workspace/machines/"+m.machine_id}>{m.code}</Link><small>{m.title}</small></div></div></th>
-    <td><Badge status={m.status}/><UpcomingCalendarEntries machine={m} entries={entries} today={today}/></td><td>{dateText(m.status==="available"?null:m.ends_on)}{m.source==="automatic"&&<small>Изтекъл срок</small>}</td>
-    <td>{m.source==="override"?"Ръчно":"Автоматично"}</td><td>{m.listing_id?<button onClick={()=>setEditingId(m.machine_id)}>Промени</button>:<Link href={"/admin/workspace/machines/"+m.machine_id}>Отвори досие</Link>}</td>
+    <td data-label="Статус"><Badge status={m.status}/><UpcomingCalendarEntries machine={m} entries={entries} today={today}/></td><td data-label="До дата">{dateText(m.status==="available"?null:m.ends_on)}{m.source==="automatic"&&<small>Изтекъл срок</small>}</td>
+    <td data-label="Управление">{m.source==="override"?"Ръчно":"Автоматично"}</td><td data-label="Действие">{m.listing_id?<button onClick={()=>setEditingId(m.machine_id)}>Промени</button>:<Link href={"/admin/workspace/machines/"+m.machine_id}>Отвори досие</Link>}</td>
    </tr>)}</tbody></table>{!shown.length&&<p>Няма машини по тези филтри.</p>}</div>:
    <section className={styles.calendar} aria-label="Седмичен календар">
     <div className={styles.calendarHeader}>

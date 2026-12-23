@@ -23,7 +23,7 @@ export default async function PrintService({params}:{params:Promise<{orderId:str
    {fields.map(([label,value])=>value?<section key={label}><h2>{label}</h2><p className={ui.text}>{value}</p></section>:null)}
    {!!o.checklist?.length&&<section><h2>Сервизен чек</h2>
     <table style={{width:"100%",borderCollapse:"collapse",fontSize:12}}><thead><tr>{["Дейност","Изпълнено","Дата","Резултат / бележка"].map(v=><th key={v} style={{textAlign:"left",borderBottom:"1px solid #777",padding:6}}>{v}</th>)}</tr></thead>
-    <tbody>{o.checklist.map((c,i)=><tr key={i}><td style={{padding:6,borderBottom:"1px solid #ccc"}}>{c.label}</td>
+    <tbody>{o.checklist.map((c,i)=><tr key={i}><td style={{padding:6,borderBottom:"1px solid #ccc"}}>{c.label}{c.technician_name&&<div>Изпълнител · {c.technician_name}</div>}</td>
      <td style={{padding:6,borderBottom:"1px solid #ccc"}}>{c.done?"☑":"☐"}</td>
      <td style={{padding:6,borderBottom:"1px solid #ccc"}}>{c.date?c.date.split("-").reverse().join("."):"________"}</td>
      <td style={{padding:6,borderBottom:"1px solid #ccc"}}>{c.note||"________"}</td></tr>)}</tbody></table>

@@ -19,28 +19,35 @@ export default async function Services({searchParams}:{searchParams:Promise<Quer
  const href=(v:string,o=0)=>SERVICE_PATH+"?"+new URLSearchParams({view:v,state,q,...(v==="schedule"&&day?{day}:{}),...(o?{offset:String(o)}:{})});
  return <AdminFrame signedIn staff={staff}><main className={ui.page}>
   <header className={ui.header}><div><h1>Сервиз</h1><p>Сервизни поръчки, техници и график на обслужванията.</p></div>
-   <Link className={ui.primary} href={SERVICE_PATH+"/new"}>+ Нова сервизна поръчка</Link></header>
+   <Link className={ui.primary} href={SERVICE_PATH+"/new"}>+ Ново сервизно обслужване / профилактика</Link></header>
   <nav className={ui.tabs} aria-label="Изглед на сервиза">
    {([["all","Всички"],["workshop","Стационарен"],["mobile","Мобилен"],["schedule","График"]] as const).map(([v,label])=><Link key={v} href={href(v)} aria-current={view===v?"page":undefined}>{label}</Link>)}
   </nav>
   <form method="get" className={ui.card+" "+ui.toolbar}>
    <input type="hidden" name="view" value={view}/>
-   <label className={ui.field}>Търсене<input type="search" name="q" defaultValue={q} placeholder="Поръчка, клиент или машина" maxLength={100}/></label>
+   <label className={ui.field}>Търсене<input type="search" name="q" defaultValue={q} placeholder="Обслужване, клиент или машина" maxLength={100}/></label>
    <label className={ui.field}>Статус<select name="state" defaultValue={state}><option value="all">Всички</option>
     {Object.entries(states).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
    {view==="schedule"&&<label className={ui.field}>Дата<input type="date" name="day" defaultValue={day} required/></label>}
-   <button className={ui.secondary}>Филтрирай</button>
+   <button type="submit" className={ui.primary}>Филтрирай</button>
   </form>
   {error?<Feedback>Сервизните поръчки не са достъпни. Проверете миграцията и правата.</Feedback>:
    <section className={ui.rows} aria-label="Сервизни поръчки">
-    {!rows.length&&<div className={ui.card}><h2>{view==="schedule"?"Няма планирани поръчки за деня":"Няма намерени поръчки"}</h2><p className={ui.muted}>Създайте поръчка или променете филтрите.</p></div>}
+    {!rows.length&&<div className={ui.card+" "+ui.emptyState}>
+  <h2>{view==="schedule"?"Няма планирани обслужвания за деня":"Няма намерени сервизни обслужвания"}</h2>
+  <p className={ui.muted}>Създайте сервизна поръчка или променете филтрите.</p>
+  <div className={ui.actions}>
+    <Link className={ui.primary} href={SERVICE_PATH+"/new"}>+ Ново сервизно обслужване / профилактика</Link>
+    <Link className={ui.secondary} href={SERVICE_PATH+"?view="+view}>Изчисти филтрите</Link>
+  </div>
+</div>}
     {rows.map(o=><article className={ui.card+" "+ui.row} key={o.id}>
      <div><small>{o.customer_name}</small><Link className={ui.number} href={SERVICE_PATH+"/"+o.id}>{numberLabel(o.number)}</Link>
       <small>{o.machine_name} · {o.machine_code}</small></div>
      <div><small>Вид</small><strong>{modes[o.mode as Mode]}</strong></div>
      <div><small>Планиран период</small><strong>{displayDate(o.details?.planned_start)} — {displayDate(o.details?.planned_end)}</strong></div>
      <span className={ui.badge+" "+(o.state==="completed"?ui.done:o.state==="cancelled"?ui.cancel:ui.active)}>{states[o.state as State]}</span>
-     <div className={ui.actions}><Link className={ui.secondary} href={SERVICE_PATH+"/"+o.id}>Отвори</Link>
+     <div className={ui.actions}><Link className={ui.primary} href={SERVICE_PATH+"/"+o.id}>Отвори</Link>
       <Link className={ui.secondary} href={SERVICE_PATH+"/"+o.id+"/print"} target="_blank">PDF</Link></div>
     </article>)}
     {(offset>0||result?.more)&&<nav className={ui.pagination}>
