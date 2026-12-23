@@ -16,10 +16,10 @@ import { saveCustomer } from "./actions";
 type TextField = Exclude<keyof typeof CUSTOMER_LIMITS,"notes"|"country">|"postal_code"|"region";
 type SelectField = "relationship"|"preferred_language"|"preferred_currency"|"contact_channel";
 
-export function CustomerForm({customer,assignees,quoteFlow=false,quoteListing=""}:{customer?:InternationalCustomerRow;assignees:CustomerAssignee[];quoteFlow?:boolean;quoteListing?:string}){
+export function CustomerForm({customer,assignees,quoteFlow=false,quoteListing="",serviceRequest}:{customer?:InternationalCustomerRow;assignees:CustomerAssignee[];quoteFlow?:boolean;quoteListing?:string;serviceRequest?:{id:string;name:string;phone:string;email:string}}){
   const {locale,t}=useAdminLocale();
   const [names,setNames]=useState<CustomerNames>(()=>readCustomerNames(customer));
-  const [values,setValues]=useState<InternationalCustomer>(()=>customer??{...EMPTY_CUSTOMER,...EMPTY_CUSTOMER_PREFERENCES,country:"",contacts:[],interests:[]});
+  const [values,setValues]=useState<InternationalCustomer>(()=>customer??{...EMPTY_CUSTOMER,...EMPTY_CUSTOMER_PREFERENCES,country:"",contacts:[],interests:[],...(serviceRequest?{kind:"person" as const,name:serviceRequest.name,phone:serviceRequest.phone,email:serviceRequest.email}:{})});
   const [country,setCountry]=useState<string>(()=>customer?(referenceCountryFor(values.country)?.code??"other"):"");
   const [languageChosen,setLanguageChosen]=useState(!!customer);
   const [state,action,pending]=useActionState<InternationalSaveState,FormData>(saveCustomer,{message:""});
@@ -53,6 +53,7 @@ export function CustomerForm({customer,assignees,quoteFlow=false,quoteListing=""
   return <form action={action} className={styles.customerForm}>
     <input type="hidden" name="id" value={customer?.id??""}/>
     <input type="hidden" name="version" value={customer?.version??""}/>
+    {!customer&&serviceRequest&&<input type="hidden" name="serviceRequest" value={serviceRequest.id}/>}
     {!customer&&quoteFlow&&<><input type="hidden" name="quoteFlow" value="1"/><input type="hidden" name="quoteListing" value={quoteListing}/></>}
     {state.message&&<p className={styles.notice} role="alert">{t(state.message)}</p>}
     <section className={styles.customerFormSection} aria-label={t("Държава на клиента")}>

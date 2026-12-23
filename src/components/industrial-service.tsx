@@ -38,20 +38,20 @@ export function IndustrialService({locale,content}:{locale:Locale;content:PageTe
  const published=(slot:string,alt:string)=>photos[slot]&&!failed[slot]?
   <div className={styles.published}><Image src={"/api/public-showcase-photos?page=service&slot="+slot} alt={alt} fill unoptimized sizes="(max-width: 760px) 100vw, 55vw" onError={()=>setFailed(old=>({...old,[slot]:true}))}/></div>:null;
  const phone="tel:"+contacts.servicePhone.replaceAll(" ","");
- const email=(subject:string)=>"mailto:"+contacts.serviceEmail+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent([t.model,t.issue,t.location].map(label=>label+": ").join("\n"));
+ const requestUrl=(kind="maintenance")=>hrefFor(locale,"/service/request")+"?kind="+kind;
  const mobileIndex=content.sections.findIndex(s=>/мобил|mobile|κινητό|mobil/i.test(s.heading));
  const mobile=mobileIndex>=0?content.sections[mobileIndex]:null;
  return <div className={styles.layout}>
   <header className={styles.hero}>
    <div className={styles.heroImage}>{published("service-hero",content.title)??<EditorialPhoto kind="hero" label={t.illustration}/>}</div>
    <div className={styles.intro}><p className={styles.kicker}>STAIGER BG</p><h1>{content.title}</h1><p>{content.lead}</p>
-    <div className={styles.actions}><a className="button button--primary" href={phone}>{t.call} →</a><a className={styles.heroLink} href={email(content.title)}>{t.email} →</a></div>
+    <div className={styles.actions}><a className="button button--primary" href={phone}>{t.call} →</a><Link className={styles.heroLink} href={requestUrl()}>{t.email} →</Link></div>
    </div>
   </header>
   <section className={styles.section} aria-labelledby="service-options"><p className={styles.kicker}>STAIGER BG / 01</p><h2 id="service-options">{t.all}</h2>
    <div className={styles.cards}>{content.sections.map((section,i)=>i===mobileIndex?null:<article key={i} className={styles.card}>
     {published("service-"+i,section.heading)??<EditorialPhoto kind={i===0?"repair":"inspection"} label={t.illustration}/>}
-    <div className={styles.cardBody}><span className={styles.number} aria-hidden="true">{String(i+1).padStart(2,"0")}</span><h3>{section.heading}</h3><p>{section.body}</p><a className="text-link" href={email(section.heading)}>{t.email} →</a></div>
+    <div className={styles.cardBody}><span className={styles.number} aria-hidden="true">{String(i+1).padStart(2,"0")}</span><h3>{section.heading}</h3><p>{section.body}</p><Link className="text-link" href={requestUrl(i===0?"repair":"inspection")}>{t.email} →</Link></div>
    </article>)}</div>
   </section>
   <section className={styles.mobileFeature}>
@@ -65,7 +65,7 @@ export function IndustrialService({locale,content}:{locale:Locale;content:PageTe
   <section className={styles.process}><h2>{t.process}</h2><ol>{t.steps.map((step,i)=><li key={step}><span aria-hidden="true">{String(i+1).padStart(2,"0")}</span>{step}</li>)}</ol></section>
   <section className={styles.prepare}><h2>{t.details}</h2><ul>{[t.model,t.issue,t.location].map(item=><li key={item}>{item}</li>)}</ul></section>
   <section className={styles.contact}><div><h2>{t.contact}</h2><a href={phone}>{contacts.servicePhone}</a></div>
-   <div className={styles.actions}><a className="button button--primary" href={email(content.title)}>{t.email} →</a><Link className="button button--secondary" href={hrefFor(locale,"/contacts")}>{t.contact}</Link></div>
+   <div className={styles.actions}><Link className="button button--primary" href={requestUrl()}>{t.email} →</Link><Link className="button button--secondary" href={hrefFor(locale,"/contacts")}>{t.contact}</Link></div>
   </section>
  </div>;
 }

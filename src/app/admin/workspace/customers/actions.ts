@@ -28,6 +28,10 @@ export async function saveCustomer(_state:InternationalSaveState,form:FormData):
   const {data,error}=await staff.client.rpc("admin_v40_customer_save_names",{p_names:names,p_id:create?null:id,p_version:create?null:version,p_data:input.data,p_assignee:input.data.assignee,p_preferences:input.preferences});
   if(error)return {message:error.code==="22023"?"Проверете въведените данни, формата на данъчния номер за избраната държава и отговорния служител.":customerError(error.code)};
   if(typeof data!=="string"||!CUSTOMER_UUID.test(data)||(!create&&data!==id))return {message:"Не получихме потвърждение за записа. Проверете списъка с клиенти, преди да опитате отново."};
+  const serviceRequest=form.get("serviceRequest");
+  if(create&&typeof serviceRequest==="string"&&CUSTOMER_UUID.test(serviceRequest)){
+    redirect("/admin/workspace/services/requests?id="+serviceRequest+"&customerId="+data);
+  }
   if(create&&form.get("quoteFlow")==="1"){
     const listing=form.get("quoteListing");
     const suffix=typeof listing==="string"&&CUSTOMER_UUID.test(listing)?"&listing="+listing:"";
