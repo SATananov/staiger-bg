@@ -43,7 +43,22 @@ export default async function NewQuote({searchParams}:{searchParams:Promise<Sear
  const options=selectedAvailable&&!cs.some(c=>c.id===selectedCustomer)?[detail.data,...cs]:cs;
  const listings=offers.data??[];
  const all=chosen.data&&!listings.some(l=>l.id===chosen.data?.id)?[chosen.data,...listings]:listings;
- const machineOptions=await quoteListingOptions(staff.client,all);
+ const related:typeof all=[];
+ for(let i=0;i<all.length;i+=40){
+   const ids=all.slice(i,i+40).map(l=>l.machine_id);
+   const result=await listingQuery().in("machine_id",ids).limit(500);
+   if(result.error)throw new Error("Неуспешна проверка на видовете оферти.");
+   related.push(...(result.data??[]));
+ }
+ const combined=[...new Map([...all,...related].map(l=>[l.id,l])).values()];
+ const kinds=new Map<string,Set<string>>();
+ for(const l of combined){
+   const set=kinds.get(l.machine_id)??new Set<string>();
+   set.add(l.kind);
+   kinds.set(l.machine_id,set);
+ }
+ const mixedMachineIds=[...kinds].filter(([,v])=>v.has("rental")&&v.has("sale")).map(([id])=>id);
+ const machineOptions=await quoteListingOptions(staff.client,combined);
  const initial=machineOptions.some(l=>l.id===selected)?selected:"";
  return <AdminFrame signedIn staff={staff}>
   <div className={styles.workspace}>
@@ -53,7 +68,7 @@ export default async function NewQuote({searchParams}:{searchParams:Promise<Sear
    {(customers.error||offers.error||chosen.error)&&<Feedback>{t("Данните временно не са достъпни.")}</Feedback>}
    <QuoteSection title={t("Клиент и търсене")} initialOpen={!initial&&!selectedAvailable}>
     <section className={styles.card}>
-    <div className={styles.cardHead}><h2>{t("Клиент и търсене")}</h2>
+    <div className={styles.cardHead}>
       <Link className={styles.secondary} href={"/admin/workspace/customers/new?quote=1"+(initial?"&listing="+initial:"")}>{t("Създай нов клиент")}</Link></div>
     <form method="get" className={styles.search}>
       <label className={styles.field}>{t("Търси клиент")}<input name="customer" defaultValue={cq} maxLength={100}/></label>
@@ -71,15 +86,15 @@ export default async function NewQuote({searchParams}:{searchParams:Promise<Sear
       {options.map(c=><option key={c.id} value={c.id}>{customerDisplayName(c.name,readCustomerNames(c),locale)} · КЛ-{String(c.number).padStart(6,"0")}</option>)}
      </select></label>
     </section></QuoteSection>
-    <QuoteSection title={t("Машина")} initialOpen={!initial}><section className={styles.card}><h2>{t("Машина")}</h2>
-      <QuoteMachinePicker key={initial+"|"+mq} options={machineOptions} selected={initial} locale={locale}/>
+    <QuoteSection title={t("Машина")} initialOpen={!initial}><section className={styles.card}>
+      <QuoteMachinePicker key={initial+"|"+mq} options={machineOptions} mixedMachineIds={mixedMachineIds} canCreate={!!options.length&&!!machineOptions.length&&!customers.error&&!offers.error&&!chosen.error} selected={initial} locale={locale}/>
     </section></QuoteSection>
-    <QuoteSection title={t("Документ")}><section className={styles.card}><h2>{t("Документ")}</h2>
+    <QuoteSection title={t("Документ")}><section className={styles.card}>
      <label className={styles.field}>{t("Език на документа")}<select name="language" defaultValue="bg-BG">
       <option value="bg-BG">Български</option><option value="en-GB">English</option><option value="el-GR">Ελληνικά</option><option value="sr-Latn-RS">Srpski</option>
      </select></label>
     </section></QuoteSection>
-    <div className={styles.saveBar+" "+workspace.saveDock}><button className={styles.primary} type="submit" disabled={!options.length||!machineOptions.length||!!customers.error||!!offers.error||!!chosen.error}>{t("Създай чернова")}</button>
+    <div className={styles.saveBar+" "+workspace.saveDock}>
       <Link href={QUOTE_PATH}>{t("Назад към клиентските оферти")}</Link></div>
    </form>
   </div>

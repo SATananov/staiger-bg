@@ -18,7 +18,7 @@ export async function clientQuoteAction(form:FormData):Promise<void>{
  }else{
    if(!QUOTE_UUID.test(id)||!["save","finalize"].includes(action)||!Number.isSafeInteger(version)||version<1)redirect(QUOTE_PATH);
    if(action==="save"){
-    for(const key of ["quantity","rate","transport","included_hours","deposit","tax_rate"]){
+    for(const key of ["quantity","rate","transport","included_hours","deposit","tax_rate","operator_rate","operator_quantity"]){
       const value=form.get(key);
       if(typeof value==="string"&&/^\d+,\d+$/.test(value.trim()))form.set(key,value.trim().replace(",","."));
     }
