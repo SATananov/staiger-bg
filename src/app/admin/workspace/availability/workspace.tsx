@@ -59,7 +59,9 @@ function EditDialog({machine,today,entries,close}:{machine:CalendarMachine;today
  const [start,setStart]=useState(today);
  const [end,setEnd]=useState("");
  const canSuggest=["rented","reserved","repair"].includes(status);
- const suggestion=canSuggest?suggestFreePeriod(machine,entries,start,end):null;
+ const needsEnd=status==="reserved"||status==="rented";
+ const datesReady=!!start&&(!needsEnd||!!end);
+ const suggestion=canSuggest&&datesReady?suggestFreePeriod(machine,entries,start,end):null;
  const shifted=!!suggestion&&suggestion.start!==start;
  useEffect(()=>{const dialog=ref.current;if(dialog&&!dialog.open)dialog.showModal();},[]);
  return <dialog ref={ref} className={styles.dialog} onClose={close}>
@@ -73,7 +75,10 @@ function EditDialog({machine,today,entries,close}:{machine:CalendarMachine;today
     <p>Налична без крайна дата. Бъдещите резервации се запазват.</p>
    </>:<div className={styles.dates}><label>От<input type="date" name="start" required value={start} onChange={e=>setStart(e.target.value)}/></label>
     {status!=="sold"&&<label>До<input type="date" name="end" min={start||undefined} required={status==="rented"||status==="reserved"} value={end} onChange={e=>setEnd(e.target.value)}/></label>}</div>}
-   {canSuggest&&<section className={styles.suggestion} aria-live="polite">
+   {needsEnd&&!end&&<p role="status" className={styles.dateHint}>
+    Въведете начална и крайна дата, за да проверите свободния период.
+   </p>}
+   {canSuggest&&datesReady&&<section className={styles.suggestion} aria-live="polite">
     <strong>Проверка за свободен период</strong>
     {suggestion?<><p><strong>{suggestion.days===1?"Свободна за 1 ден":("Свободна за "+suggestion.days+" дни")}</strong> · {dateText(suggestion.start)} – {dateText(suggestion.end)}</p>
      {shifted&&<small>Избраният период се застъпва. Показан е първият свободен период със същата продължителност.</small>}
@@ -90,6 +95,7 @@ function EditDialog({machine,today,entries,close}:{machine:CalendarMachine;today
     <strong>Какво ще се запази</strong>
     <small>{status==="available"?"Промяна на статуса на „Налична“.":
       status==="sold"?"Статус „Продадена“ от избраната дата.":
+      needsEnd&&!end?"Липсва задължителна крайна дата.":
       (labels[status]??status)+" · "+dateText(start||null)+" – "+(end?dateText(end):"без крайна дата")}</small>
     <small>{override?"С ръчен приоритет.":"Календарен запис без ръчен приоритет."} Записът се проверява при запазване.</small>
    </div>

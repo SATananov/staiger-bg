@@ -320,3 +320,77 @@
     color: white;
   }
 }
+/* Availability table - desktop readability */
+@media (min-width: 701px) {
+  .workspace .table {
+    width: 100%;
+    table-layout: auto;
+  }
+
+  .workspace .table th,
+  .workspace .table td {
+    overflow-wrap: normal;
+    word-break: normal;
+  }
+
+  .workspace .table th:not(:first-child),
+  .workspace .table td:nth-child(3),
+  .workspace .table td:nth-child(4),
+  .workspace .table td:nth-child(5) {
+    white-space: nowrap;
+  }
+
+  .workspace .table th:first-child {
+    width: 36%;
+  }
+
+  .workspace .table td:nth-child(2) {
+    min-width: 145px;
+  }
+
+  .workspace .table td:last-child {
+    min-width: 105px;
+  }
+
+  .workspace .table td:last-child button {
+    white-space: nowrap;
+    min-height: 40px;
+  }
+
+  .workspace .scroll {
+    overflow-x: auto;
+  }
+}
+/* Calendar form date guidance */
+.dateHint {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 3px solid #3168a4;
+  border-radius: 6px;
+  background: #e7eef5;
+  color: #153653;
+  line-height: 1.45;
+}
+
+.dialog .form .primary:disabled {
+  background: #e1e5eb !important;
+  border-color: #c5d2dc !important;
+  color: #526779 !important;
+  cursor: not-allowed;
+}
+
+.dialog .form {
+  gap: 12px;
+}
+
+.dialog .suggestion {
+  padding: 12px;
+}
+
+.dialog .suggestion small {
+  line-height: 1.4;
+}
+
+.dialog .primary {
+  min-height: 44px;
+}
