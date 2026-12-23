@@ -30,14 +30,16 @@ type History={parent_id?:string;parent_number?:number;child_id?:string;child_num
 export default async function QuoteDetail({params,searchParams}:{params:Promise<{quoteId:string}>;searchParams:Promise<{error?:string;saved?:string;calendar_error?:string;calendar_saved?:string}>}){
  const staff=await requireStaffPage("customers:manage");
  const {quoteId}=await params;if(!QUOTE_UUID.test(quoteId))notFound();
- const [query,locale,result,history,connection]=await Promise.all([
+ const [query,locale,result,history,connection,requestContext]=await Promise.all([
   searchParams,getAdminLocale(),
   staff.client.rpc("admin_client_quote_rental",{p_action:"read",p_id:quoteId,p_version:null,p_data:null}),
   staff.client.rpc("admin_quote_workspace",{p_action:"read",p_id:quoteId,p_version:null}),
-  staff.client.rpc("admin_rental_connections",{p_customer_id:null,p_quote_id:quoteId})
+  staff.client.rpc("admin_rental_connections",{p_customer_id:null,p_quote_id:quoteId}),
+  staff.client.rpc("admin_rental_requests",{p_action:"quote_context",p_id:quoteId,p_data:{}})
  ]);
  const q=parseQuote(result.data);const w=words[locale];const t=(s:string)=>quoteUi(locale,s);
  if(result.error||!q)return <AdminFrame signedIn staff={staff}><Feedback>{t("Офертата временно не е достъпна.")}</Feedback><Link href={QUOTE_PATH}>{t("Назад")}</Link></AdminFrame>;
+ const requestInfo=requestContext.data as {number:number;payload:{start:string;end:string;transport:boolean;operator:boolean;city:string;address:string;notes:string}}|null;
  const h=(history.data??{}) as History;
  const customerId=connection.data?.customer_id;
  const l=getQuoteLabels(languageFor[locale]);const r=rentalText(languageFor[locale]);
@@ -70,6 +72,13 @@ export default async function QuoteDetail({params,searchParams}:{params:Promise<
     {q.state==="draft"&&<a className={ui.primary} href="#edit-quote">{w.edit}</a>}
    </div>
   </header>
+  {requestInfo&&<section className={ui.card}><h2>{({bg:"Запитване от клиента",en:"Customer enquiry",el:"Αίτημα πελάτη",sr:"Upit klijenta"} as const)[locale]} · RRQ-{String(requestInfo.number).padStart(6,"0")}</h2>
+   <p>{date(requestInfo.payload.start)} – {date(requestInfo.payload.end)} · {[requestInfo.payload.city,requestInfo.payload.address].filter(Boolean).join(", ")}</p>
+   <p>{requestInfo.payload.transport&&({bg:"Транспорт",en:"Transport",el:"Μεταφορά",sr:"Prevoz"} as const)[locale]} {requestInfo.payload.operator&&({bg:"Оператор",en:"Operator",el:"Χειριστής",sr:"Operater"} as const)[locale]}</p>
+   {requestInfo.payload.notes&&<p>{requestInfo.payload.notes}</p>}
+   <p>{({bg:"Проверете календара и въведете потвърдените условия в офертата.",en:"Check the calendar and enter the confirmed terms in the quotation.",el:"Ελέγξτε το ημερολόγιο και καταχωρίστε τους επιβεβαιωμένους όρους.",sr:"Proverite kalendar i unesite potvrđene uslove."} as const)[locale]}</p>
+   <Link href="/admin/workspace/availability">{({bg:"Наличност и календар",en:"Availability and calendar",el:"Διαθεσιμότητα",sr:"Dostupnost i kalendar"} as const)[locale]}</Link>
+  </section>}
   {(query.error||history.error)&&<Feedback>{query.error==="conflict"?w.conflict:w.error}</Feedback>}
   {query.calendar_error&&<Feedback>{({bg:"Офертата е завършена, но синхронизацията с календара не е потвърдена.",en:"Quotation finalized. Calendar sync was not confirmed.",el:"Η προσφορά ολοκληρώθηκε. Ο συγχρονισμός δεν επιβεβαιώθηκε.",sr:"Ponuda je završena. Sinhronizacija nije potvrđena."} as const)[locale]}</Feedback>}
   {query.saved&&<Feedback ok>{query.saved==="revision"?w.revision:w.saved}</Feedback>}

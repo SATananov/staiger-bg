@@ -39,6 +39,27 @@ function useServiceRequestCount(){
  return notice;
 }
 
+const rentalLabels={bg:"Запитвания за наем",en:"Rental enquiries",el:"Αιτήματα ενοικίασης",sr:"Upiti za najam"};
+function useRentalRequestCount(){
+ const [count,setCount]=useState(0);
+ useEffect(()=>{
+  const controller=new AbortController();let pending=false;
+  async function poll(){
+   if(document.visibilityState!=="visible"||pending)return;
+   pending=true;
+   try{
+    const response=await fetch("/api/admin/rental-requests",{cache:"no-store",signal:controller.signal});
+    const body=response.ok?await response.json():null;
+    if(!controller.signal.aborted)setCount(Number.isSafeInteger(body?.count)&&body.count>=0?body.count:0);
+   }catch{if(!controller.signal.aborted)setCount(0);}finally{pending=false;}
+  }
+  void poll();const timer=window.setInterval(poll,15000);
+  document.addEventListener("visibilitychange",poll);window.addEventListener("focus",poll);
+  return ()=>{controller.abort();window.clearInterval(timer);document.removeEventListener("visibilitychange",poll);window.removeEventListener("focus",poll);};
+ },[]);
+ return count;
+}
+
 export function WorkReminders({showCount=true}:{showCount?:boolean}) {
  const {locale}=useAdminLocale();
  const c=labels[locale];
@@ -94,8 +115,9 @@ export function WorkReminders({showCount=true}:{showCount?:boolean}) {
  },[]);
  const serviceNotice=useServiceRequestCount();
  const serviceCount=serviceNotice?.count??0;
+ const rentalCount=useRentalRequestCount();
  const calendarItems=useCalendarReminders();
- const count=(summary?summaryCount(summary):0)+calendarItems.length+(serviceCount??0);
+ const count=(summary?summaryCount(summary):0)+calendarItems.length+(serviceCount??0)+rentalCount;
  return <details ref={menuRef} className={styles.root}>
   <summary className={styles.trigger}>
    <span>{c.title}</span>
@@ -104,6 +126,8 @@ export function WorkReminders({showCount=true}:{showCount?:boolean}) {
   <div className={styles.panel}>
    <h2>{c.title}</h2>
    <CalendarReminderItems items={calendarItems}/>
+   {rentalCount>0&&<Link href="/admin/workspace/rental-requests" className={styles.item} onClick={e=>e.currentTarget.closest("details")?.removeAttribute("open")}>
+    <span>{rentalLabels[locale]}</span><strong>{rentalCount}</strong></Link>}
    {serviceCount>0&&<Link href="/admin/workspace/services/requests" className={styles.item} onClick={e=>e.currentTarget.closest("details")?.removeAttribute("open")}>
     <span>{serviceLabels[locale]}</span><strong>{serviceCount}</strong>
    </Link>}
