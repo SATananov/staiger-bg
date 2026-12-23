@@ -96,8 +96,9 @@ export function CustomerForm({customer,assignees,quoteFlow=false,quoteListing=""
           </label>)}</div>
         </div>
       </details>
-      <section className={styles.customerFormSection} aria-label={t("Адрес и фирмени данни")}>
-        <h2 className={styles.customerSectionHeading}>{t("Адрес и фирмени данни")}</h2>
+      <details className={styles.customerAccordion}>
+        <summary>{t("Адрес и фирмени данни")}</summary>
+
         <div className={styles.dossierGrid}>
           <input type="hidden" name="country" value={info?.label??values.country}/>
           <CustomerCombobox label={t("Област / регион")} name="region" value={values.region} maxLength={100}
@@ -121,7 +122,7 @@ export function CustomerForm({customer,assignees,quoteFlow=false,quoteListing=""
           {field("address",t("Улица, номер и адрес"))}
           {values.kind==="company"?<>{field("registration",labels.registration,"text",false,labels.registrationHint)}{field("vat",labels.vat,"text",false,labels.taxHint)}{field("representative",t("Представляващ (МОЛ)"))}</>:<><input type="hidden" name="registration" value=""/><input type="hidden" name="vat" value=""/><input type="hidden" name="representative" value=""/></>}
         </div>
-      </section>
+      </details>
       <p className={styles.muted}>{t("Адресни предложения от")} <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a> {t("и")} <a href="https://github.com/leonidasmich/greek-postal-codes" target="_blank" rel="noreferrer">Greek Postal Codes</a>{t(". Проверете точния адрес. Държави и кодове от")} <a href="https://github.com/mledoze/countries" target="_blank" rel="noreferrer">mledoze/countries</a> (ODbL).</p>
       <section className={styles.customerFormSection} aria-label={t("Основни контакти")}>
         <h2 className={styles.customerSectionHeading}>{t("Основни контакти на клиента")}</h2>

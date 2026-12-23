@@ -25,7 +25,8 @@ export default async function CustomersPage({searchParams}:{searchParams:Promise
   return <AdminFrame signedIn staff={staff}>
     <div className={styles.staffHeading}><div><h1>{t("Клиенти")}</h1><p className={styles.muted}>{t("Клиентски досиета и служебни контакти.")}</p></div><Link href={CUSTOMER_PATH+"/new"} className={styles.button}>{t("+ Нов клиент")}</Link></div>
     {params.result==="deleted"&&<Feedback ok>{t("Клиентското досие е изтрито окончателно.")}</Feedback>}
-    <section className={styles.section}>
+    <section className={`${styles.section} ${styles.customerDirectory}`}>
+      <h2 className={styles.customerFilterHeading}>{t("Търсене")}</h2>
       <form method="get" className={styles.customerFilters}>
         <label className={styles.field}>{t("Търсене")}<input type="search" name="q" maxLength={100} defaultValue={query.q} placeholder={t("Име, ЕИК, номер, телефон или имейл")}/></label>
         <label className={styles.field}>{t("Държава")}<select name="country" defaultValue={query.country}><option value="all">{t("Всички държави")}</option>{CUSTOMER_COUNTRIES.map(c=><option key={c.code} value={c.code}>{countryDisplayName(locale,c.code,c.label)}</option>)}<option value="other">{t("Други държави")}</option></select></label>
@@ -33,7 +34,7 @@ export default async function CustomersPage({searchParams}:{searchParams:Promise
         <label className={styles.field}>{t("Състояние")}<select name="status" defaultValue={query.status}><option value="active">{t("Активни")}</option><option value="archived">{t("Архивирани")}</option><option value="all">{t("Всички")}</option></select></label>
         <label className={styles.field}>{t("Взаимоотношения")}<select name="relationship" defaultValue={query.relationship}><option value="all">{t("Всички")}</option>{CUSTOMER_RELATIONSHIPS.filter(r=>r.value).map(r=><option key={r.value} value={r.value}>{t(r.label)}</option>)}</select></label>
         <label className={styles.field}>{t("Отговорен служител")}<select name="assignee" defaultValue={query.assignee}><option value="all">{t("Всички")}</option><option value="unassigned">{t("Не е възложен")}</option>{query.assignee!=="all"&&query.assignee!=="unassigned"&&!assignees.some(a=>a.user_id===query.assignee)&&<option value={query.assignee}>{t("Недостъпен служител")}</option>}{assignees.map(a=><option key={a.user_id} value={a.user_id}>{a.label}</option>)}</select></label>
-        <div className={styles.customerFilterActions}><button className={styles.secondary} type="submit">{t("Търси")}</button><Link className={styles.secondary} href={CUSTOMER_PATH}>{t("Изчисти")}</Link></div>
+        <div className={styles.customerFilterActions}><button className={styles.button} type="submit">{t("Търси")}</button><Link className={styles.secondary} href={CUSTOMER_PATH}>{t("Изчисти")}</Link></div>
       </form>
       {assigneeResult.error&&<Feedback>{t("Списъкът с отговорни служители временно не е достъпен.")}</Feedback>}
       {error||!Array.isArray(data)?<Feedback>{t("Клиентската база временно не е достъпна. Опитайте отново.")}</Feedback>:<DataTable rows={rows.slice(0,limit)} getRowKey={row=>row.id} caption={t("Клиентска база")} emptyMessage={t("Няма клиенти за избраните критерии.")} columns={[
@@ -43,10 +44,15 @@ export default async function CustomersPage({searchParams}:{searchParams:Promise
         {key:"location",label:t("Местоположение"),render:row=><>{row.city||"—"}<small>{countryDisplayName(locale,referenceCountryFor(row.country)?.code??"",canonicalCountry(row.country))}</small></>},
         {key:"assignee",label:t("Отговорник"),render:row=>row.assignee_label??t("Не е възложен")},
         {key:"status",label:t("Състояние"),render:row=><StatusBadge tone={row.archived?"neutral":"ready"}>{row.archived?t("Архивиран"):t("Активен")}</StatusBadge>},
-        {key:"open",label:t("Действия"),render:row=><div style={{display:"flex",gap:".4rem",flexWrap:"wrap"}}>
-          <Link className={styles.secondary} href={CUSTOMER_PATH+"/"+row.id}>{t("Отвори")}</Link>
-          <Link className={styles.secondary} href={CUSTOMER_PATH+"/"+row.id+"?manage="+(row.archived?"restore":"archive")+"#customer-management"}>{row.archived?t("Възстанови"):t("Архивирай")}</Link>
-          {staff.roles.includes("owner")&&<Link className={styles.secondary} href={CUSTOMER_PATH+"/"+row.id+"?manage=delete#customer-management"}>{t("Изтрий")}</Link>}
+        {key:"open",label:t("Действия"),render:row=><div className={styles.customerActions}>
+          <Link className={styles.button} href={CUSTOMER_PATH+"/"+row.id}>{t("Отвори")}</Link>
+          <details className={styles.customerActionMenu}>
+            <summary aria-label={t("Допълнителни действия")+" · "+row.name}>⋯</summary>
+            <div>
+              <Link href={CUSTOMER_PATH+"/"+row.id+"?manage="+(row.archived?"restore":"archive")+"#customer-management"}>{row.archived?t("Възстанови"):t("Архивирай")}</Link>
+              {staff.roles.includes("owner")&&<Link className={styles.customerDeleteLink} href={CUSTOMER_PATH+"/"+row.id+"?manage=delete#customer-management"}>{t("Изтрий")}</Link>}
+            </div>
+          </details>
         </div>}
       ]}/>}
       {!error&&Array.isArray(data)&&<nav className={styles.pagination} aria-label={t("Страници")}>{query.page>1?<Link href={internationalListHref(query,query.page-1)}>{t("← Предишна")}</Link>:<span/>}<span>{t("Страница")} {query.page}</span>{rows.length>limit&&query.page<query.maxPage?<Link href={internationalListHref(query,query.page+1)}>{t("Следваща →")}</Link>:<span/>}</nav>}

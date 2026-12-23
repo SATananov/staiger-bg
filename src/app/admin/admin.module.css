@@ -789,3 +789,98 @@
     flex: 1 1 130px;
   }
 }
+/* Customer directory refinement */
+.customerDirectory .customerFilterHeading {
+  margin: 0 0 .7rem;
+  color: var(--admin-navy, #123759);
+  font-size: 1.15rem;
+}
+.customerDirectory .customerFilters {
+  padding: 1rem;
+  margin-bottom: 1.2rem;
+  border: 1px solid #cbd7e2;
+  border-radius: 12px;
+  background: #edf3f8;
+  gap: .85rem;
+}
+.customerDirectory .customerFilters :is(input,select) {
+  min-height: 42px;
+  background: #fff;
+}
+.customerDirectory .customerFilterActions :is(button,a) {
+  min-height: 42px;
+}
+.customerDirectory .tableWrap .table th {
+  background: #e3ebf3;
+  color: #173b5b;
+}
+.customerDirectory .tableWrap .table td {
+  padding: .8rem .65rem;
+  vertical-align: middle;
+}
+.customerDirectory .tableWrap .table tbody tr:nth-child(even) {
+  background: #f2f6fa;
+}
+.customerDirectory .tableWrap .table tbody tr:hover {
+  background: #e7f0f8;
+}
+.customerDirectory .tableWrap .table td small {
+  margin-top: .25rem;
+  overflow-wrap: anywhere;
+}
+@media (max-width:560px) {
+  .customerDirectory .customerFilters { padding: .7rem; }
+}
+/* Customer actions refinement */
+.customerActions {
+  display:flex;
+  align-items:flex-start;
+  gap:.5rem;
+  flex-wrap:wrap;
+}
+.customerActions > a,
+.customerActionMenu > summary {
+  min-height:40px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+.customerActionMenu {
+  border:1px solid #b8c8d7;
+  border-radius:8px;
+  background:#fff;
+  color:#173b5b;
+}
+.customerActionMenu > summary {
+  min-width:40px;
+  cursor:pointer;
+  font-size:1.35rem;
+  font-weight:800;
+  list-style:none;
+}
+.customerActionMenu > summary::-webkit-details-marker { display:none; }
+.customerActionMenu[open] > summary {
+  background:#e5edf5;
+  border-radius:7px;
+}
+.customerActionMenu > div {
+  display:grid;
+  gap:.2rem;
+  padding:.35rem;
+  border-top:1px solid #d5e0e9;
+}
+.customerActionMenu a {
+  display:block;
+  padding:.55rem .7rem;
+  border-radius:5px;
+  color:#173b5b;
+  font-weight:600;
+  text-decoration:none;
+}
+.customerActionMenu a:hover { background:#edf3f8; }
+.customerActionMenu a.customerDeleteLink { color:#a51e2b; }
+.customerActionMenu a:focus-visible,
+.customerActionMenu summary:focus-visible {
+  outline:2px solid #245e94;
+  outline-offset:2px;
+}
