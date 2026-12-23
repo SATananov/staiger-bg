@@ -6,3 +6,7 @@ test("valid request and reference",()=>{assert.ok(parseRentalRequest(sample));as
 test("invalid dates and reversed periods",()=>{assert.equal(validDay("2027-02-29"),false);assert.equal(parseRentalRequest({...sample,end:"2027-01-05"}),null);});
 test("transport needs address and contact",()=>{assert.equal(parseRentalRequest({...sample,transport:true}),null);assert.ok(parseRentalRequest({...sample,transport:true,address:"Обект 1"}));assert.equal(parseRentalRequest({...sample,phone:""}),null);});
 test("reject malformed listing and contact",()=>{assert.equal(parseRentalRequest({...sample,listingId:"bad"}),null);assert.equal(parseRentalRequest({...sample,email:"bad"}),null);});
+test("country is preserved and bounded",()=>{
+ assert.equal(parseRentalRequest({...sample,country:"BG"})?.country,"BG");
+ assert.equal(parseRentalRequest({...sample,country:"x".repeat(101)}),null);
+});

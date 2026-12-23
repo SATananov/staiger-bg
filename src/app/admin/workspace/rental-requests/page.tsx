@@ -7,6 +7,7 @@ import ui from "./requests.module.css";
 type Row={id:string;number:number;status:"new"|"quoted"|"rejected";created_at:string;listing_id:string;listing_code:string;model:string;payload:RentalRequest;quote_id:string|null;rejection_reason:string|null};
 const labels={new:"За обработка",quoted:"Създадена оферта",rejected:"Отказано"};
 const path="/admin/workspace/rental-requests";
+const countryName=(v:string|undefined)=>v&&["BG","GR","RS"].includes(v)?new Intl.DisplayNames(["bg"],{type:"region"}).of(v)||v:v||"";
 const day=(v:string)=>{const a=v?.split("-");return a?.length===3?a[2]+"."+a[1]+"."+a[0]:v||"—";};
 export default async function RentalRequests({searchParams}:{searchParams:Promise<{id?:string;status?:string;customer?:string;customerId?:string;offset?:string;error?:string;saved?:string}>}){
  const staff=await requireStaffPage("customers:manage"),p=await searchParams;
@@ -35,7 +36,7 @@ export default async function RentalRequests({searchParams}:{searchParams:Promis
   {p.saved&&<Feedback ok>Промяната е запазена.</Feedback>}
   <nav className={ui.tabs}>{(["new","quoted","rejected","all"] as const).map(s=><Link key={s} aria-current={status===s?"page":undefined} href={path+"?status="+s}>{s==="all"?"Всички":labels[s]}</Link>)}</nav>
   {r&&<section className={ui.panel}><div className={ui.header}><h2>{rentalReference(r.number)} · {labels[r.status]}</h2><Link href="/admin/workspace/availability">Отвори календара</Link></div>
-   <dl className={ui.facts}>{[["Машина",r.model+" · "+r.listing_code],["Клиент",r.payload.name],["Желан период",day(r.payload.start)+" – "+day(r.payload.end)],["Контакт",[r.payload.phone,r.payload.email].filter(Boolean).join(" · ")],["Място",[r.payload.city,r.payload.address].filter(Boolean).join(", ")],["Услуги",[r.payload.transport?"Транспорт":"",r.payload.operator?"Оператор":""].filter(Boolean).join(" · ")||"Без допълнителни услуги"]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||"—"}</dd></div>)}</dl>
+   <dl className={ui.facts}>{[["Машина",r.model+" · "+r.listing_code],["Клиент",r.payload.name],["Желан период",day(r.payload.start)+" – "+day(r.payload.end)],["Контакт",[r.payload.phone,r.payload.email].filter(Boolean).join(" · ")],["Място",[countryName(r.payload.country),r.payload.city,r.payload.address].filter(Boolean).join(", ")],["Услуги",[r.payload.transport?"Транспорт":"",r.payload.operator?"Оператор":""].filter(Boolean).join(" · ")||"Без допълнителни услуги"]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||"—"}</dd></div>)}</dl>
    {r.payload.notes&&<p>{r.payload.notes}</p>}
    {r.quote_id&&<Link href={"/admin/workspace/client-quotes/"+r.quote_id}>Отвори офертата →</Link>}
    {r.rejection_reason&&<p>Причина: {r.rejection_reason}</p>}
@@ -53,7 +54,7 @@ export default async function RentalRequests({searchParams}:{searchParams:Promis
      <label>Причина<input name="reason" maxLength={1000} required/></label><button>Потвърди отказа</button></form></details>
    </>}
   </section>}
-  <section className={ui.panel}><h2>Запитвания</h2>{rows.length===0?<p>Няма запитвания по този филтър.</p>:rows.map(x=>
+  <section className={ui.panel}><h2>Запитвания</h2>{list.error?<p>Списъкът не е зареден.</p>:rows.length===0?<p>Няма запитвания по този филтър.</p>:rows.map(x=>
    <article className={ui.row} key={x.id}><div><strong>{rentalReference(x.number)}</strong> · {x.payload.name}<small>{x.model} · {day(x.payload.start)} – {day(x.payload.end)}</small></div>
    <span>{labels[x.status]}</span><Link href={path+"?id="+x.id+"&status="+status}>Преглед</Link></article>)}
    <nav className={ui.tabs}>{offset>0&&<Link href={path+"?status="+status+"&offset="+Math.max(0,offset-100)}>← Предишни</Link>}
