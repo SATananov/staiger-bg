@@ -48,6 +48,7 @@ export function RentalWorkspace({ rows, search, count, page, totalPages, unavail
       <div><p className={styles.eyebrow}>Машини / Оферти за наем</p><h1>Под наем</h1>
         <p>Преглед на офертите, записаната наличност и ръчно въведените тарифи.</p></div>
       {canManage && <div className={styles.links}>
+        <Link href="/admin/workspace/rental-requests">Запитвания за наем</Link>
         <Link href="/admin/workspace/availability">Наличност и календар</Link>
         <Link href="/admin/workspace/client-quotes">Клиентски оферти</Link>
       </div>}

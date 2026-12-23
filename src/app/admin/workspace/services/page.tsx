@@ -19,7 +19,8 @@ export default async function Services({searchParams}:{searchParams:Promise<Quer
  const href=(v:string,o=0)=>SERVICE_PATH+"?"+new URLSearchParams({view:v,state,q,...(v==="schedule"&&day?{day}:{}),...(o?{offset:String(o)}:{})});
  return <AdminFrame signedIn staff={staff}><main className={ui.page}>
   <header className={ui.header}><div><h1>Сервиз</h1><p>Сервизни поръчки, техници и график на обслужванията.</p></div>
-   <Link className={ui.primary} href={SERVICE_PATH+"/new"}>+ Ново сервизно обслужване / профилактика</Link></header>
+   <div className={ui.actions}><Link className={ui.secondary} href={SERVICE_PATH+"/requests"}>Клиентски заявки</Link>
+   <Link className={ui.primary} href={SERVICE_PATH+"/new"}>+ Ново сервизно обслужване / профилактика</Link></div></header>
   <nav className={ui.tabs} aria-label="Изглед на сервиза">
    {([["all","Всички"],["workshop","Стационарен"],["mobile","Мобилен"],["schedule","График"]] as const).map(([v,label])=><Link key={v} href={href(v)} aria-current={view===v?"page":undefined}>{label}</Link>)}
   </nav>

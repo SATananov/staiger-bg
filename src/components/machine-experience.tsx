@@ -13,6 +13,8 @@ import {SectionHeading,SpecificationTable} from "@/components/ui";
 import {MachineCollection} from "@/components/public-catalog-collections";
 import {DeferredCloudMachines} from "@/components/deferred-cloud-collection";
 import styles from "./machine-experience.module.css";
+import {rentalCopy} from "./rental-request-copy";
+import {listingUuid} from "@/lib/rental-requests/model";
 
 export function MachineExperience({locale,machine,category,code,primaryImages,related,cloud}:{
   locale:Locale;machine:Machine;category?:EquipmentCategory;code?:string;primaryImages:MachineImage[];related:Machine[];cloud:boolean
@@ -21,6 +23,7 @@ export function MachineExperience({locale,machine,category,code,primaryImages,re
   const images=publicMachineImages(machine,primaryImages),highlights=highlightMachineSpecifications(machine.specifications),documents=publicMachineDocuments(machine.documents);
   const root=machine.kind==="sales"?"/sales":"/rentals";
   const phone=machine.kind==="sales"?contacts.salesPhone:contacts.rentalsPhone;
+  const rentalForm=cloud&&machine.kind==="rentals"&&listingUuid.test(machine.id);
   const enquiry=machineEnquiryHref(locale,machine,code,contacts.officeEmail);
   return <div className={styles.experience}>
     <div className={styles.heading}>
@@ -49,10 +52,10 @@ export function MachineExperience({locale,machine,category,code,primaryImages,re
             ?<p>{{bg:"Попитайте ни за следваща възможна дата.",en:"Ask us for the next available date.",el:"Ρωτήστε μας για την επόμενη διαθέσιμη ημερομηνία.",sr:"Pitajte nas za sledeći slobodan termin."}[locale]}</p>
             :!machine.calendar&&<p>{t.labels.availabilityUnconfirmed}</p>}
           <div className={styles.actions}>
-            <a className="button button--primary" href={enquiry}>{c.email} <span aria-hidden="true">→</span></a>
+            {rentalForm?<Link className="button button--primary" href={hrefFor(locale,"/rentals/request/"+machine.id)}>{rentalCopy[locale].button} <span aria-hidden="true">→</span></Link>:<a className="button button--primary" href={enquiry}>{c.email} <span aria-hidden="true">→</span></a>}
             <a className={styles.phone} href={"tel:"+phone.replaceAll(" ","")}>{c.call}: {phone}</a>
           </div>
-          <p className={styles.mailHint}>{c.mailHint}</p>
+          <p className={styles.mailHint}>{rentalForm?rentalCopy[locale].hint:c.mailHint}</p>
           <Link className={styles.contactLink} href={hrefFor(locale,"/contacts")}>{t.nav.contacts} <span aria-hidden="true">→</span></Link>
         </section>
       </div>
