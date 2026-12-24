@@ -1,0 +1,22 @@
+.offer {
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+.offer.offer:hover,
+.offer.offer:focus-visible {
+  background-color: #cf1821;
+  border-color: #cf1821;
+  color: #fff;
+  box-shadow: 0 2px 8px rgb(207 24 33 / 22%);
+}
+.offer:focus-visible {
+  outline: 2px solid #12375b;
+  outline-offset: 3px;
+}
+.offer.offer:active {
+  background-color: #ad111a;
+  border-color: #ad111a;
+  color: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+  .offer { transition: none; }
+}

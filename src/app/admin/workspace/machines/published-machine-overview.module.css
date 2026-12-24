@@ -1,0 +1,16 @@
+.overview { display:grid; gap:1rem; }
+.overview h2, .overview h3, .overview p, .overview dl, .overview dd { margin:0; }
+.overview h2, .overview h3 { color:#082d58; }
+.facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:.65rem; }
+.facts > div, .card, .revision { border:1px solid #dce5ef; border-radius:9px; background:#fff; padding:.9rem; }
+.facts dt, .details dt { color:#526a80; font-size:.84rem; }
+.facts dd, .details dd { color:#10243a; font-weight:700; overflow-wrap:anywhere; }
+.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr)); gap:.8rem; }
+.card { display:grid; align-content:start; gap:.65rem; }
+.card h3 { font-size:1.05rem; }
+.badge { justify-self:start; background:#e8eff6; color:#082d58; border-radius:20px; padding:.2rem .55rem; font-size:.8rem; font-weight:700; }
+.details { display:grid; gap:.35rem; }
+.details > div { display:grid; grid-template-columns:85px 1fr; gap:.4rem; }
+.actions, .revision { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
+.revision { justify-content:space-between; }
+.revision p, .note { color:#526a80; font-size:.9rem; }
