@@ -25,6 +25,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
   ] },
   { label: "Деловодство", items: [{ label: "Служебен регистър", href: "/admin/workspace/register", permission: "registry:read" }] },
   { label: "Бизнес дейности", items: [
+    { label: "Имейл център", href: "/admin/workspace/email-center", permission: "customers:manage" },
     { label: "Клиенти", href: "/admin/workspace/customers", permission: "customers:manage" },
     { label: "Клиентски оферти и договори", href: "/admin/workspace/client-quotes", permission: "customers:manage" },
     { label: "Сервиз", href: "/admin/workspace/services", permission: "admin:read" },

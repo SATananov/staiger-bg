@@ -1,14 +1,15 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import {useEffect,useState,type FormEvent} from "react";
+import {useEffect,useRef,useState,type FormEvent} from "react";
 import type {Locale} from "@/config/locales";
 import type {PageText} from "@/lib/site-content/model";
 import {getDictionary} from "@/lib/i18n";
 import {hrefFor} from "@/lib/routes";
 import {contacts} from "@/services/company";
-import {transportFields,transportMailto,type TransportEnquiry,type TransportLabels} from "@/services/transport-enquiry";
+import {transportFields,type TransportLabels} from "@/services/transport-enquiry";
 import {CargoMeasurements,EquipmentTypeField} from "../equipment/equipment-measurements";
+import {BusinessEnquiryFields,enquiryCopy,submitBusinessForm} from "../requests/business-enquiry-fields";
 import {TransportRouteFields} from "./transport-route-fields";
 import styles from "./transport-experience.module.css";
 import brandStyles from "./transport-truck-brand.module.css";
@@ -32,11 +33,14 @@ export function TransportExperience({locale,content}:{locale:Locale;content:Page
  },[]);
  const published=(slot:string,alt:string)=>photos[slot]&&!failed[slot]?
   <div className={styles.published}><Image src={"/api/public-showcase-photos?page=transport&slot="+slot} alt={alt} fill unoptimized sizes="(max-width: 850px) 100vw, 55vw" onError={()=>setFailed(old=>({...old,[slot]:true}))}/></div>:null;
- function submit(event:FormEvent<HTMLFormElement>){
-  event.preventDefault();
-  const data=new FormData(event.currentTarget);
-  const values=Object.fromEntries(transportFields.map(key=>[key,String(data.get(key)??"")])) as TransportEnquiry;
-  window.location.href=transportMailto(contacts.officeEmail,content.title,c.labels,values,String(data.get("distanceInfo")??""));
+ const submission=useRef<string|null>(null);
+ const [busy,setBusy]=useState(false),[reference,setReference]=useState(""),[sendError,setSendError]=useState(false);
+ const ec=enquiryCopy[locale];
+ async function submit(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();if(busy||reference)return;
+  const form=event.currentTarget;submission.current??=crypto.randomUUID();setBusy(true);setSendError(false);
+  try{setReference(await submitBusinessForm(form,"transport",locale,submission.current));}
+  catch{setSendError(true);}finally{setBusy(false);}
  }
  return <main id="main-content" className="page"><div className="container">
   <nav className="breadcrumbs" aria-label={t.labels.breadcrumbs}><ol><li><Link href={hrefFor(locale,"")}>{t.nav.home}</Link></li><li aria-current="page">{content.title}</li></ol></nav>
@@ -55,14 +59,16 @@ export function TransportExperience({locale,content}:{locale:Locale;content:Page
      <div className={styles.cardBody}><span className={styles.number} aria-hidden="true">{String(i+1).padStart(2,"0")}</span><h3>{section.heading}</h3><p>{section.body}</p></div>
     </article>)}</div>
    </section>
-   <section className={styles.request} id="transport-request"><div><p className={styles.kicker}>STAIGER BG / 02</p><h2>{c.form}</h2><p>{c.lead}</p>
+   <section className={styles.request} id="transport-request"><div><p className={styles.kicker}>STAIGER BG / 02</p><h2>{c.form}</h2><p>{({bg:"Опишете товара и маршрута и оставете контакт за връзка.",en:"Describe the load and route and provide your contact details.",el:"Περιγράψτε το φορτίο και τη διαδρομή και δώστε στοιχεία επικοινωνίας.",sr:"Opišite teret i rutu i ostavite kontakt."} as const)[locale]}</p>
     <a className="text-link" href={"mailto:"+contacts.officeEmail}>{contacts.officeEmail}</a></div>
     <form className={styles.form} onSubmit={submit}>
      <TransportRouteFields locale={locale}/>
      <EquipmentTypeField locale={locale} name="load"/>
      <CargoMeasurements locale={locale}/>
      {transportFields.filter(key=>key==="date").map(key=><label key={key}>{c.labels[key]}<input name={key} type={key==="date"?"date":"text"} required={key!=="date"} maxLength={key==="date"?undefined:180}/></label>)}
-     <button className="button button--primary" type="submit">{c.send} →</button><p className={styles.note}>{c.note}</p>
+     <BusinessEnquiryFields locale={locale}/>
+     <button className="button button--primary" type="submit" disabled={busy||!!reference}>{busy?ec.busy:ec.send} →</button>
+     {reference&&<p role="status">{ec.ok} · {reference}</p>}{sendError&&<p role="alert">{ec.error}</p>}
     </form>
    </section>
    <Link className="text-link" href={hrefFor(locale,"/contacts")}>{c.contact} →</Link>

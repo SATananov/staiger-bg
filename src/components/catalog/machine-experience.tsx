@@ -24,6 +24,7 @@ export function MachineExperience({locale,machine,category,code,primaryImages,re
   const root=machine.kind==="sales"?"/sales":"/rentals";
   const phone=machine.kind==="sales"?contacts.salesPhone:contacts.rentalsPhone;
   const rentalForm=cloud&&machine.kind==="rentals"&&listingUuid.test(machine.id);
+  const salesForm=cloud&&machine.kind==="sales"&&listingUuid.test(machine.id);
   const enquiry=machineEnquiryHref(locale,machine,code,contacts.officeEmail);
   return <div className={styles.experience}>
     <div className={styles.heading}>
@@ -52,10 +53,10 @@ export function MachineExperience({locale,machine,category,code,primaryImages,re
             ?<p>{{bg:"Попитайте ни за следваща възможна дата.",en:"Ask us for the next available date.",el:"Ρωτήστε μας για την επόμενη διαθέσιμη ημερομηνία.",sr:"Pitajte nas za sledeći slobodan termin."}[locale]}</p>
             :!machine.calendar&&<p>{t.labels.availabilityUnconfirmed}</p>}
           <div className={styles.actions}>
-            {rentalForm?<Link className="button button--primary" href={hrefFor(locale,"/rentals/request/"+machine.id)}>{rentalCopy[locale].button} <span aria-hidden="true">→</span></Link>:<a className="button button--primary" href={enquiry}>{c.email} <span aria-hidden="true">→</span></a>}
+            {rentalForm?<Link className="button button--primary" href={hrefFor(locale,"/rentals/request/"+machine.id)}>{rentalCopy[locale].button} <span aria-hidden="true">→</span></Link>:salesForm?<Link className="button button--primary" href={hrefFor(locale,"/enquiry")+"?listing="+machine.id}>{({bg:"Изпрати запитване",en:"Send enquiry",el:"Αποστολή αιτήματος",sr:"Pošalji upit"} as const)[locale]} →</Link>:<a className="button button--primary" href={enquiry}>{c.email} <span aria-hidden="true">→</span></a>}
             <a className={styles.phone} href={"tel:"+phone.replaceAll(" ","")}>{c.call}: {phone}</a>
           </div>
-          <p className={styles.mailHint}>{rentalForm?rentalCopy[locale].hint:c.mailHint}</p>
+          <p className={styles.mailHint}>{rentalForm?rentalCopy[locale].hint:salesForm?({bg:"Запитването се записва в администрацията.",en:"Your enquiry is recorded in our administration system.",el:"Το αίτημα καταγράφεται στη διαχείριση.",sr:"Upit se beleži u administraciji."} as const)[locale]:c.mailHint}</p>
           <Link className={styles.contactLink} href={hrefFor(locale,"/contacts")}>{t.nav.contacts} <span aria-hidden="true">→</span></Link>
         </section>
       </div>
@@ -68,7 +69,7 @@ export function MachineExperience({locale,machine,category,code,primaryImages,re
       <div className={styles.detailsAside}>
         {machine.description?.trim()&&<section className={styles.description}><h2>{c.description}</h2><p>{machine.description}</p></section>}
         <section className={styles.documents}><h2>{c.documents}</h2>
-          {documents.length>0?<ul className="machine-documents">{documents.map(doc=><li key={doc.href}><a href={doc.href}>{doc.title} <span aria-hidden="true">↗</span></a></li>)}</ul>:<><p>{c.documentsRequest}</p><a className={styles.specLink} href={enquiry}>{c.email} <span aria-hidden="true">→</span></a></>}
+          {documents.length>0?<ul className="machine-documents">{documents.map(doc=><li key={doc.href}><a href={doc.href}>{doc.title} <span aria-hidden="true">↗</span></a></li>)}</ul>:<><p>{c.documentsRequest}</p>{salesForm?<Link className={styles.specLink} href={hrefFor(locale,"/enquiry")+"?listing="+machine.id}>{c.email} →</Link>:<a className={styles.specLink} href={enquiry}>{c.email} <span aria-hidden="true">→</span></a>}</>}
         </section>
       </div>
     </div>
