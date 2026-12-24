@@ -50,7 +50,7 @@ export default async function MachineDossierPage({ params, searchParams }: { par
     : {data:[],error:null};
   const canReadDossierEvents = staff.roles.some(role=>role==="owner"||role==="admin");
   const dossierEvents = activeTab==="history" && canReadDossierEvents
-    ? await staff.client.rpc("admin_machine_dossier_events",{p_machine_id:machineId})
+    ? await staff.client.rpc("admin_machine_dossier_event_details",{p_machine_id:machineId})
     : {data:[],error:null};
   const listingTexts = listingTextResult.data;
   const textByListing = new Map((listingTexts ?? []).map((item) => [item.listing_id, item]));
@@ -211,7 +211,10 @@ export default async function MachineDossierPage({ params, searchParams }: { par
     <details className={styles.dossierPanel} hidden={activeTab!=="translations"} open={activeTab==="translations"}><summary><AdminText text="Преводи"/></summary><section className={styles.section}>{allTranslationsError?<StatePanel state="unavailable"><AdminText text="Преводите не са достъпни."/></StatePanel>:<><p className={styles.muted}><AdminText text="Българският текст се редактира в общия преглед. Другите езици са показани без генериране или презаписване."/></p><div className={styles.languagePanels}>{([["bg-BG","Български"],["en-GB","English"],["el-GR","Ελληνικά"],["sr-Latn-RS","Srpski"]] as const).map(([locale,label])=>{const row=allTranslations?.find(t=>t.locale===locale);return <details key={locale} open={locale==="bg-BG"}><summary>{label} · <AdminText text={row?machineLabel(row.review_status):"Не е попълнен"}/></summary><p><strong>{row?.title??<AdminText text="Няма заглавие"/>}</strong></p><p className={styles.muted}>{row?.description??<AdminText text="Няма описание"/>}</p></details>})}</div></>}</section></details>
     {activeTab==="history" && <DossierEventSummary allowed={canReadDossierEvents}
       failed={Boolean(dossierEvents.error)} rows={(dossierEvents.data??[]) as unknown as Parameters<typeof DossierEventSummary>[0]["rows"]}/>}
-    <details className={styles.dossierPanel} hidden={activeTab!=="history"} open={activeTab==="history"}><summary><AdminText text="История и произход"/></summary><section className={styles.section}><p>Последна промяна: {new Date(machine.updated_at).toLocaleString("bg-BG")} · версия {machine.row_version}</p><p>Досието: {machine.deleted_at?"архивирано":"активно"} · преглед: <AdminText text={machineLabel(machine.review_status)}/> · публикация: <AdminText text={machineLabel(machine.publication_status)}/></p><p className={styles.muted}><AdminText text="Подробният одитен журнал е достъпен в системната администрация."/></p><Link href="/admin/audit"><AdminText text="Отвори одитната история"/></Link></section></details>
+    {activeTab==="history" && canReadDossierEvents && <div className={styles.actions}>
+      <Link className={styles.button} href="/admin/audit"><AdminText text="Отвори одитната история"/></Link>
+    </div>}
+
     <nav className={styles.dossierBottomNav} aria-label="Раздели на машинното досие · долна навигация"><p>{machine.catalog_number} · {translation?.title ?? machine.model ?? "Без заглавие"}</p><div className={styles.dossierBottomNavLinks}><Link href={returnTo}><AdminText text="Към каталога"/></Link><a href="#machine-title"><AdminText text="Към началото"/></a></div></nav>
     </div>
   </AdminFrame>;
