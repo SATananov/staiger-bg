@@ -43,7 +43,8 @@ export async function POST(request: NextRequest) {
       margin_percent: settings.marginPercent,
     };
     const service = createSupabaseServiceClient();
-    const { data: reservation, error: reserveError } = await service.rpc("phase121_reserve_branded_variant", {
+    const positioned = settings.logoXPercent !== undefined && settings.logoYPercent !== undefined;
+    const reserveArgs = {
       p_actor_id: access.context.userId,
       p_actor_aal: access.context.aal,
       p_machine_id: machineId,
@@ -56,7 +57,11 @@ export async function POST(request: NextRequest) {
       p_width: output.width,
       p_height: output.height,
       p_confirm_unclassified: confirmUnclassified,
-    });
+    };
+    const { data: reservation, error: reserveError } = positioned
+      ? await service.rpc("phase124_reserve_positioned_branded_variant", {...reserveArgs,
+          p_position: {x: settings.logoXPercent, y: settings.logoYPercent}})
+      : await service.rpc("phase121_reserve_branded_variant", reserveArgs);
     if (reserveError || !Array.isArray(reservation) || !reservation[0]) {
       const status = reserveError?.code === "54000" ? 409 : reserveError?.code === "42501" ? 404 : reserveError?.code === "22023" ? 422 : 503;
       const code = reserveError?.code === "54000" ? "variant_limit" : reserveError?.code === "42501" ? "not_found" : reserveError?.code === "22023" ? "source_not_eligible" : "save_unavailable";
@@ -103,3 +108,4 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "save_unavailable" }, { status: 503, headers: noStore });
   }
 }
+
