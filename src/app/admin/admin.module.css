@@ -917,3 +917,22 @@
 @media (prefers-reduced-motion: reduce) {
   .secondary, .dossierTabs a, .headerButton { transition: none; }
 }
+
+/* Machine dossier only */
+.dossierSurface :is(.secondary,.button) {
+  min-height:42px;
+  transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease;
+}
+.dossierSurface .secondary:not(:disabled):not([aria-disabled="true"]):is(:hover,:focus-visible) {
+  background:#cf1821 !important; border-color:#cf1821 !important; color:#fff !important;
+}
+.dossierSurface .button:not(:disabled):is(:hover,:focus-visible) {
+  background:#a81019; color:#fff;
+}
+.dossierSurface :is(.secondary,.button):disabled,
+.dossierSurface :is(.secondary,.button)[aria-disabled="true"] {
+  opacity:.55; cursor:not-allowed;
+}
+@media(prefers-reduced-motion:reduce) {
+  .dossierSurface :is(.secondary,.button) { transition:none; }
+}

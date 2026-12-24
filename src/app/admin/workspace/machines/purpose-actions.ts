@@ -43,7 +43,8 @@ export async function savePurposeDraft(form: FormData): Promise<void> {
   if (!uuid.test(machineId) || !uuid.test(listingId) || !Number.isSafeInteger(version) || version < 1)
     redirect("/admin/workspace/machines?error=invalid");
   const value = (key: string) => String(form.get(key) ?? "").trim();
-  const { error } = await access.context.client.rpc("admin_update_machine_purpose_draft", {
+  const { error } = await access.context.client.rpc("admin_update_bound_machine_purpose_draft", {
+    p_machine_id: machineId, p_kind: kind,
     p_listing_id: listingId, p_expected_version: version,
     p_data: { code: value("code"), title: value("title"), description: value("description"),
       amount: value("amount"), currency: value("currency"), price_mode: value("priceMode"),

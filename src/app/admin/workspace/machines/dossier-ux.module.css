@@ -29,12 +29,49 @@
   border-color: #12375b !important;
 }
 
-.tabs a[aria-current="page"] * {
-  color: #ffffff !important;
-  fill: currentColor;
-}
+.tabs a[aria-current="page"] * { color: #ffffff !important; }
 
 .tabs a[aria-current="page"] svg {
   fill: none;
   stroke: currentColor;
+}
+
+/* Dossier interaction system v2 */
+.surface {
+  --dossier-navy:#12375b;
+  --dossier-red:#cf1821;
+  --dossier-line:#c5d6e7;
+  --dossier-soft:#e6eef7;
+}
+.surface :is(a,button,input,select,textarea,summary):focus-visible {
+  outline:2px solid var(--dossier-red) !important;
+  outline-offset:3px;
+}
+.surface .tabs a {
+  background:transparent !important;
+  color:var(--dossier-navy) !important;
+  border:1px solid transparent !important;
+  box-shadow:none;
+  transition:background-color .15s,color .15s,border-color .15s;
+}
+.surface .tabs a :is(span,svg) { color:inherit !important; }
+.surface .tabs a svg { fill:none !important; stroke:currentColor; }
+.surface .tabs a:not([aria-current="page"]):is(:hover,:focus-visible) {
+  background:var(--dossier-soft) !important;
+  border-color:var(--dossier-line) !important;
+}
+.surface .tabs a[aria-current="page"] {
+  background:var(--dossier-navy) !important;
+  border-color:var(--dossier-navy) !important;
+  color:#fff !important;
+  box-shadow:inset 0 -3px var(--dossier-red);
+}
+.surface .actions a:is(:hover,:focus-visible) {
+  background:var(--dossier-red) !important;
+  border-color:var(--dossier-red) !important;
+  color:#fff !important;
+}
+.surface .actions a:is(:hover,:focus-visible) * { color:inherit !important; }
+@media(prefers-reduced-motion:reduce) {
+  .surface .tabs a { transition:none; }
 }
