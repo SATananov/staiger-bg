@@ -35,6 +35,7 @@ export function navIconFor(path:string){
  if(path.includes("customers")||path.includes("staff"))return "people";
  if(path.includes("sales"))return "sales";
  if(path.includes("rentals"))return "rental";
+ if(path.includes("machine-drafts"))return "document";
  if(path.includes("machines")||path.includes("categories"))return "machine";
  if(path.includes("services"))return "service";
  if(path.includes("transport")||path.includes("projects"))return "truck";
@@ -44,3 +45,4 @@ export function navIconFor(path:string){
  if(path.includes("pages")||path.includes("translations"))return "globe";
  return "folder";
 }
+

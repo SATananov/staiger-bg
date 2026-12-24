@@ -15,6 +15,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
     { label: "Всички машини", href: "/admin/workspace/machines", permission: "admin:read" },
     { label: "Продажба", href: "/admin/workspace/sales", permission: "admin:read" },
     { label: "Под наем", href: "/admin/workspace/rentals", permission: "admin:read" },
+    { label: "Чернови", href: "/admin/workspace/machine-drafts", permission: "content:draft" },
     { label: "Категории и спецификации", href: "/admin/workspace/categories", permission: "admin:read" },
     { label: "Наличност и календар", href: "/admin/workspace/availability", permission: "customers:manage" },
   ] },
@@ -103,5 +104,6 @@ export function visibleAdminNavigation(roles: readonly StaffRole[]): AdminNavGro
     items: group.items.filter((item) => (!item.permission || hasPermission(roles, item.permission)) && (!item.ownerOnly || roles.includes("owner"))),
   })).filter((group) => group.items.length > 0);
 }
+
 
 

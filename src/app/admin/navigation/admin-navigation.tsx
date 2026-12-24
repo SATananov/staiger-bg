@@ -19,6 +19,7 @@ const descriptions:Record<string,readonly [string,string,string,string]>={
  "/admin/workspace/rental-requests":["Нови и обработени заявки за наем","New and processed rental requests","Αιτήματα ενοικίασης","Novi i obrađeni zahtevi za najam"],
  "/admin/workspace/services/requests":["Клиентски заявки за сервиз","Customer service requests","Αιτήματα σέρβις πελατών","Servisni zahtevi klijenata"],
  "/admin/workspace/client-quotes":["Оферти, договори и документи","Quotes, contracts and documents","Προσφορές και συμβάσεις","Ponude, ugovori i dokumenti"],
+ "/admin/workspace/machine-drafts":["Машинни досиета и непубликувани обяви","Machine and listing drafts","Πρόχειρα εξοπλισμού και αγγελιών","Nacrti mašina i oglasa"],
  "/admin/workspace/machines":["Досиета и данни за техниката","Equipment records and details","Φάκελοι εξοπλισμού","Dosijei i podaci opreme"],
  "/admin/workspace/email-center":["Известия и статуси на изпращане","Notifications and delivery status","Ειδοποιήσεις και παράδοση","Obaveštenja i status slanja"],
  "/admin/workspace/rentals":["Обяви и оферти за наем","Rental listings and offers","Αγγελίες ενοικίασης","Oglasi i ponude za najam"],
@@ -62,6 +63,7 @@ export function AdminNavigation({roles,pathname,email,onToggle,onNavigate,onOpen
  onToggle:()=>void;onNavigate:()=>void;onOpen:()=>void;onClose:()=>void;
 }){
  const {locale,t}=useAdminLocale(),c=copy[locale];
+ const labelFor=(label:string)=>label==="Чернови"?({bg:"Чернови",en:"Drafts",el:"Πρόχειρα",sr:"Nacrti"} as const)[locale]:t(label);
  const input=useRef<HTMLInputElement>(null);
  const [query,setQuery]=useState(""),[favorites,setFavorites]=useState<string[]>([]);
  const storageKey="staiger-admin-favorites:"+email.toLowerCase();
@@ -82,7 +84,7 @@ export function AdminNavigation({roles,pathname,email,onToggle,onNavigate,onOpen
  const saved=favorites.flatMap(p=>byPath.has(p)&&!quickPaths.includes(p)?[byPath.get(p)!]:[]);
  const description=(i:AdminNavItem)=>(descriptions[i.href]??moreDescriptions[i.href]??general)[localeIndex[locale]];
  const q=normalize(query);
- const results=q?items.filter(i=>normalize([t(i.label),i.label,i.href,description(i)].join(" ")).includes(q)):[];
+ const results=q?items.filter(i=>normalize([labelFor(i.label),i.label,i.href,description(i)].join(" ")).includes(q)):[];
  const sections=groups.map(g=>({...g,items:g.items.filter(i=>i.href!=="/admin")})).filter(g=>g.items.length>0);
  const [accordion,setAccordion]=useState<{path:string;group:string|null}|null>(null);
  const currentGroup=sections.find(g=>g.items.some(i=>pathname===i.href||
@@ -124,9 +126,9 @@ export function AdminNavigation({roles,pathname,email,onToggle,onNavigate,onOpen
   return <div key={i.href} className={ui.row}>
    <Link prefetch={false} href={i.href} onClick={go} aria-current={active(i.href)?"page":undefined} className={ui.item} data-short={short||undefined}>
     <span className={ui.icon}><NavIcon name={navIconFor(i.href)}/></span>
-    <span className={ui.itemText}><strong>{t(i.label)}</strong>{!short&&<small>{description(i)}</small>}</span>
+    <span className={ui.itemText}><strong>{labelFor(i.label)}</strong>{!short&&<small>{description(i)}</small>}</span>
    </Link>
-   {!quickPaths.includes(i.href)&&<button type="button" className={ui.star} aria-pressed={favorite} aria-label={(favorite?c.remove:c.add)+": "+t(i.label)} title={favorite?c.remove:c.add} onClick={()=>star(i.href)}>
+   {!quickPaths.includes(i.href)&&<button type="button" className={ui.star} aria-pressed={favorite} aria-label={(favorite?c.remove:c.add)+": "+labelFor(i.label)} title={favorite?c.remove:c.add} onClick={()=>star(i.href)}>
     <NavIcon name="star" filled={favorite}/>
    </button>}
   </div>;
@@ -151,7 +153,8 @@ export function AdminNavigation({roles,pathname,email,onToggle,onNavigate,onOpen
   </div>
   <div className={ui.rail}>
    <button type="button" className={ui.railButton} onClick={onToggle} title={c.expand} aria-label={c.expand}><NavIcon name="collapse"/></button>
-   {items.map(i=><Link key={i.href} prefetch={false} href={i.href} onClick={go} title={t(i.label)} aria-label={t(i.label)} aria-current={active(i.href)?"page":undefined} className={ui.railButton}><NavIcon name={navIconFor(i.href)}/></Link>)}
+   {items.map(i=><Link key={i.href} prefetch={false} href={i.href} onClick={go} title={labelFor(i.label)} aria-label={labelFor(i.label)} aria-current={active(i.href)?"page":undefined} className={ui.railButton}><NavIcon name={navIconFor(i.href)}/></Link>)}
   </div>
  </nav>;
 }
+
