@@ -154,3 +154,101 @@
 .maskBrushCursor{display:none;position:fixed;z-index:10;pointer-events:none;transform:translate(-50%,-50%);border:1.5px solid #15803d;border-radius:50%;box-shadow:0 0 0 1px #fff9;box-sizing:border-box}
 
 .settings .actions>.maskEditorOpen{grid-column:1/-1}
+
+
+/* STAIGER studio visual V1 */
+.studio { gap:1rem; }
+.identity { padding:1rem 1.15rem; gap:.9rem; }
+.settings { align-content:start; align-items:stretch; gap:.85rem; padding:1rem; }
+.settings h2 { font-size:1.15rem; line-height:1.3; }
+.settings .hint { line-height:1.5; }
+.control { gap:.45rem; }
+.control input { min-width:0; }
+.modeTabs { gap:.4rem; }
+.modeTabs>button { min-height:44px; padding:.55rem .4rem; overflow-wrap:normal; }
+.modeTabs>.primary { box-shadow:inset 0 -3px #d71920; }
+.settings .actions { display:grid; grid-template-columns:minmax(0,1fr); gap:.5rem; border-top:1px solid #dce5ef; padding-top:.85rem; }
+.settings .actions>button,.settings .actions>.primary,.settings .actions>.maskEditorOpen {
+  grid-column:1/-1; grid-row:auto; width:100%; min-width:0;
+  white-space:normal; overflow-wrap:normal; line-height:1.3; min-height:44px;
+}
+.settings .actions>.primary { background:#082d58; }
+.settings .actions>button:not(:disabled):hover,
+.modeTabs>button:not(:disabled):hover { border-color:#d71920; }
+.settings .actions>button:focus-visible,.modeTabs>button:focus-visible,
+.photoStrip button:focus-visible { outline:3px solid #d71920; outline-offset:2px; }
+.editor { grid-template-columns:minmax(0,1fr); gap:1rem; }
+.settings { grid-row:2; }
+.workspace { grid-row:1; grid-column:auto; position:static; grid-template-columns:minmax(0,1fr); gap:.75rem; align-items:start; }
+.workspace figure { padding:.85rem; gap:.6rem; }
+.workspace figcaption { line-height:1.4; min-height:1.1rem; }
+.workspace figure>button { width:auto; justify-self:start; min-height:40px; }
+.imageFrame { height:clamp(240px,42vh,580px); min-height:0; }
+.imageFrame>img { width:100%; height:100%; max-height:none; object-fit:contain; }
+.liveCanvas { max-height:none; }
+.photoStrip { padding:.6rem; gap:.6rem; }
+.photoStrip>button { flex-shrink:0; }
+.savedVersions { padding:1rem; }
+@container (min-width:560px) {
+  .workspace { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@container (min-width:960px) {
+  .editor { grid-template-columns:minmax(270px,300px) minmax(0,1fr); }
+  .settings,.workspace { grid-row:auto; }
+  .workspace { position:sticky; top:.5rem; }
+}
+@container (min-width:1300px) {
+  .editor { grid-template-columns:320px minmax(0,1fr); }
+}
+@container (max-width:560px) {
+  .identity { grid-template-columns:minmax(0,1fr); }
+  .settings,.workspace figure { padding:.7rem; }
+  .photoStrip { gap:.4rem; }
+  .photoStrip>button { font-size:.75rem; padding:.4rem; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .viewerStage { transition:none; }
+}
+
+/* STAIGER studio polish V2 */
+.settings { container-type:inline-size; }
+.modeTabs { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem; }
+.modeTabs>button { overflow-wrap:normal; white-space:normal; line-height:1.25; padding:.55rem .65rem; }
+@container (max-width:310px) {
+  .modeTabs { grid-template-columns:minmax(0,1fr); }
+  .modeTabs>button { min-height:40px; }
+}
+.workspace .fittedFrame {
+  justify-self:center;
+  height:auto;
+  min-height:0;
+  max-width:100%;
+  container-type:size;
+  background:#f4f7fa;
+}
+.workspace .fittedFrame>img { width:100%; height:100%; object-fit:contain; }
+.workspace figure { align-content:start; }
+@media (prefers-reduced-motion:reduce) {
+  .modeTabs>button { transition:none; }
+}
+
+/* STAIGER studio workflow V3 */
+.workflowIntro {
+  display:grid; gap:.2rem; padding:.7rem 0 .25rem;
+  border-top:1px solid #dce5ef; color:#082d58;
+}
+.workflowIntro strong { font-size:.95rem; }
+.workflowIntro span { font-size:.8rem; color:#53677d; line-height:1.45; }
+.qualityDetails { border:1px solid #dce5ef; border-radius:8px; padding:.65rem .75rem; background:#f7f9fc; }
+.qualityDetails summary { cursor:pointer; font-weight:750; font-size:.86rem; color:#082d58; }
+.qualityDetails .enginePicker { margin-top:.7rem; border:0; padding:0; }
+.qualityDetails .enginePicker label {
+  align-items:flex-start; padding:.55rem; background:#fff;
+  border:1px solid #dce5ef; border-radius:6px; cursor:pointer;
+}
+.qualityDetails .enginePicker label:has(input:checked) { border-color:#082d58; box-shadow:inset 3px 0 #d71920; }
+.qualityDetails .enginePicker input { margin-top:.2rem; accent-color:#d71920; flex-shrink:0; }
+.qualityDetails .enginePicker label span { display:grid; gap:.15rem; }
+.qualityDetails .enginePicker small { color:#53677d; line-height:1.35; }
+.qualityDetails summary:focus-visible,.qualityDetails input:focus-visible { outline:3px solid #d71920; outline-offset:2px; }
+.settings .presetOption[aria-pressed="true"] { border-color:#082d58; box-shadow:inset 0 -3px #d71920; }
