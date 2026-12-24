@@ -1,7 +1,7 @@
 import type {Locale} from "@/config/locales";
 import {getDictionary} from "@/lib/i18n";
 import {contacts} from "@/services/company";
-import {Breadcrumbs,Container} from "@/components/ui";
+import {Breadcrumbs,Container} from "@/components/shared/ui";
 import {ContactIcon,type ContactIconName} from "./contact-icon";
 import styles from "./contact-directory.module.css";
 

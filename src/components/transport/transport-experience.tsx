@@ -8,7 +8,7 @@ import {getDictionary} from "@/lib/i18n";
 import {hrefFor} from "@/lib/routes";
 import {contacts} from "@/services/company";
 import {transportFields,transportMailto,type TransportEnquiry,type TransportLabels} from "@/services/transport-enquiry";
-import {CargoMeasurements,EquipmentTypeField} from "./equipment-measurements";
+import {CargoMeasurements,EquipmentTypeField} from "../equipment/equipment-measurements";
 import {TransportRouteFields} from "./transport-route-fields";
 import styles from "./transport-experience.module.css";
 import brandStyles from "./transport-truck-brand.module.css";

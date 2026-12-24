@@ -81,13 +81,13 @@ test("legacy fixture builds actual localized facets and does not invent data",()
   }
 });
 test("both real data paths filter before pagination and keep the query",()=>{
-  for(const name of ["src/components/cloud-catalog-grid.tsx","src/components/pages.tsx"]){
+  for(const name of ["src/components/catalog/cloud-catalog-grid.tsx","src/components/site/pages.tsx"]){
     const source=readFileSync(new URL("../../"+name,import.meta.url),"utf8");
     assert.match(source,/pageOffers\(select(?:CloudOffers|Offers)\([^\n]*?\.filter\([^\n]*?matchesCatalogFilters/);
     assert.match(source,/appendCatalogFilters\(p,active\)/);
     assert.match(source,/fixedCategory/);
   }
-  const form=readFileSync(new URL("../../src/components/catalog-smart-search.tsx",import.meta.url),"utf8");
+  const form=readFileSync(new URL("../../src/components/catalog/catalog-smart-search.tsx",import.meta.url),"utf8");
   assert.match(form,/method="get"/);
   assert.match(form,/technicalParam\(facet,"min"\)/);
   assert.match(form,/technicalParam\(facet,"max"\)/);

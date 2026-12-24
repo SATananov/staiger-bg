@@ -2,7 +2,8 @@
 import {useActionState,useRef,useState} from "react";
 import {saveRentalReply,type ReplyState} from "./reply-action";
 import ui from "./reply.module.css";
-export type RentalReplyDraft={proposed_start:string;proposed_end:string;email:string;phone:string;subject:string;message:string};
+import {asReplyLanguage,replyLanguageNames,replyLanguages,rentalReplyText,type ReplyLanguage} from "@/lib/customer-reply-language";
+export type RentalReplyDraft={proposed_start:string;proposed_end:string;email:string;phone:string;subject:string;message:string;language?:ReplyLanguage};
 function whatsappNumber(value:string){
  const n=value.replace(/[\s().-]/g,"");
  if(/^\+[1-9]\d{7,14}$/.test(n))return n.slice(1);
@@ -13,24 +14,25 @@ function whatsappNumber(value:string){
 }
 const displayDay=(v:string)=>v.split("-").reverse().join(".");
 const initial:ReplyState={status:"idle",message:""};
-export function RentalReply({id,listingId,number,name,code,requestedStart,requestedEnd,email:originalEmail,phone:originalPhone,draft}:{
- id:string;listingId:string;number:string;name:string;code:string;requestedStart:string;requestedEnd:string;email:string;phone:string;draft:RentalReplyDraft|null
+export function RentalReply({id,listingId,number,name,code,requestedStart,requestedEnd,email:originalEmail,phone:originalPhone,replyLanguage,draft}:{
+ id:string;listingId:string;number:string;name:string;code:string;requestedStart:string;requestedEnd:string;email:string;phone:string;replyLanguage?:ReplyLanguage;draft:RentalReplyDraft|null
 }){
  const dialog=useRef<HTMLDialogElement>(null),body=useRef<HTMLTextAreaElement>(null);
  const [state,action,pending]=useActionState(saveRentalReply,initial);
+ const [language,setLanguage]=useState<ReplyLanguage>(asReplyLanguage(draft?.language??replyLanguage));
  const [start,setStart]=useState(draft?.proposed_start??""),[end,setEnd]=useState(draft?.proposed_end??"");
  const [email,setEmail]=useState(draft?.email??originalEmail),[phone,setPhone]=useState(draft?.phone??originalPhone);
- const [subject,setSubject]=useState(draft?.subject??"Предложение за наем · "+code);
+ const [subject,setSubject]=useState(draft?.subject??rentalReplyText(asReplyLanguage(draft?.language??replyLanguage),name,code,"","").subject);
  const [message,setMessage]=useState(draft?.message??""),[notice,setNotice]=useState("");
  const digits=whatsappNumber(phone),mailOk=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
- const [generatedFor,setGeneratedFor]=useState(draft?draft.proposed_start+"|"+draft.proposed_end:"");
- const ready=!!start&&!!end&&end>=start&&!!message.trim()&&generatedFor===start+"|"+end;
+ const [generatedFor,setGeneratedFor]=useState(draft?.language?draft.proposed_start+"|"+draft.proposed_end+"|"+draft.language:"");
+ const current=start+"|"+end+"|"+language;
+ const ready=!!start&&!!end&&end>=start&&!!message.trim()&&generatedFor===current;
  function generate(){
   if(!start||!end||end<start)return;
-  const text="Здравейте, "+name+",\n\nМожем да предложим наем на машина "+code+" за периода "+
-   displayDay(start)+" – "+displayDay(end)+".\nМоля, потвърдете дали периодът е удобен за Вас.\n\nПоздрави,\nЕкипът на STAIGER BG";
+  const text=rentalReplyText(language,name,code,start,end).message;
   if(message&&message!==text&&!window.confirm("Да заменим ли текущия текст?"))return;
-  setMessage(text);setGeneratedFor(start+"|"+end);setNotice("");
+  setMessage(text);setSubject(rentalReplyText(language,name,code,start,end).subject);setGeneratedFor(current);setNotice("");
  }
  async function copy(){
   try{await navigator.clipboard.writeText(message);setNotice("Текстът е копиран.");}
@@ -41,12 +43,15 @@ export function RentalReply({id,listingId,number,name,code,requestedStart,reques
   <dialog ref={dialog} className={ui.dialog} aria-labelledby="rental-reply-title">
    <div className={ui.dialogHead}><h2 id="rental-reply-title">Отговор до клиента · {number}</h2>
     <button type="button" className={ui.secondary} onClick={()=>dialog.current?.close()}>Затвори</button></div>
-   <p>Желан период · {displayDay(requestedStart)} – {displayDay(requestedEnd)}</p>
+   <div className={ui.dialogBody}>
+   <div className={ui.intro}><p>Желан период · {displayDay(requestedStart)} – {displayDay(requestedEnd)}</p>
    <p>Проверете наличността и предложете потвърдим период. Отговорът не резервира машината.</p>
+   </div>
    <a className={ui.link} href={"/admin/workspace/availability?listing="+encodeURIComponent(listingId)+"&date="+encodeURIComponent(start||requestedStart)} target="_blank" rel="noopener noreferrer">Календар на тази машина ↗</a>
-   <form action={action} className={ui.form}>
+   <form id="rental-reply-form" action={action} className={ui.form}>
     <input type="hidden" name="id" value={id}/>
     <div className={ui.grid}>
+     <label>Език на отговора<select name="language" value={language} onChange={e=>{const next=asReplyLanguage(e.target.value);if(message&&!window.confirm("Да сменим езика и да генерираме нов текст?"))return;setLanguage(next);setMessage("");setSubject(rentalReplyText(next,name,code,"","").subject);setGeneratedFor("");setNotice("");}}>{replyLanguages.map(code=><option key={code} value={code}>{replyLanguageNames[code]}</option>)}</select></label>
      <label>Предложено начало<input type="date" name="start" required value={start} onChange={e=>setStart(e.target.value)}/></label>
      <label>Предложен край<input type="date" name="end" required min={start||undefined} value={end} onChange={e=>setEnd(e.target.value)}/></label>
      <label>Имейл<input type="email" name="email" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label>
@@ -55,18 +60,23 @@ export function RentalReply({id,listingId,number,name,code,requestedStart,reques
     <div><button type="button" className={ui.secondary} disabled={!start||!end||end<start} onClick={generate}>Генерирай текст</button></div>
     <label>Тема<input name="subject" required maxLength={200} value={subject} onChange={e=>setSubject(e.target.value)}/></label>
     <label>Съобщение<textarea ref={body} name="message" rows={6} required maxLength={4000} value={message} onChange={e=>setMessage(e.target.value)}/></label>
-    <div className={ui.actions}><button type="submit" className={ui.primary} disabled={!ready||pending}>Запази черновата</button>
-     <button type="button" className={ui.secondary} disabled={!message.trim()} onClick={copy}>Копирай текста</button></div>
    </form>
-   {message&&!ready&&<p>След промяна на периода генерирайте текста отново.</p>}
+   {message&&!ready&&<p>След промяна на периода или езика генерирайте текста отново.</p>}
    {state.status!=="idle"&&<p role="status">{state.message}</p>}
-   <div className={ui.actions}>
+   {notice&&<p role="status">{notice}</p>}
+   </div>
+   <div className={ui.dialogFooter}>
+    <div className={ui.actions}>
+     <button type="submit" form="rental-reply-form" className={ui.primary} disabled={!ready||pending}>Запази черновата</button>
+     <button type="button" className={ui.secondary} disabled={!message.trim()} onClick={copy}>Копирай текста</button>
+    </div>
+    <div className={ui.actions}>
     {ready&&mailOk&&<a className={ui.secondary} href={"mailto:"+encodeURIComponent(email.trim())+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(message)}>Имейл ↗</a>}
     {ready&&digits&&<><a className={ui.secondary} href={"https://wa.me/"+digits+"?text="+encodeURIComponent(message)} target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
      <a className={ui.secondary} onClick={()=>void copy()} href={"viber://chat?number="+encodeURIComponent("+"+digits)}>Viber</a></>}
    </div>
-   {notice&&<p role="status">{notice}</p>}
-   <p>За Viber копирайте текста и го поставете в чата. Изпратете съобщението в избраното приложение.</p>
+    <p>За Viber поставете копирания текст в чата. Изпратете съобщението в избраното приложение.</p>
+   </div>
   </dialog>
  </>;
 }

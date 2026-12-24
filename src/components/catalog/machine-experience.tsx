@@ -1,5 +1,5 @@
-import {MachineCalendarBadge} from "@/components/machine-calendar-badge";
-import {EquipmentSelectionActions} from "@/components/equipment-selection";
+import {MachineCalendarBadge} from "@/components/catalog/machine-calendar-badge";
+import {EquipmentSelectionActions} from "@/components/equipment/equipment-selection";
 import {equipmentItem} from "@/services/equipment-selection";
 import Link from "next/link";
 import type {Locale} from "@/config/locales";
@@ -8,12 +8,12 @@ import {getDictionary} from "@/lib/i18n";
 import {hrefFor} from "@/lib/routes";
 import {contacts} from "@/services/company";
 import {highlightMachineSpecifications,machineEnquiryHref,machineExperienceCopy,publicMachineDocuments,publicMachineImages} from "@/services/industrial-machine";
-import {BrandPlaceholder,VisualMedia} from "@/components/visuals";
-import {SectionHeading,SpecificationTable} from "@/components/ui";
-import {MachineCollection} from "@/components/public-catalog-collections";
-import {DeferredCloudMachines} from "@/components/deferred-cloud-collection";
+import {BrandPlaceholder,VisualMedia} from "@/components/shared/visuals";
+import {SectionHeading,SpecificationTable} from "@/components/shared/ui";
+import {MachineCollection} from "@/components/catalog/public-catalog-collections";
+import {DeferredCloudMachines} from "@/components/catalog/deferred-cloud-collection";
 import styles from "./machine-experience.module.css";
-import {rentalCopy} from "./rental-request-copy";
+import {rentalCopy} from "../requests/rental-request-copy";
 import {listingUuid} from "@/lib/rental-requests/model";
 
 export function MachineExperience({locale,machine,category,code,primaryImages,related,cloud}:{

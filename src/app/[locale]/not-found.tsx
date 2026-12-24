@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { defaultLocale, isLocale } from "@/config/locales";
 import { getDictionary } from "@/lib/i18n";
 import { hrefFor } from "@/lib/routes";
-import { Container } from "@/components/ui";
+import { Container } from "@/components/shared/ui";
 
 export default function NotFound() {
   const firstSegment = usePathname().split("/").filter(Boolean)[0] ?? defaultLocale;

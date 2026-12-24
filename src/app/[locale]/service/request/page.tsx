@@ -3,8 +3,8 @@ import {notFound} from "next/navigation";
 import {isLocale} from "@/config/locales";
 import {hrefFor} from "@/lib/routes";
 import {requestKinds,type RequestKind} from "@/lib/service-requests/model";
-import {ServiceRequestForm} from "@/components/service-request-form";
-import {serviceRequestCopy} from "@/components/service-request-copy";
+import {ServiceRequestForm} from "@/components/requests/service-request-form";
+import {serviceRequestCopy} from "@/components/requests/service-request-copy";
 
 export const metadata={title:"STAIGER BG | Service request",robots:{index:false,follow:true}};
 export default async function ServiceRequestPage({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{kind?:string;mode?:string}>}){

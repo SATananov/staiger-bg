@@ -85,7 +85,7 @@ test("PERF-02 gallery failure rejects the home load instead of mixing in local o
   }),/gallery unavailable/);
 });
 test("PERF-02 hero and catalogue headings are outside deferred data boundaries; details retain notFound gates", () => {
-  const pages=readFileSync("src/components/pages.tsx","utf8");
+  const pages=readFileSync("src/components/site/pages.tsx","utf8");
   const home=pages.split("export function HomePage(")[1].split("async function CatalogPageContent(")[0];
   const catalog=pages.split("export function CatalogPage(")[1].split("export async function CategoryPage(")[0];
   assert.ok(home.indexOf("<HeroSlider locale={locale}/>")>=0);

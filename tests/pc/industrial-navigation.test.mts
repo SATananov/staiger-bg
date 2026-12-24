@@ -45,7 +45,7 @@ test("mega menu uses at most four verified editorial assets and retains every ot
 });
 
 test("desktop and mobile menu retain accessible disclosure, dismissal and real category links", () => {
-  for (const name of ["desktop-navigation.tsx","navigation.tsx"]) {
+  for (const name of ["site/desktop-navigation.tsx","site/navigation.tsx"]) {
     const component = source("src/components/"+name);
     assert.match(component,/aria-expanded=/);
     assert.match(component,/aria-controls=/);
@@ -58,15 +58,15 @@ test("desktop and mobile menu retain accessible disclosure, dismissal and real c
     assert.match(component,/navigationCategories\(categories,\s*kind,/);
     assert.match(component,/aria-current=/);
   }
-  const desktop=source("src/components/desktop-navigation.tsx");
+  const desktop=source("src/components/site/desktop-navigation.tsx");
   assert.match(desktop,/disclosure\?\.path === pathname/);
   assert.match(desktop,/groups\.remaining\.map/);
   assert.match(desktop,/groups\.featured\.map/);
-  assert.match(source("src/components/navigation.tsx"),/openPath===pathname/);
+  assert.match(source("src/components/site/navigation.tsx"),/openPath===pathname/);
 });
 
 test("public header retains localized contacts and existing lightweight navigation reads", () => {
-  const shell=source("src/components/site-shell.tsx"), css=source("src/components/industrial-navigation.module.css");
+  const shell=source("src/components/site/site-shell.tsx"), css=source("src/components/site/industrial-navigation.module.css");
   assert.match(shell,/readEnabledCloudNavigation\(locale\)/);
   assert.match(shell,/snapshot=cloud\?null:await readLegacyCatalog\(\)/);
   assert.match(shell,/contacts.salesPhone/);
@@ -85,7 +85,7 @@ test("sales and rental mega menus use distinct existing editorial priorities wit
   assert.deepEqual(sales.featured.map(c=>c.category.slug),["mobile-cranes","self-propelled-boom-lifts","scissor-lifts","excavators"]);
   assert.deepEqual(rentals.featured.map(c=>c.category.slug),["truck-mounted-platforms","scissor-lifts","telehandlers","self-propelled-boom-lifts"]);
   assert.deepEqual(navigationCategoryGroups([category("unknown")],"sales"),{featured:[],remaining:[category("unknown")]});
-  const css = source("src/components/industrial-navigation.module.css");
+  const css = source("src/components/site/industrial-navigation.module.css");
   assert.match(css,/max-height: min\(76dvh, calc\(100dvh - 150px\), 620px\)/);
   assert.match(css,/max-height: clamp\(100px, 18dvh, 160px\)/);
   assert.match(css,/justify-content: space-between/);

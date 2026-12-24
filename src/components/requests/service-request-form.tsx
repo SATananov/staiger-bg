@@ -53,6 +53,7 @@ export function ServiceRequestForm({locale,initialKind,initialMode}:{locale:Loca
   </fieldset>
   <fieldset disabled={busy}><legend>{c.contact}</legend><p>{c.contactHint}</p>
    <div className={styles.grid}>
+    <label className={styles.full}>{c.replyLanguage}<select name="replyLanguage" defaultValue={locale}><option value="bg">Български</option><option value="en">English</option><option value="el">Ελληνικά</option><option value="sr">Srpski</option></select></label>
     <label className={styles.full}>{c.name}<input name="name" required maxLength={160} autoComplete="name"/></label>
     <label>{c.phone}<input name="phone" type="tel" maxLength={40} autoComplete="tel"/></label>
     <label>{c.email}<input name="email" type="email" maxLength={254} autoComplete="email"/></label>

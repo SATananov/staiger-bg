@@ -9,7 +9,7 @@ import {photoSlots,photoLabels,type PhotoSlot} from "@/lib/site-content/photo-sl
 import {getDictionary} from "@/lib/i18n";
 import {hrefFor} from "@/lib/routes";
 import styles from "./company-about-experience.module.css";
-import brandStyles from "./transport-truck-brand.module.css";
+import brandStyles from "../transport/transport-truck-brand.module.css";
 
 const copy={
  bg:{profile:"Компанията",activities:"Нашите дейности",photo:"Илюстративно изображение",contact:"Свържете се с нас",service:"Нашият сервиз"},

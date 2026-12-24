@@ -20,7 +20,7 @@ export function RentalRequestForm({locale,listingId}:{locale:Locale;listingId:st
  async function send(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(busy)return;
   const f=new FormData(e.currentTarget),get=(k:string)=>String(f.get(k)??"").trim();
-  const payload=parseRentalRequest({listingId,locale,start:get("start"),end:get("end"),name:get("name"),
+  const payload=parseRentalRequest({listingId,locale:get("replyLanguage"),start:get("start"),end:get("end"),name:get("name"),
    phone:get("phone"),email:get("email"),country:country==="other"?get("countryOther"):country,city:city==="other"?get("cityOther"):city,address:get("address"),notes:get("notes"),
    transport,operator:f.get("operator")==="on"});
   if(!payload||!payload.country||f.get("consent")!=="on"){setError(c.error);return;}
@@ -42,6 +42,7 @@ export function RentalRequestForm({locale,listingId}:{locale:Locale;listingId:st
    <label>{c.end}<input name="end" type="date" required/></label>
   </div></fieldset>
   <fieldset><legend>{c.contact}</legend><div className={styles.grid}>
+   <label>{c.replyLanguage}<select name="replyLanguage" defaultValue={locale}><option value="bg">Български</option><option value="en">English</option><option value="el">Ελληνικά</option><option value="sr">Srpski</option></select></label>
    <label>{c.name}<input name="name" autoComplete="name" maxLength={160} required/></label>
    <label>{c.phone}<input name="phone" type="tel" autoComplete="tel" maxLength={40}/></label>
    <label>{c.email}<input name="email" type="email" autoComplete="email" maxLength={254}/></label>

@@ -22,7 +22,7 @@ test("zoom preserves the selected point on the image and bounds outside anchors"
   assert.equal(galleryZoomAnchor({left:100,top:50,width:400,height:200},0,999).v,1);
 });
 test("native wheel listener is limited to the modal photo and cleans up", () => {
-  const visual=source("src/components/visuals.tsx");
+  const visual=source("src/components/shared/visuals.tsx");
   assert.match(visual,/stage.addEventListener\("wheel", onWheel, \{ passive: false \}\)/);
   assert.match(visual,/stage.removeEventListener\("wheel", onWheel\)/);
   assert.match(visual,/event.ctrlKey \|\| event.metaKey/);
@@ -30,7 +30,7 @@ test("native wheel listener is limited to the modal photo and cleans up", () => 
   assert.match(visual,/stage.scrollLeft \+= offset.x/); assert.match(visual,/stage.scrollTop \+= offset.y/);
 });
 test("image changes and closure reset zoom, controls retain accessibility", () => {
-  const visual=source("src/components/visuals.tsx");
+  const visual=source("src/components/shared/visuals.tsx");
   assert.match(visual,/function close\(\)[\s\S]*?resetZoom\(\)/);
   assert.match(visual,/function choose\(i: number\)[\s\S]*?resetZoom\(\)/);
   assert.match(visual,/function move\(step: number\)[\s\S]*?resetZoom\(\)/);

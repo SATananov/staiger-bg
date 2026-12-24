@@ -1,15 +1,15 @@
 import {calendarLabel} from "@/services/machine-calendar";
-import {MachineCalendarBadge} from "@/components/machine-calendar-badge";
-import {EquipmentSelectionActions} from "@/components/equipment-selection";
+import {MachineCalendarBadge} from "@/components/catalog/machine-calendar-badge";
+import {EquipmentSelectionActions} from "@/components/equipment/equipment-selection";
 import {equipmentItem} from "@/services/equipment-selection";
-import { CategoryVisual } from "@/components/category-visual";
+import { CategoryVisual } from "@/components/catalog/category-visual";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { EquipmentCategory, Machine, MachineSpecification } from "@/types/equipment";
 import type { Locale } from "@/config/locales";
 import { getDictionary } from "@/lib/i18n";
 import { hrefFor } from "@/lib/routes";
-import { VisualMedia } from "@/components/visuals";
+import { VisualMedia } from "@/components/shared/visuals";
 import { bestPublicVisual } from "@/services/public-visuals";
 
 export const salesItemAction: Record<Locale, string> = { bg: "Разгледай", en: "Explore", el: "Προβολή", sr: "Pogledaj" };

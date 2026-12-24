@@ -11,7 +11,7 @@ test("mobile enquiry encodes input and includes all four fields",()=>{
 });
 test("mobile route uses dedicated experience and bundled illustration",()=>{
  assert.match(read("src/app/[locale]/service/mobile/page.tsx"),/MobileServiceExperience/);
- const source=read("src/components/mobile-service-experience.tsx");
+ const source=read("src/components/service/mobile-service-experience.tsx");
  for(const locale of ["bg","en","el","sr"]) assert.ok(source.includes(locale+":{eyebrow:"));
  assert.ok(source.includes("contacts.mobileServicePhone"));
  assert.ok(existsSync(new URL("../../public/images/service-editorial/mobile-service-site.webp",import.meta.url)));

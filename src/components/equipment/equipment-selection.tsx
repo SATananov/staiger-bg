@@ -5,7 +5,7 @@ import Link from "next/link";
 import {createContext,useCallback,useContext,useId,useMemo,useRef,useState,useSyncExternalStore,type ReactNode} from "react";
 import type {Locale} from "@/config/locales";
 import {hrefFor} from "@/lib/routes";
-import {CategoryCover} from "@/components/visuals";
+import {CategoryCover} from "@/components/shared/visuals";
 import {comparisonRows,compareLimit,equipmentPath,parseEquipmentSelection,selectionIdentity,selectionKey,toggleEquipment,type SelectionItem,type SelectionList,type SelectionState} from "@/services/equipment-selection";
 import {equipmentCopy} from "@/services/equipment-selection-copy";
 import styles from "./equipment-selection.module.css";

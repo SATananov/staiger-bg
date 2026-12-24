@@ -2,9 +2,10 @@
 import {useRef,useState} from "react";
 import {saveServiceRequestReply} from "./request-reply-action";
 import ui from "./request-reply.module.css";
+import {asReplyLanguage,replyLanguageNames,replyLanguages,serviceReplyText,type ReplyLanguage} from "@/lib/customer-reply-language";
 
-type Draft={proposed_date:string;proposed_time:string;email:string;phone:string;subject:string;message:string};
-export type ReplyContext={name:string;requested_date:string;email:string;phone:string;draft:Draft|null};
+type Draft={proposed_date:string;proposed_time:string;email:string;phone:string;subject:string;message:string;language?:ReplyLanguage};
+export type ReplyContext={name:string;requested_date:string;email:string;phone:string;language?:ReplyLanguage;draft:Draft|null};
 
 function whatsappNumber(value:string){
  const n=value.replace(/[\s().-]/g,"");
@@ -16,27 +17,25 @@ function whatsappNumber(value:string){
 }
 export function ServiceRequestReply({orderId,number,context,open=false}:{orderId:string;number:string;context:ReplyContext;open?:boolean}){
  const d=context.draft;
+ const [language,setLanguage]=useState<ReplyLanguage>(asReplyLanguage(d?.language??context.language));
  const [date,setDate]=useState(d?.proposed_date??"");
  const [time,setTime]=useState(d?.proposed_time??"");
  const [email,setEmail]=useState(context.email);
  const [phone,setPhone]=useState(context.phone);
- const [subject,setSubject]=useState(d?.subject??"Сервизно посещение · "+number);
+ const [subject,setSubject]=useState(d?.subject??serviceReplyText(asReplyLanguage(d?.language??context.language),context.name,number,"","").subject);
  const [message,setMessage]=useState(d?.message??"");
  const [copyStatus,setCopyStatus]=useState("");
- const [generatedFor,setGeneratedFor]=useState(d?d.proposed_date+"|"+d.proposed_time:"");
+ const [generatedFor,setGeneratedFor]=useState(d?.language?d.proposed_date+"|"+d.proposed_time+"|"+d.language:"");
  const body=useRef<HTMLTextAreaElement>(null);
  const digits=whatsappNumber(phone);
  const mailOk=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
- const current=date+"|"+time;
+ const current=date+"|"+time+"|"+language;
  const ready=!!date&&!!message.trim()&&generatedFor===current;
  function generate(){
   if(!date)return;
-  const [y,m,day]=date.split("-");
-  const text="Здравейте, "+context.name+",\n\nМожем да извършим сервизното посещение на "+
-   day+"."+m+"."+y+(time?" от "+time+" ч.":".")+
-   "\nМоля, потвърдете дали предложението е удобно за Вас.\n\nПоздрави,\nСервизен екип на STAIGER BG";
+  const text=serviceReplyText(language,context.name,number,date,time).message;
   if(message&&message!==text&&!window.confirm("Да заменим ли текущия текст с ново предложение?"))return;
-  setMessage(text);setGeneratedFor(current);setCopyStatus("");
+  setMessage(text);setSubject(serviceReplyText(language,context.name,number,date,time).subject);setGeneratedFor(current);setCopyStatus("");
  }
  async function copy(){
   try{await navigator.clipboard.writeText(message);setCopyStatus("Текстът е копиран.");}
@@ -51,6 +50,7 @@ export function ServiceRequestReply({orderId,number,context,open=false}:{orderId
   <form action={saveServiceRequestReply} className={ui.form}>
    <input type="hidden" name="order_id" value={orderId}/>
    <div className={ui.grid}>
+    <label>Език на отговора<select name="language" value={language} onChange={e=>{const next=asReplyLanguage(e.target.value);if(message&&!window.confirm("Да сменим езика и да генерираме нов текст?"))return;setLanguage(next);setMessage("");setSubject(serviceReplyText(next,context.name,number,"","").subject);setGeneratedFor("");setCopyStatus("");}}>{replyLanguages.map(code=><option key={code} value={code}>{replyLanguageNames[code]}</option>)}</select></label>
     <label>Предложена дата *<input name="date" type="date" required value={date} onChange={e=>setDate(e.target.value)}/></label>
     <label>Час по желание<input name="time" type="time" value={time} onChange={e=>setTime(e.target.value)}/></label>
     <label>Имейл<input name="email" type="email" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label>

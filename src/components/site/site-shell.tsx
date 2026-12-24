@@ -1,8 +1,8 @@
-import {EquipmentFavoritesTrigger,EquipmentSelectionDock} from "@/components/equipment-selection";
+import {EquipmentFavoritesTrigger,EquipmentSelectionDock} from "@/components/equipment/equipment-selection";
 import styles from "./industrial-navigation.module.css";
-import { BackToTop } from "@/components/back-to-top";
-import { StaffSiteReturn } from "@/components/staff-site-return";
-import { StaffAccessLink } from "@/components/staff-access-link";
+import { BackToTop } from "@/components/shared/back-to-top";
+import { StaffSiteReturn } from "@/components/site/staff-site-return";
+import { StaffAccessLink } from "@/components/site/staff-access-link";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
@@ -15,9 +15,9 @@ import { getDictionary } from "@/lib/i18n";
 import { hrefFor } from "@/lib/routes";
 import { contacts } from "@/services/company";
 import { HERO_SECTIONS, type HeroSection } from "@/services/legacy-catalog/hero-model";
-import { DesktopNavigation } from "@/components/desktop-navigation";
-import { LanguageSwitcher,MobileNavigation,MobileShortcutNavigation } from "@/components/navigation";
-import { Container } from "@/components/ui";
+import { DesktopNavigation } from "@/components/site/desktop-navigation";
+import { LanguageSwitcher,MobileNavigation,MobileShortcutNavigation } from "@/components/site/navigation";
+import { Container } from "@/components/shared/ui";
 export function BrandWordmark({locale,footer=false}:{locale:Locale;footer?:boolean}) { const t=getDictionary(locale);return <Link className={`brand-wordmark${footer?" brand-wordmark--footer":""}`} href={hrefFor(locale,"")} aria-label={`${brand.name} — ${t.brand.slogan}`}><Image src={"/images/brand/logo-master-white.svg"} alt={brand.name} width={640} height={150} unoptimized loading={footer?"lazy":"eager"} fetchPriority={footer?"auto":"high"}/><span className="brand-wordmark__descriptor">{t.brand.descriptor}</span><span className="brand-wordmark__slogan">{t.brand.slogan}</span></Link>; }
 export function SiteHeader({locale,categories}:{locale:Locale;categories?:Record<CatalogKind,Pick<EquipmentCategory,"id"|"slug"|"name">[]>}) {
   const t=getDictionary(locale);

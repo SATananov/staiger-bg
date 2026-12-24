@@ -1,15 +1,15 @@
-import {MachineCalendarBadge} from "@/components/machine-calendar-badge";
-import {EquipmentSelectionActions} from "@/components/equipment-selection";
+import {MachineCalendarBadge} from "@/components/catalog/machine-calendar-badge";
+import {EquipmentSelectionActions} from "@/components/equipment/equipment-selection";
 import {equipmentItem} from "@/services/equipment-selection";
-import { CategoryVisual } from "@/components/category-visual";
+import { CategoryVisual } from "@/components/catalog/category-visual";
 import Link from "next/link";
 import type { Locale } from "@/config/locales";
 import type { EquipmentCategory, Machine, MachineSpecification } from "@/types/equipment";
 import { getDictionary } from "@/lib/i18n";
 import { hrefFor } from "@/lib/routes";
-import { CategoryCard, MachineCard, categoryGallery, publicCopy, salesItemAction } from "@/components/ui";
-import { VisualMedia } from "@/components/visuals";
-import { PublicCatalogView } from "@/components/public-catalog-view";
+import { CategoryCard, MachineCard, categoryGallery, publicCopy, salesItemAction } from "@/components/shared/ui";
+import { VisualMedia } from "@/components/shared/visuals";
+import { PublicCatalogView } from "@/components/catalog/public-catalog-view";
 import { publicCatalogViewCopy, publicTableSpecifications } from "@/services/public-catalog-view";
 import { bestPublicVisual } from "@/services/public-visuals";
 

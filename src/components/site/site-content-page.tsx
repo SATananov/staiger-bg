@@ -1,11 +1,11 @@
 import type {Locale} from "@/config/locales";
 import type {PageSlug,PageText} from "@/lib/site-content/model";
 import {getDictionary} from "@/lib/i18n";
-import {Breadcrumbs,Container} from "@/components/ui";
+import {Breadcrumbs,Container} from "@/components/shared/ui";
 import {ShowcasePage} from "./showcase-page";
 import {isShowcasePage} from "@/lib/site-content/showcase";
-import {IndustrialService} from "./industrial-service";
-import {CompanyAbout} from "./company-about";
+import {IndustrialService} from "../service/industrial-service";
+import {CompanyAbout} from "../company/company-about";
 
 export function SiteContentPage({locale,slug,content}:{locale:Locale;slug:PageSlug;content:PageText}) {
  const t=getDictionary(locale);

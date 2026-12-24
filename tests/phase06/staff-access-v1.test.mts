@@ -22,8 +22,8 @@ test("staff entrance keeps protected routes and session termination server-side"
   const proxy = await readFile(new URL("../../proxy.ts", import.meta.url), "utf8");
   const actions = await readFile(new URL("../../src/app/admin/actions.ts", import.meta.url), "utf8");
   const logout = await readFile(new URL("../../src/lib/admin/logout.ts", import.meta.url), "utf8");
-  const footer = await readFile(new URL("../../src/components/site-shell.tsx", import.meta.url), "utf8");
-  const footerLink = await readFile(new URL("../../src/components/staff-access-link.tsx", import.meta.url), "utf8");
+  const footer = await readFile(new URL("../../src/components/site/site-shell.tsx", import.meta.url), "utf8");
+  const footerLink = await readFile(new URL("../../src/components/site/staff-access-link.tsx", import.meta.url), "utf8");
   const localeAction = await readFile(new URL("../../src/app/admin/staff-locale-actions.ts", import.meta.url), "utf8");
   const login = await readFile(new URL("../../src/app/admin/login/page.tsx", import.meta.url), "utf8");
   const adminHome = await readFile(new URL("../../src/app/admin/page.tsx", import.meta.url), "utf8");

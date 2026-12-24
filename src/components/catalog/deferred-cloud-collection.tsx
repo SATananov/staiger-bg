@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { readBatchedCover } from "@/services/cloud-catalog/batched-covers";
 import type { Locale } from "@/config/locales";
 import type { EquipmentCategory, Machine, MachineImage } from "@/types/equipment";
-import { CategoryCollection, MachineCollection } from "@/components/public-catalog-collections";
+import { CategoryCollection, MachineCollection } from "@/components/catalog/public-catalog-collections";
 
 // Bound concurrent requests across collections on the page.
 let active=0;

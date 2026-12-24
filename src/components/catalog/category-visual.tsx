@@ -2,7 +2,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import type { MachineImage } from "@/types/equipment";
-import { BrandPlaceholder, Watermark } from "@/components/visuals";
+import { BrandPlaceholder, Watermark } from "@/components/shared/visuals";
 import { normalizePublicVisualVariant, shouldUsePublicWatermark } from "@/services/public-visuals";
 import { resolveCatalogCategoryImage } from "@/services/industrial-catalog";
 

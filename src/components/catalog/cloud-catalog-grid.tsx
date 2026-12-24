@@ -3,15 +3,15 @@ import {parseAvailability,matchesAvailability} from "@/services/catalog-availabi
 import type { Locale } from "@/config/locales";
 import type { CatalogKind, EquipmentCategory } from "@/types/equipment";
 import type { CloudCatalog } from "@/services/cloud-catalog/model";
-import { CatalogSmartSearch } from "@/components/catalog-smart-search";
+import { CatalogSmartSearch } from "@/components/catalog/catalog-smart-search";
 import { buildCatalogFacets, facetsFor, parseCatalogFilters, matchesCatalogFilters, appendCatalogFilters } from "@/services/catalog-smart-filters";
 import { selectCloudOffers } from "@/services/cloud-catalog/ui-model";
 
 import { pageOffers } from "@/services/legacy-catalog/model";
 import { hrefFor } from "@/lib/routes";
 import { getDictionary } from "@/lib/i18n";
-import { DeferredCloudMachines } from "@/components/deferred-cloud-collection";
-import { EmptyState, publicCopy } from "@/components/ui";
+import { DeferredCloudMachines } from "@/components/catalog/deferred-cloud-collection";
+import { EmptyState, publicCopy } from "@/components/shared/ui";
 
 type Search = Record<string,string|string[]|undefined>;
 const param=(query:Search,key:string):string=>{const value=query[key];return typeof value==="string"?value:"";};
