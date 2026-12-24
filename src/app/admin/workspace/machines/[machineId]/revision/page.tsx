@@ -1,3 +1,4 @@
+import dossierUi from "../../dossier-ux.module.css";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {requireStaffPage} from "@/lib/admin/access";
@@ -33,6 +34,7 @@ export default async function RevisionPage({params,searchParams}:{params:Promise
  const offerKinds:Record<string,string>=Object.fromEntries((links??[]).map(row=>[row.id,kinds.get(row.listing_id)??""]));
 
  return <AdminFrame signedIn staff={{email:staff.email,roles:staff.roles}}>
+   <div className={styles.dossierSurface+" "+dossierUi.surface}>
    <Link href={`/admin/workspace/machines/${machineId}`} className={styles.secondary}><AdminText text="Назад към досието"/></Link>
    <h1><AdminText text="Редакция на публикувани текстове"/></h1>
    <p><AdminText text="Черновата остава в администрацията до публикуване от собственик."/></p>
@@ -46,5 +48,6 @@ export default async function RevisionPage({params,searchParams}:{params:Promise
      <h2><AdminText text="История"/></h2>
      <ul>{revision.history.map((h,i)=><li key={i}>{h.state==="published"?<AdminText text="Публикувана"/>:<AdminText text="Отказана"/>} · {h.at} · {h.by}</li>)}</ul>
    </>}
+   </div>
  </AdminFrame>;
 }

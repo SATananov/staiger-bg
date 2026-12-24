@@ -23,7 +23,7 @@ test("estimated distance is included in the prepared email",()=>{
 });
 test("route fields preserve city and address selection and distance disclosure",()=>{
  const read=(p:string)=>readFileSync(new URL("../../"+p,import.meta.url),"utf8");
- const source=read("src/components/transport-route-fields.tsx");
+ const source=read("src/components/transport/transport-route-fields.tsx");
  for(const value of ["<select","/api/transport-distance?","distanceInfo","OpenStreetMap","AbortController"])assert.ok(source.includes(value));
- assert.match(read("src/components/transport-experience.module.css"),/left:74.5%/);
+ assert.match(read("src/components/transport/transport-experience.module.css"),/left:74.5%/);
 });

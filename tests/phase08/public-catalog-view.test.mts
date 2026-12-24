@@ -25,7 +25,7 @@ test("table filters missing values and preserves zero, units and source ordering
   assert.equal(specs.length, 4);
 });
 test("all six existing public catalogue collections share a single view controller", () => {
-  const pages = source("src/components/pages.tsx");
+  const pages = source("src/components/site/pages.tsx");
   assert.match(pages, /<CategoryCollection\s/);
   assert.match(pages, /<MachineCollection\s/);
   assert.doesNotMatch(pages, /<MachineCard\b|<CategoryCard\b/);
@@ -33,7 +33,7 @@ test("all six existing public catalogue collections share a single view controll
   assert.match(pages, /href\(result\.page\+1\)/);
 });
 test("view control is browser-local, synchronized, accessible and does not navigate or submit filters", () => {
-  const control = source("src/components/public-catalog-view.tsx");
+  const control = source("src/components/catalog/public-catalog-view.tsx");
   assert.match(control, /useSyncExternalStore\(subscribe, snapshot, serverSnapshot\)/);
   assert.match(control, /localStorage\.getItem\(publicCatalogViewKey\)/);
   assert.match(control, /localStorage\.setItem\(publicCatalogViewKey, view\)/);
@@ -44,10 +44,10 @@ test("view control is browser-local, synchronized, accessible and does not navig
   assert.doesNotMatch(control, /router\.|location\.|fetch\(/);
 });
 test("all modes retain shared HF11 media and original catalogue links", () => {
-  const collection = source("src/components/public-catalog-collections.tsx");
+  const collection = source("src/components/catalog/public-catalog-collections.tsx");
   assert.match(collection, /<CategoryCard\b/); assert.match(collection, /<MachineCard\b/);
   assert.match(collection, /<CategoryVisual slug=\{category.slug\} image=\{categoryGallery\(category,locale\)\[0\]\}/);
-  const categoryVisual=source("src/components/category-visual.tsx");
+  const categoryVisual=source("src/components/catalog/category-visual.tsx");
   assert.match(categoryVisual,/shouldUsePublicWatermark\(image,"auto"\)/);
   assert.match(categoryVisual,/\{watermark&&<Watermark\/>\}/);
   assert.match(categoryVisual,/startsWith\("\/api\/public-catalog-media\/"\)/);

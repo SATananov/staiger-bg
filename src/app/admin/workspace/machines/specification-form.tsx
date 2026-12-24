@@ -1,3 +1,5 @@
+import specUi from "./specification-ui.module.css";
+import {savePublishedSpecRevision} from "./spec-revision-actions";
 import { ConfirmSubmit } from "@/app/admin/ui/confirm-submit";
 import { removeMachineSpecifications } from "./actions";
 import {AdminOption} from "@/lib/admin/admin-option";
@@ -10,7 +12,7 @@ type Value = { definition_id: string; text_value: string | null; integer_value: 
 const dimensions = ["length", "width", "height", "depth"] as const;
 const dimensionLabels: Record<(typeof dimensions)[number], string> = { length: "Дължина", width: "Ширина", height: "Височина", depth: "Дълбочина" };
 function shown(value: Value) { if (value.dimensions_value) return Object.entries(value.dimensions_value).map(([key, part]) => `${dimensionLabels[key as keyof typeof dimensionLabels] ?? key}: ${part.value} ${part.unit}`).join(" · "); return value.text_value ?? value.integer_value ?? value.decimal_value ?? (value.boolean_value == null ? null : value.boolean_value ? "Да" : "Не") ?? value.enum_value ?? null; }
-export function MachineSpecificationsForm({ machineId, rowVersion, definitions, values, editable, completeness, completenessAvailable }: { machineId: string; rowVersion: number; definitions: Definition[]; values: Value[]; editable: boolean; completeness: { required_count: number; completed_required_count: number; missing_required: { stable_key: string }[] } | null; completenessAvailable: boolean }) {
+export function MachineSpecificationsForm({ machineId, rowVersion, definitions, values, editable, completeness, completenessAvailable, revision }: { machineId: string; rowVersion: number; definitions: Definition[]; values: Value[]; editable: boolean; completeness: { required_count: number; completed_required_count: number; missing_required: { stable_key: string }[] } | null; completenessAvailable: boolean; revision?: {draftVersion:number} }) {
   const byId = new Map(values.map((value) => [value.definition_id, value]));
   const active = definitions.filter((definition) => definition.is_active);
   const grouped = new Map<string, Definition[]>();
@@ -20,11 +22,16 @@ export function MachineSpecificationsForm({ machineId, rowVersion, definitions, 
     grouped.set(group, [...(grouped.get(group) ?? []), definition]);
   }
   return <section className={styles.section}><h2><AdminText text="Технически спецификации"/></h2>
-    {!completenessAvailable ? <p className={styles.muted}><AdminText text="Пълнотата на задължителните спецификации временно не е достъпна."/></p> : completeness ? <div className={styles.specCompleteness}><strong>Задължителни {completeness.completed_required_count} от {completeness.required_count} попълнени</strong><p>Липсват {completeness.missing_required.length}. {completeness.missing_required.length === 0 ? "Всички задължителни спецификации са попълнени." : "Черновата може да се запише; прегледът за публикуване остава отделен."}</p></div> : null}
+    {!revision && (!completenessAvailable ? <p className={styles.muted}><AdminText text="Пълнотата на задължителните спецификации временно не е достъпна."/></p> : completeness ? (
+      completeness.required_count === 0
+        ? <p className={specUi.note}><AdminText text="Няма зададени задължителни характеристики."/></p>
+        : <div className={styles.specCompleteness}><strong><AdminText text="Попълнени задължителни характеристики"/> · {completeness.completed_required_count} / {completeness.required_count}</strong><p><AdminText text="Липсващи"/>: {completeness.missing_required.length}</p></div>
+    ) : null)}
     {definitions.length === 0 ? <p className={styles.muted}><AdminText text="За тази категория още няма дефинирани спецификации."/></p> : <>
-      {editable && active.length > 0 && <form action={saveMachineSpecifications} className={styles.form}>
+      {editable && active.length > 0 && <form action={revision?savePublishedSpecRevision:saveMachineSpecifications} className={styles.form}>
+        {revision&&<input type="hidden" name="draftVersion" value={revision.draftVersion}/> }
         <input type="hidden" name="machineId" value={machineId}/><input type="hidden" name="rowVersion" value={rowVersion}/>
-        <p className={styles.muted}><AdminText text="Празните полета запазват текущите стойности. Неизвестните стойности остават празни; задължителните полета ще участват в бъдещата проверка за пълнота."/></p>
+        <p className={specUi.note}><AdminText text={revision?"Промените се записват в чернова. Празните полета запазват текущите стойности.":"Празните полета запазват текущите стойности. Неизвестните стойности остават празни."}/></p>
         {[...grouped].map(([groupName, groupDefinitions]) => <details className={styles.specGroup} key={groupName} open><summary><AdminText text={groupName}/><small>{groupDefinitions.length} характеристики</small></summary><div className={styles.specGroupBody}><div className={styles.specFieldsGrid}>{groupDefinitions.map((definition) => {
           const existing = byId.get(definition.id); const field = `spec_${definition.id}`;
           const units = definition.allowed_units.length ? definition.allowed_units : definition.unit_code ? [definition.unit_code] : [];
@@ -41,17 +48,30 @@ export function MachineSpecificationsForm({ machineId, rowVersion, definitions, 
             {existing?.raw_value != null && <details className={styles.sourceValueDetails}><summary><AdminText text="Оригинална стойност от източника"/></summary><p>{existing.raw_value}</p></details>}
           </fieldset>;
         })}</div></div></details>)}
-        <div className={styles.formActionBar}><span className={styles.statusText}><AdminText text="Промените се записват като чернова."/></span><button className={styles.button}><AdminText text="Запази спецификациите"/></button></div>
+        <div className={`${styles.formActionBar} ${revision?specUi.stickyActions:""}`}><span className={styles.statusText}><AdminText text="Промените се записват като чернова."/></span><button className={styles.button}><AdminText text={revision?"Запази черновата":"Запази спецификациите"}/></button></div>
       </form>}
-      {editable && values.length > 0 && <form action={removeMachineSpecifications}>
+      {editable && !revision && values.length > 0 && <form action={removeMachineSpecifications}>
   <input type="hidden" name="machineId" value={machineId}/><input type="hidden" name="rowVersion" value={rowVersion}/><input type="hidden" name="scope" value="all"/>
   <ConfirmSubmit className={styles.secondary} message="Да се изчистят ли всички записани характеристики на тази чернова?">Изчисти всички характеристики</ConfirmSubmit>
 </form>}
-      {values.length > 0 && <div><h3><AdminText text="Записани стойности"/></h3><ul>{values.map((value) => { const definition = definitions.find((item) => item.id === value.definition_id); const label = (definition?.label || definition?.stable_key || "Характеристика").replace(/[:：]\s*$/, ""); return <li key={value.definition_id}><strong>{label}:</strong> {String(shown(value) ?? "Липсва стойност")} {value.value_unit ?? ""}
-        {editable && <form action={removeMachineSpecifications}>
-          <input type="hidden" name="machineId" value={machineId}/><input type="hidden" name="rowVersion" value={rowVersion}/><input type="hidden" name="definitionId" value={value.definition_id}/>
-          <ConfirmSubmit className={styles.secondary} message="Да се изтрие ли тази характеристика?">Изтрий характеристиката</ConfirmSubmit>
-        </form>}{value.raw_value != null && <details className={styles.sourceValueDetails}><summary><AdminText text="Оригинална стойност от източника"/></summary><p>{value.raw_value}</p></details>}</li>; })}</ul></div>}
+      {!revision && values.length > 0 && <div>
+        <h3><AdminText text="Записани стойности"/></h3>
+        <div className={specUi.tableWrap}><table className={specUi.table}>
+          <thead><tr><th scope="col"><AdminText text="Характеристика"/></th><th scope="col"><AdminText text="Стойност"/></th><th scope="col"><AdminText text="Единица"/></th>{editable && <th scope="col"><AdminText text="Действие"/></th>}</tr></thead>
+          <tbody>{values.map(value=>{
+            const definition=definitions.find(item=>item.id===value.definition_id);
+            const label=(definition?.label||definition?.stable_key||"Характеристика").replace(/[:：]\s*$/, "");
+            return <tr key={value.definition_id}>
+              <td>{label}{value.raw_value!=null && <details className={specUi.source}><summary><AdminText text="Оригинална стойност от източника"/></summary><p>{value.raw_value}</p></details>}</td>
+              <td>{String(shown(value)??"—")}</td><td>{value.value_unit??"—"}</td>
+              {editable && <td><form action={removeMachineSpecifications}>
+                <input type="hidden" name="machineId" value={machineId}/><input type="hidden" name="rowVersion" value={rowVersion}/><input type="hidden" name="definitionId" value={value.definition_id}/>
+                <ConfirmSubmit className={styles.secondary} message="Да се изтрие ли тази характеристика?"><AdminText text="Изтрий"/></ConfirmSubmit>
+              </form></td>}
+            </tr>;
+          })}</tbody>
+        </table></div>
+      </div>}
       {definitions.some((definition) => !definition.is_active && byId.has(definition.id)) && <p className={styles.muted}><AdminText text="Неактивните дефиниции се пазят заедно със стойностите и не могат да се редактират."/></p>}
       {!editable && <p className={styles.muted}><AdminText text="Спецификациите са само за преглед. Публикуваното съдържание се редактира чрез одобрена редакция."/></p>}
       {editable && active.length === 0 && <p className={styles.muted}><AdminText text="Няма активни дефиниции за въвеждане."/></p>}

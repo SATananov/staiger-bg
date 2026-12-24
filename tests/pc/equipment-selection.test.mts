@@ -60,16 +60,16 @@ test("only listing-bound approved media are stored; untrusted URLs, demo and mis
 test("four languages, cards, table, details and persistent global dock wired without catalog changes",()=>{
  const source=(p:string)=>readFileSync(new URL("../../"+p,import.meta.url),"utf8");
  for(const locale of ["bg","en","el","sr"] as const) assert.equal(Object.keys(equipmentCopy[locale]).length,Object.keys(equipmentCopy.bg).length);
- for(const p of ["ui.tsx","public-catalog-collections.tsx","machine-experience.tsx"]) assert.match(source("src/components/"+p),/<EquipmentSelectionActions item=\{equipmentItem\(machine,/);
- assert.match(source("src/components/site-shell.tsx"),/<EquipmentSelectionDock key=\{locale\} locale=\{locale\}/);
- const ui=source("src/components/equipment-selection.tsx");
+ for(const p of ["shared/ui.tsx","catalog/public-catalog-collections.tsx","catalog/machine-experience.tsx"]) assert.match(source("src/components/"+p),/<EquipmentSelectionActions item=\{equipmentItem\(machine,/);
+ assert.match(source("src/components/site/site-shell.tsx"),/<EquipmentSelectionDock key=\{locale\} locale=\{locale\}/);
+ const ui=source("src/components/equipment/equipment-selection.tsx");
  assert.match(ui,/useSyncExternalStore/);assert.match(ui,/localStorage.setItem/);assert.match(ui,/aria-pressed/);assert.match(ui,/showModal/);assert.match(ui,/CategoryCover image=\{item.image\}/);
  assert.doesNotMatch(ui,/fetch\(|supabase/);
 });
 
 test("favorites trigger is in the persistent header and bottom dock exists only for comparisons",()=>{
  const source=(p:string)=>readFileSync(new URL("../../"+p,import.meta.url),"utf8");
- const shell=source("src/components/site-shell.tsx"),ui=source("src/components/equipment-selection.tsx"),css=source("src/components/equipment-selection.module.css");
+ const shell=source("src/components/site/site-shell.tsx"),ui=source("src/components/equipment/equipment-selection.tsx"),css=source("src/components/equipment/equipment-selection.module.css");
  assert.match(shell,/<div className=\{styles.headerActions\}><EquipmentFavoritesTrigger locale=\{locale\}/);
  assert.match(ui,/<FavoritesContext.Provider value=\{favoritesContext\}>/);
  assert.match(ui,/aria-haspopup="dialog" aria-controls=\{selection.dialogId\}/);
@@ -80,6 +80,6 @@ test("favorites trigger is in the persistent header and bottom dock exists only 
 });
 
 test("compare chip title has explicit dark foreground against its light background",()=>{
- const css=readFileSync(new URL("../../src/components/equipment-selection.module.css",import.meta.url),"utf8");
+ const css=readFileSync(new URL("../../src/components/equipment/equipment-selection.module.css",import.meta.url),"utf8");
  assert.match(css,/\.chip\{[^}]*background:#e8f0f7;color:#103452/);
 });

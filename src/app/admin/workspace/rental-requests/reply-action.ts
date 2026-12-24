@@ -9,7 +9,7 @@ export async function saveRentalReply(_previous:ReplyState,form:FormData):Promis
  const get=(k:string)=>String(form.get(k)??"").trim(),id=get("id");
  if(!listingUuid.test(id))return {status:"error",message:"Невалидно запитване."};
  const {error}=await access.context.client.rpc("admin_rental_request_reply",{p_action:"save",p_id:id,
-  p_data:{start:get("start"),end:get("end"),email:get("email"),phone:get("phone"),subject:get("subject"),message:get("message")}});
+  p_data:{start:get("start"),end:get("end"),email:get("email"),phone:get("phone"),subject:get("subject"),message:get("message"),language:get("language")}});
  if(error)return {status:"error",message:"Черновата не е запазена. Проверете периода и данните."};
  revalidatePath("/admin/workspace/rental-requests");
  return {status:"saved",message:"Черновата е запазена."};

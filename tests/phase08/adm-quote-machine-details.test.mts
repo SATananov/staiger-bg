@@ -10,8 +10,9 @@ test('machine identity is captured for new quotes and existing drafts only',()=>
 test('quote editor and print use captured machine details',()=>{
  const base='src/app/admin/workspace/client-quotes/';
  const editor=read(base+'[quoteId]/page.tsx');
- assert.match(editor,/q\.snapshot\.machine\.model/);
- assert.match(editor,/q\.snapshot\.machine\.manufacturer/);
+ assert.match(editor,/const machine\s*=\s*q\.snapshot\.machine\b/);
+ assert.match(editor,/machine\.model\b/);
+ assert.match(editor,/machine\.manufacturer\b/);
  for(const [page,contract] of [['print/page.tsx','false'],['contract/page.tsx','true']]){
   const route=read(base+'[quoteId]/'+page);
   assert.match(route,/const q=parseQuote\(data\)/);

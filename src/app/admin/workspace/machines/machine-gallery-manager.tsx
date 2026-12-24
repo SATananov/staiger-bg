@@ -1,3 +1,4 @@
+import {GalleryView} from "./gallery-view";
 import { ConfirmSubmit } from "@/app/admin/ui/confirm-submit";
 import Link from "next/link";
 import styles from "@/app/admin/admin.module.css";
@@ -69,7 +70,7 @@ export function MachineGalleryManager({ machineId, rowVersion, images, reusableI
     <h2>Галерия с изображения</h2>
     {message && <StatePanel state={feedback === "conflict" ? "error" : "ready"}>{message}</StatePanel>}
     {loadUnavailable ? <StatePanel state="unavailable">Галерията или наличните изображения не са достъпни.</StatePanel> : <>
-      {images.length === 0 ? <StatePanel state="empty">Няма изображения, достъпни за тази роля.</StatePanel> : <div className="machine-gallery-grid">
+      {images.length === 0 ? <StatePanel state="empty">Няма изображения, достъпни за тази роля.</StatePanel> : <GalleryView><div className="machine-gallery-grid">
         {images.map((image, index) => {
           const asset = image.asset;
           const fileName = asset?.original_filename ?? image.media_id;
@@ -90,9 +91,9 @@ export function MachineGalleryManager({ machineId, rowVersion, images, reusableI
               <strong className={styles.galleryHumanLabel}>{image.is_main ? "Основна снимка" : `Изображение ${String(index + 1).padStart(2, "0")}`} · {classificationLabel(asset)}</strong>
               <details className={styles.galleryTechnicalDetails}><summary>Име на източника и идентификатор</summary><p>{fileName}{images.filter((row) => row.asset?.original_filename === fileName).length > 1 ? ` · повтаря се ${images.filter((row) => row.asset?.original_filename === fileName).length} пъти в това досие` : ""}</p><code>{image.media_id}</code>{asset?.sha256 && <code>SHA-256 · {asset.sha256}</code>}</details>
               <p>{statusLabel(asset?.processing_status ?? "unavailable")} · {statusLabel(asset?.review_status ?? "unavailable")}</p>
-              <p className="machine-gallery-card__classification">{classificationLabel(asset)}</p>
+              
               {asset?.width_px && asset.height_px && <p>{asset.width_px} × {asset.height_px} px</p>}
-              {canBrand && <Link className={styles.secondary} href={`/admin/workspace/media-studio?machineId=${encodeURIComponent(machineId)}&assetId=${encodeURIComponent(image.media_id)}`}>Обработи снимката</Link>}
+              {canBrand && <Link className={styles.secondary + " gallery-process-link"} href={`/admin/workspace/media-studio?machineId=${encodeURIComponent(machineId)}&assetId=${encodeURIComponent(image.media_id)}`}>Обработи снимката</Link>}
               {editable && <>
                 <div className="machine-gallery-card__actions">
                   <form action={moveMachineGalleryImage}>
@@ -120,7 +121,7 @@ export function MachineGalleryManager({ machineId, rowVersion, images, reusableI
             </div>
           </article>;
         })}
-      </div>}
+      </div></GalleryView>}
       {editable ? <>
         {orphanImages.length > 0 && <div><h3>Изображения за възстановяване или преглед</h3><p className={styles.muted}>Състоянието в хранилището се показва отделно. След 15 минути Owner или Administrator може да маркира изоставен опит за проверка. Потвърдено неуспешни, неприкачени записи могат да бъдат оттеглени без изтриване на Storage обекта.</p><ul>{orphanImages.map((asset) => {const canRetireAsset=canRetire&&asset.processing_status==="failed"&&["source_outcome_unknown","source_preserved","derivatives_incomplete"].includes(asset.ingest_recovery_status);const canClassify=canRetire&&["queued","processing"].includes(asset.processing_status);return <li key={asset.asset_id}>{asset.original_filename} · {statusLabel(asset.ingest_recovery_status)} · {statusLabel(asset.processing_status)} · {asset.asset_id}{canClassify && <form action={classifyStaleMachineImageRecovery} className={styles.actions}><input type="hidden" name="machineId" value={machineId}/><input type="hidden" name="mediaId" value={asset.asset_id}/><button className={styles.secondary}>Маркирай изчакващия опит за проверка</button></form>}{canRetireAsset && <form action={retireUnassociatedMachineImage} className={styles.actions}><input type="hidden" name="machineId" value={machineId}/><input type="hidden" name="mediaId" value={asset.asset_id}/><button className={styles.secondary}>Оттегли метаданните без изтриване на файла</button></form>}</li>})}</ul></div>}
         <ImageUploadControl machineId={machineId}/>

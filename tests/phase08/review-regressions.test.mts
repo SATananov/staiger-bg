@@ -13,8 +13,8 @@ test("Admin language selector delegates to locale context", () => {
 });
 
 test("Project delivery uses the selected local asset and logo", () => {
-  const projects = source("src/components/projects-experience.tsx");
-  const truck = source("src/components/project-truck-image.tsx");
+  const projects = source("src/components/projects/projects-experience.tsx");
+  const truck = source("src/components/projects/project-truck-image.tsx");
   assert.match(projects, /"delivery-livery-v3"/);
   assert.match(projects, /<ProjectTruckImage/);
   assert.match(truck, /\/images\/brand\/logo-master\.svg/);
@@ -22,7 +22,7 @@ test("Project delivery uses the selected local asset and logo", () => {
 });
 
 test("Both catalogue collections use the shared view", () => {
-  const collections = source("src/components/public-catalog-collections.tsx");
+  const collections = source("src/components/catalog/public-catalog-collections.tsx");
   const category = collections.split("function CategoryCollection(")[1]?.split("function MachineCollection(")[0];
   const machine = collections.split("function MachineCollection(")[1];
   assert.ok(category);
@@ -32,8 +32,8 @@ test("Both catalogue collections use the shared view", () => {
 });
 
 test("Home cloud media is deferred", () => {
-  const pages = source("src/components/pages.tsx");
-  const deferred = source("src/components/deferred-cloud-collection.tsx");
+  const pages = source("src/components/site/pages.tsx");
+  const deferred = source("src/components/catalog/deferred-cloud-collection.tsx");
   assert.match(pages, /<Suspense fallback=\{null\}><HomeCloudFeatured/);
   assert.match(deferred, /readBatchedCover\(id\)/);
 });

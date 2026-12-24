@@ -3,6 +3,7 @@ import {requireStaffPage} from "@/lib/admin/access";
 import {AdminFrame,Feedback} from "@/app/admin/admin-ui";
 import {listingUuid,rentalReference,type RentalRequest} from "@/lib/rental-requests/model";
 import {RentalReply,type RentalReplyDraft} from "./reply";
+import {asReplyLanguage,replyLanguageNames} from "@/lib/customer-reply-language";
 import {handleRentalRequest} from "./actions";
 import ui from "./requests.module.css";
 type Row={id:string;number:number;status:"new"|"quoted"|"rejected";created_at:string;listing_id:string;listing_code:string;model:string;payload:RentalRequest;quote_id:string|null;rejection_reason:string|null};
@@ -41,9 +42,9 @@ export default async function RentalRequests({searchParams}:{searchParams:Promis
   <nav className={ui.tabs}>{(["new","quoted","rejected","all"] as const).map(s=><Link key={s} aria-current={status===s?"page":undefined} href={path+"?status="+s}>{s==="all"?"Всички":labels[s]}</Link>)}</nav>
   {r&&<section className={ui.panel}><div className={ui.header}><h2>{rentalReference(r.number)} · {labels[r.status]}</h2>
    <RentalReply id={r.id} listingId={r.listing_id} number={rentalReference(r.number)} name={r.payload.name} code={r.listing_code}
-    requestedStart={r.payload.start} requestedEnd={r.payload.end} email={r.payload.email} phone={r.payload.phone} draft={draft}/>
+    requestedStart={r.payload.start} requestedEnd={r.payload.end} email={r.payload.email} phone={r.payload.phone} replyLanguage={asReplyLanguage(r.payload.locale)} draft={draft}/>
    <Link href={"/admin/workspace/availability?listing="+encodeURIComponent(r.listing_id)+"&date="+encodeURIComponent(r.payload.start)}>Календар на тази машина</Link></div>
-   <dl className={ui.facts}>{[["Машина",[r.model,r.listing_code].filter(Boolean).join(" · ")],["Клиент",r.payload.name],["Желан период",day(r.payload.start)+" – "+day(r.payload.end)],["Контакт",[r.payload.phone,r.payload.email].filter(Boolean).join(" · ")],["Място",[countryName(r.payload.country),r.payload.city,r.payload.address].filter(Boolean).join(", ")],["Услуги",[r.payload.transport?"Транспорт":"",r.payload.operator?"Оператор":""].filter(Boolean).join(" · ")||"Без допълнителни услуги"]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||"—"}</dd></div>)}</dl>
+   <dl className={ui.facts}>{[["Машина",[r.model,r.listing_code].filter(Boolean).join(" · ")],["Клиент",r.payload.name],["Език на отговор",replyLanguageNames[asReplyLanguage(r.payload.locale)]],["Желан период",day(r.payload.start)+" – "+day(r.payload.end)],["Контакт",[r.payload.phone,r.payload.email].filter(Boolean).join(" · ")],["Място",[countryName(r.payload.country),r.payload.city,r.payload.address].filter(Boolean).join(", ")],["Услуги",[r.payload.transport?"Транспорт":"",r.payload.operator?"Оператор":""].filter(Boolean).join(" · ")||"Без допълнителни услуги"]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||"—"}</dd></div>)}</dl>
    {r.payload.notes&&<p>{r.payload.notes}</p>}
    {r.quote_id&&<Link href={"/admin/workspace/client-quotes/"+r.quote_id}>Отвори офертата →</Link>}
    {r.rejection_reason&&<p>Причина: {r.rejection_reason}</p>}

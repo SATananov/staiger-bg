@@ -53,7 +53,7 @@ test("documents are only existing usable links from the public machine model, no
  assert.deepEqual(publicMachineDocuments([]),[]);
 });
 test("detail page preserves source and notFound gates, all original gallery controls, deferred related media and complete table",()=>{
- const pages=source("src/components/pages.tsx"),detail=source("src/components/machine-experience.tsx"),css=source("src/components/machine-experience.module.css");
+ const pages=source("src/components/site/pages.tsx"),detail=source("src/components/catalog/machine-experience.tsx"),css=source("src/components/catalog/machine-experience.module.css");
  assert.match(pages,/if\(\(snapshot\|\|cloud\)&&!machine\)notFound\(\)/);
  assert.match(pages,/await readCloudOfferGallery\(cloudOffer\)/);
  assert.match(pages,/offer\?offerCardMachine\(offer,locale\).images:machine.images/);

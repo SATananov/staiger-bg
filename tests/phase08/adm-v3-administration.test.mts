@@ -87,7 +87,7 @@ test("activity routes enforce owner read, verified staff heartbeat and opt-in bo
   const summary=await file("src/app/api/admin/activity/summary/route.ts");
   const touch=await file("src/app/api/admin/activity/touch/route.ts");
   const visitor=await file("src/app/api/public-visitor-activity/route.ts");
-  const client=await file("src/components/visitor-presence.tsx");
+  const client=await file("src/components/site/visitor-presence.tsx");
   const layout=await file("src/app/[locale]/layout.tsx");
   const sql=await file("docs/database-review/20261217000700_adm_v3_register_activity.sql");
   assert.match(summary,/requireRequestAccess\("staff:manage"\)/);

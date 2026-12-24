@@ -7,6 +7,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { visibleAdminNavigation } from "@/lib/admin/phase07-navigation";
+import { AdminNavigation } from "./navigation/admin-navigation";
+import navStyles from "./navigation/navigation.module.css";
 import { StaffHeartbeat } from "./staff-heartbeat";
 import type { StaffRole } from "@/lib/admin/permissions";
 import type { AdminPreferences } from "@/lib/admin/preferences-model";
@@ -50,17 +52,10 @@ export function AdminShellClient({ children, email, roles, isSystemAdmin = false
     <div className={styles.shellBody}>
       {groups.length > 0 && <>
         {mobileOpen && <button className={styles.mobileScrim} aria-label={t("Затвори навигацията")} onClick={() => setMobileOpen(false)} />}
-        <aside id="admin-sidebar" className={`${styles.sidebar} ${mobileOpen ? styles.sidebarOpen : ""} ${desktopCollapsed ? styles.sidebarCollapsed : ""}`} aria-label={t("Административна навигация")}>
-          <button type="button" className={styles.sidebarCollapse} aria-expanded={!desktopCollapsed} onClick={toggleDesktop}>{desktopCollapsed ? t("Разгъни менюто") : t("Свий менюто")}</button>
-          <nav>
-            {groups.map((group) => <details className={styles.navGroup} key={group.label} open={group.items.some((item) => item.href === pathname || pathname.startsWith(`${item.href}/`))}>
-              <summary><span className={styles.navGroupLabel}>{t(group.label)}</span><span className={styles.navGroupGlyph} aria-hidden="true">{t(group.label).slice(0, 1)}</span></summary>
-              <ul>{group.items.map((item) => {
-                const isActive = item.href === pathname || (item.href !== "/admin" && pathname.startsWith(`${item.href}/`));
-                return <li key={item.href}><Link prefetch={false} href={item.href} title={t(item.label)} aria-current={isActive ? "page" : undefined} className={isActive ? styles.navActive : undefined} onClick={() => setMobileOpen(false)}><span className={styles.navItemLabel}>{t(item.label)}</span><span className={styles.navItemGlyph} aria-hidden="true">{t(item.label).slice(0, 1)}</span></Link></li>;
-              })}</ul>
-            </details>)}
-          </nav>
+        <aside id="admin-sidebar" className={`${styles.sidebar} ${navStyles.sidebar} ${mobileOpen ? styles.sidebarOpen : ""} ${desktopCollapsed ? styles.sidebarCollapsed+" "+navStyles.compactSidebar : ""}`} aria-label={t("Административна навигация")}>
+          <AdminNavigation key={email} roles={roles} pathname={pathname} email={email}
+            onToggle={toggleDesktop} onNavigate={()=>setMobileOpen(false)} onClose={()=>setMobileOpen(false)}
+            onOpen={()=>{if(window.matchMedia("(max-width:820px)").matches)setMobileOpen(true);else if(desktopCollapsed)toggleDesktop();}} />
         </aside>
       </>}
       <main className={styles.workspace} id="admin-main">

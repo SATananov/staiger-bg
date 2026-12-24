@@ -97,7 +97,7 @@ test("PERF-01 live reader contract remains anonymous, uncached, paginated and sc
   for (const table of navTables as CatalogTable[]) assert.equal(calls.get(table), rows[table].length+1);
 });
 test("PERF-01 layout uses navigation only; full catalog and navigation share request-scoped table reader", () => {
-  const shell = readFileSync("src/components/site-shell.tsx", "utf8");
+  const shell = readFileSync("src/components/site/site-shell.tsx", "utf8");
   const server = readFileSync("src/services/cloud-catalog/server.ts", "utf8");
   const ui = readFileSync("src/services/cloud-catalog/ui-server.ts", "utf8");
   assert.match(shell, /readEnabledCloudNavigation\(locale\)/);

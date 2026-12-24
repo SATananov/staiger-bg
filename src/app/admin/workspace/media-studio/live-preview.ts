@@ -5,6 +5,8 @@ export type LiveLogoStyle = {
   opacity: number;
   top: string;
   right: string;
+  left?: string;
+  transform?: string;
 };
 
 export type RenderDimensions = { width: number; height: number };
@@ -21,6 +23,11 @@ export function getLiveLogoStyle(settings: BrandingSettings, canvas: RenderDimen
   const logoWidthPx = Math.max(1, Math.round(canvas.width * settings.logoWidthPercent / 100));
   const marginXPx = Math.round(canvas.width * settings.marginPercent / 100);
   const marginYPx = Math.round(canvas.height * settings.marginPercent / 100);
+  if (settings.logoXPercent !== undefined && settings.logoYPercent !== undefined) {
+    return {right: "auto", width: `${logoWidthPx/canvas.width*100}%`, opacity:settings.opacityPercent/100,
+      left: `${settings.logoXPercent}%`,top: `${settings.logoYPercent}%`,
+      transform:`translate(-${settings.logoXPercent}%, -${settings.logoYPercent}%)`};
+  }
   return {
     width: `${logoWidthPx / canvas.width * 100}%`,
     opacity: settings.opacityPercent / 100,
@@ -28,3 +35,4 @@ export function getLiveLogoStyle(settings: BrandingSettings, canvas: RenderDimen
     right: `${marginXPx / canvas.width * 100}%`,
   };
 }
+

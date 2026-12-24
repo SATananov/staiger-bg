@@ -70,7 +70,7 @@ test("company and logo actions require staff management and normalize on server 
  assert.match(actions,/validCompanyIdentifiers/);
 });
 test("live statistics remain owner-scoped, consent-gated, visible-tab only and cancel polling",async()=>{
- const page=await file("src/app/admin/workspace/settings/page.tsx"),live=await file("src/app/admin/workspace/settings/live-activity.tsx"),route=await file("src/app/api/admin/activity/summary/route.ts"),visitor=await file("src/components/visitor-presence.tsx");
+ const page=await file("src/app/admin/workspace/settings/page.tsx"),live=await file("src/app/admin/workspace/settings/live-activity.tsx"),route=await file("src/app/api/admin/activity/summary/route.ts"),visitor=await file("src/components/site/visitor-presence.tsx");
  assert.match(page,/tab==="activity"&&manage/);
  assert.match(page,/STAIGER_VISITOR_ACTIVITY==="1"/);
  assert.match(live,/document.visibilityState!=="visible"/);

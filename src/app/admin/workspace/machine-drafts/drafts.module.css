@@ -1,0 +1,13 @@
+.heading h1 { margin-bottom:.3rem; }
+.heading p, .card p { color:#526a80; }
+.filters { display:flex; flex-wrap:wrap; align-items:end; gap:.75rem; padding:1rem; margin:1rem 0; background:#fff; border:1px solid #dce5ef; border-radius:10px; }
+.filters label { display:grid; gap:.35rem; font-weight:700; color:#082d58; }
+.list { display:grid; gap:.75rem; }
+.card { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; padding:1rem 1.2rem; background:#fff; border:1px solid #dce5ef; border-radius:10px; }
+.card h2 { margin:.4rem 0; color:#082d58; font-size:1.15rem; }
+.card p { margin:0; }
+.kind { display:inline-block; padding:.25rem .55rem; background:#e8eff6; color:#082d58; border-radius:20px; font-size:.8rem; font-weight:700; }
+.actions { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
+.delete { min-height:42px; padding:.55rem .85rem; border:1px solid #d71920; border-radius:7px; color:#a51018; background:#fff; font:inherit; font-weight:700; cursor:pointer; }
+.delete:hover, .delete:focus-visible { background:#d71920; color:white; }
+.delete:focus-visible { outline:2px solid #d71920; outline-offset:3px; }

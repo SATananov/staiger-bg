@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { isLocale,locales } from "@/config/locales";
 import { metadataFor } from "@/lib/seo";
-import { VisitorPresence } from "@/components/visitor-presence";
-import { SiteFrame } from "@/components/site-shell";
+import { VisitorPresence } from "@/components/site/visitor-presence";
+import { SiteFrame } from "@/components/site/site-shell";
 import "../globals.css";
 export function generateStaticParams(){return locales.map(locale=>({locale}));}
 export async function generateMetadata({params}:{params:Promise<{locale:string}>}):Promise<Metadata>{const {locale}=await params;if(!isLocale(locale))notFound();return metadataFor(locale);}

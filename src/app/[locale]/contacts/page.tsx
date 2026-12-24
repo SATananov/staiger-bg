@@ -1,6 +1,6 @@
 import {notFound} from "next/navigation";
 import {isLocale} from "@/config/locales";
-import {ContactsExperience} from "@/components/contacts-experience";
+import {ContactsExperience} from "@/components/company/contacts-experience";
 
 export default async function Page({params}:{params:Promise<{locale:string}>}){
  const {locale}=await params;

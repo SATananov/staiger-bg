@@ -20,7 +20,7 @@ export type BrandedImage = {
 export function createBrandingKey(input: { sourceSha256: string; logoBytes: Buffer; settings: BrandingSettings }): string {
   if (!/^[0-9a-f]{64}$/i.test(input.sourceSha256)) throw new Error("invalid_source_digest");
   const canonical = JSON.stringify({
-    engine: BRANDING_ENGINE_VERSION,
+    engine: input.settings.logoXPercent === undefined ? BRANDING_ENGINE_VERSION : "staiger-branding-v2",
     source: input.sourceSha256.toLowerCase(),
     logo: sha256(input.logoBytes),
     settings: input.settings,
@@ -71,10 +71,15 @@ export async function renderBrandedImage(input: {
   }).png().toBuffer();
   const marginX = Math.round(width * settings.marginPercent / 100);
   const marginY = Math.round(height * settings.marginPercent / 100);
-  if (marginX + logo.info.width >= width || marginY + logo.info.height >= height) throw new Error("invalid_logo_geometry");
+  if (settings.logoXPercent === undefined && (marginX + logo.info.width >= width || marginY + logo.info.height >= height)) throw new Error("invalid_logo_geometry");
+  const free = settings.logoXPercent !== undefined && settings.logoYPercent !== undefined;
+  if (logo.info.width > width || logo.info.height > height) throw new Error("invalid_logo_geometry");
+  const left = free ? Math.round((width-logo.info.width)*settings.logoXPercent!/100) : width-marginX-logo.info.width;
+  const top = free ? Math.round((height-logo.info.height)*settings.logoYPercent!/100) : marginY;
   const composed = await sharp(normalized.data)
-    .composite([{ input: logoPng, left: width - marginX - logo.info.width, top: marginY, blend: "over" }])
+    .composite([{ input: logoPng, left, top, blend: "over" }])
     .webp({ quality: MEDIA_LIMITS.main.quality, effort: 5, smartSubsample: true })
     .toBuffer({ resolveWithObject: true });
   return { bytes: composed.data, sha256: sha256(composed.data), width: composed.info.width, height: composed.info.height, mimeType: "image/webp" };
 }
+

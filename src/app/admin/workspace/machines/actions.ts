@@ -24,7 +24,7 @@ export async function saveMachineDossier(form: FormData): Promise<void> {
     return [{
       kind,
       listing_code: clean(form.get(`${kind}Code`), 80) || `${clean(form.get("catalogNumber"), 70)}-${kind === "rental" ? "R" : "S"}`,
-      title: clean(form.get(`${kind}Title`), 240),
+      title: clean(form.get(`${kind}Title`), 240) || clean(form.get("title"), 240) || clean(form.get("catalogNumber"), 80),
       description: clean(form.get(`${kind}Description`), 5000),
       commercial_action: commercialAction,
       ...(commercialAction === "update" ? {
@@ -248,3 +248,4 @@ export async function removeMachineSpecifications(form: FormData): Promise<void>
   revalidatePath(`/admin/workspace/machines/${machineId}`);
   redirect(base + "&saved_specs=1");
 }
+

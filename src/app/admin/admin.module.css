@@ -884,3 +884,55 @@
   outline:2px solid #245e94;
   outline-offset:2px;
 }
+
+/* STAIGER BG admin interaction v1 */
+.secondary:not(:disabled):not([aria-disabled="true"]):hover,
+.secondary:not(:disabled):not([aria-disabled="true"]):focus-visible,
+.dossierTabs a:hover,
+.dossierTabs a:focus-visible,
+.headerButton:not(:disabled):hover,
+.headerButton:not(:disabled):focus-visible,
+.header button:not(:disabled):hover,
+.header button:not(:disabled):focus-visible {
+  background: var(--admin-red, #d71920);
+  border-color: var(--admin-red, #d71920);
+  color: #fff;
+  text-decoration: none;
+}
+.dossierTabs a:hover,
+.dossierTabs a:focus-visible {
+  border-bottom: 3px solid #a30e16;
+}
+.secondary:focus-visible,
+.dossierTabs a:focus-visible,
+.headerButton:focus-visible {
+  outline: 2px solid #d71920;
+  outline-offset: 3px;
+}
+.secondary,
+.dossierTabs a,
+.headerButton {
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .secondary, .dossierTabs a, .headerButton { transition: none; }
+}
+
+/* Machine dossier only */
+.dossierSurface :is(.secondary,.button) {
+  min-height:42px;
+  transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease;
+}
+.dossierSurface .secondary:not(:disabled):not([aria-disabled="true"]):is(:hover,:focus-visible) {
+  background:#cf1821 !important; border-color:#cf1821 !important; color:#fff !important;
+}
+.dossierSurface .button:not(:disabled):is(:hover,:focus-visible) {
+  background:#a81019; color:#fff;
+}
+.dossierSurface :is(.secondary,.button):disabled,
+.dossierSurface :is(.secondary,.button)[aria-disabled="true"] {
+  opacity:.55; cursor:not-allowed;
+}
+@media(prefers-reduced-motion:reduce) {
+  .dossierSurface :is(.secondary,.button) { transition:none; }
+}

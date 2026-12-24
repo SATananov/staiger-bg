@@ -38,7 +38,7 @@ test("task options have existing imagery and are catalog category parameters, no
     assert.ok(path && assetExists(path));
     assert.ok(source("src/data/categories.ts").includes('"' + slug + '"'));
   }
-  const finder = source("src/components/home-finder.tsx");
+  const finder = source("src/components/site/home-finder.tsx");
   assert.match(finder,/type="radio" name="category" value=\{slug\}/);
   assert.match(finder,/name="q"/);
   assert.match(finder,/type="radio" name="category" value=""/);
@@ -48,14 +48,14 @@ test("services use three distinct existing context images and empty home invento
   const images = ["service","mobile-service","transport"].map(homeServiceImage);
   assert.equal(new Set(images).size,3);
   assert.ok(images.every(assetExists));
-  const home = source("src/components/pages.tsx").split("async function HomePageContent(")[1].split("export function HomePage(")[0];
+  const home = source("src/components/site/pages.tsx").split("async function HomePageContent(")[1].split("export function HomePage(")[0];
   assert.match(home,/featuredMachines.length>0&&<section/);
   assert.match(home,/readEnabledCloudNavigation\(locale\)/);
   assert.ok(home.includes("visualCopy[locale].representative"));
 });
 
 test("hero motion is finite, pauses with the existing controls and respects reduced motion", () => {
-  const hero = source("src/components/hero-slider.tsx"), css = source("src/components/industrial-home.module.css");
+  const hero = source("src/components/site/hero-slider.tsx"), css = source("src/components/site/industrial-home.module.css");
   assert.match(hero,/data-motion=\{paused\|\|hovered\|\|focused\?"paused":"playing"\}/);
   assert.match(css,/animation: industrialPan 7s ease-out both/);
   assert.match(css,/animation-play-state: paused/);
@@ -64,7 +64,7 @@ test("hero motion is finite, pauses with the existing controls and respects redu
 
 
 test("localized hero titles fit the copy container without splitting words, and only the sales slogan is oversized", () => {
-  const hero = source("src/components/hero-slider.tsx"), css = source("src/components/industrial-home.module.css");
+  const hero = source("src/components/site/hero-slider.tsx"), css = source("src/components/site/industrial-home.module.css");
   assert.match(hero,/data-slide=\{key\}/);
   assert.match(css,/container-type: inline-size/);
   assert.match(css,/font-size: clamp\(1.6rem, 9.3cqi, 4.65rem\)/);

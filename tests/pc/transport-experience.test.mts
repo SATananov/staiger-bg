@@ -13,7 +13,7 @@ test("transport enquiry includes and encodes route and load details",()=>{
 test("transport keeps published content and bundled illustration",()=>{
  const read=(p:string)=>readFileSync(new URL("../../"+p,import.meta.url),"utf8");
  assert.match(read("src/app/[locale]/transport/page.tsx"),/publishedPage\("transport",locale\)/);
- const source=read("src/components/transport-experience.tsx");
+ const source=read("src/components/transport/transport-experience.tsx");
  for(const locale of ["bg","en","el","sr"]) assert.ok(source.includes(locale+":{kicker:"));
  assert.ok(source.includes("public-showcase-photos?page=transport"));
  assert.ok(source.includes('type={key==="date"?"date":"text"}'));

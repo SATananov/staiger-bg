@@ -1,0 +1,81 @@
+import {EquipmentFavoritesTrigger,EquipmentSelectionDock} from "@/components/equipment/equipment-selection";
+import styles from "./industrial-navigation.module.css";
+import { BackToTop } from "@/components/shared/back-to-top";
+import { StaffSiteReturn } from "@/components/site/staff-site-return";
+import { StaffAccessLink } from "@/components/site/staff-access-link";
+import Image from "next/image";
+import Link from "next/link";
+import { Suspense, type ReactNode } from "react";
+import { readEnabledCloudNavigation } from "@/services/cloud-catalog/ui-server";
+import { readLegacyCatalog, legacyCategories } from "@/services/legacy-catalog/server";
+import type { CatalogKind, EquipmentCategory } from "@/types/equipment";
+import type { Locale } from "@/config/locales";
+import { brand } from "@/config/brand";
+import { getDictionary } from "@/lib/i18n";
+import { hrefFor } from "@/lib/routes";
+import { contacts } from "@/services/company";
+import { HERO_SECTIONS, type HeroSection } from "@/services/legacy-catalog/hero-model";
+import { DesktopNavigation } from "@/components/site/desktop-navigation";
+import { LanguageSwitcher,MobileNavigation,MobileShortcutNavigation } from "@/components/site/navigation";
+import { Container } from "@/components/shared/ui";
+export function BrandWordmark({locale,footer=false}:{locale:Locale;footer?:boolean}) { const t=getDictionary(locale);return <Link className={`brand-wordmark${footer?" brand-wordmark--footer":""}`} href={hrefFor(locale,"")} aria-label={`${brand.name} — ${t.brand.slogan}`}><Image src={"/images/brand/logo-master-white.svg"} alt={brand.name} width={640} height={150} unoptimized loading={footer?"lazy":"eager"} fetchPriority={footer?"auto":"high"}/><span className="brand-wordmark__descriptor">{t.brand.descriptor}</span><span className="brand-wordmark__slogan">{t.brand.slogan}</span></Link>; }
+export function SiteHeader({locale,categories}:{locale:Locale;categories?:Record<CatalogKind,Pick<EquipmentCategory,"id"|"slug"|"name">[]>}) {
+  const t=getDictionary(locale);
+  return <header className={`site-header ${styles.header}`}>
+    {/* STAIGER_SITE_SWITCH */}<StaffSiteReturn locale={locale}/>
+    <div className={styles.utility}>
+      <Container className={styles.utilityInner}>
+        <div className={styles.contactLinks}>
+          <a className={styles.secondaryContact} href={`tel:${contacts.rentalsPhone.replaceAll(" ","")}`}><span>{t.nav.rentals}</span><b>{contacts.rentalsPhone}</b></a>
+          <a className={styles.primaryPhone} href={`tel:${contacts.salesPhone.replaceAll(" ","")}`}><span>{t.nav.sales}</span><b>{contacts.salesPhone}</b></a>
+          <a className={styles.secondaryContact} href={`mailto:${contacts.officeEmail}`}>{contacts.officeEmail}</a>
+        </div>
+        <Suspense fallback={null}><LanguageSwitcher locale={locale}/></Suspense>
+      </Container>
+    </div>
+    <div className={styles.mainBar}>
+      <Container className={styles.mainInner}>
+        <BrandWordmark locale={locale}/>
+        <Suspense fallback={null}><DesktopNavigation locale={locale} categories={categories}/></Suspense>
+        <div className={styles.headerActions}><EquipmentFavoritesTrigger locale={locale}/><Suspense fallback={null}><MobileNavigation locale={locale} categories={categories}/></Suspense></div>
+      </Container>
+    </div>
+  </header>;
+}
+export function SiteFooter({locale}:{locale:Locale}) { const t=getDictionary(locale);return <footer className="site-footer"><Container><div className="footer-main"><div className="footer-brand"><BrandWordmark locale={locale} footer/></div><div><h2>{t.footer.navigation}</h2><ul><li><Link href={hrefFor(locale,"")}>{t.nav.home}</Link></li><li><Link href={hrefFor(locale,"/about")}>{t.nav.about}</Link></li><li><Link href={hrefFor(locale,"/contacts")}>{t.nav.contacts}</Link></li><li><Link href={hrefFor(locale,"/service/mobile")}>{t.pages.mobileService}</Link></li></ul></div><div><h2>{t.footer.contacts}</h2><ul><li><a href={`tel:${contacts.rentalsPhone.replaceAll(" ","")}`}>{t.contact.rentals}: {contacts.rentalsPhone}</a></li><li><a href={`tel:${contacts.salesPhone.replaceAll(" ","")}`}>{t.contact.sales}: {contacts.salesPhone}</a></li><li><a href={`tel:${contacts.servicePhone.replaceAll(" ","")}`}>{t.contact.service}: {contacts.servicePhone}</a></li><li><a href={`tel:${contacts.mobileServicePhone.replaceAll(" ","")}`}>{t.contact.mobileService}: {contacts.mobileServicePhone}</a></li><li><a href={`mailto:${contacts.officeEmail}`}>{contacts.officeEmail}</a></li><li><a href={`mailto:${contacts.serviceEmail}`}>{contacts.serviceEmail}</a></li><li>{t.contact.sofia} · {t.contact.kardzhali}</li></ul></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} {brand.name} — {t.footer.rights}</span><div className="footer-bottom__links"><Link href={hrefFor(locale,"/legal/privacy")}>{t.footer.privacy}</Link><Link href={hrefFor(locale,"/legal/terms")}>{t.footer.terms}</Link><StaffAccessLink locale={locale} label={t.footer.staffAccess}/> </div></div></Container></footer>; }
+const businessNavigationTitle={
+  bg:"Открийте нашите решения",
+  en:"Explore our solutions",
+  el:"Ανακαλύψτε τις λύσεις μας",
+  sr:"Otkrijte naša rešenja"
+} as const;
+const businessIconPaths:Record<HeroSection,string>={
+  rentals:"M5 5h14a2 2 0 0 1 2 2v13H3V7a2 2 0 0 1 2-2Z M7 3v4 M17 3v4 M3 10h18 M8 15h3 M14 15h2",
+  sales:"M3 4h3l3 11h10l2-8H7 M10 20h.01 M18 20h.01 M10 20a1 1 0 1 0 0 .01 M18 20a1 1 0 1 0 0 .01",
+  service:"M14.7 6.3a5 5 0 0 0-6.4 6.4L3.8 17.2a2.1 2.1 0 0 0 3 3l4.5-4.5a5 5 0 0 0 6.4-6.4l-3.1 3.1-3-3 3.1-3.1Z",
+  transport:"M2 5h13v13H2z M15 10h4l3 4v4h-7 M5 18a2 2 0 1 0 4 0 M17 18a2 2 0 1 0 4 0",
+  projects:"M3 18h18 M5 17v-2a7 7 0 0 1 5-6.7V6h4v2.3A7 7 0 0 1 19 15v2 M10 8v5 M14 8v5"
+};
+function BusinessNavigation({locale}:{locale:Locale}){
+  const t=getDictionary(locale);
+  return <nav className="business-navigation" aria-label={businessNavigationTitle[locale]}>
+    <Container>
+      <div className="business-navigation__heading"><span aria-hidden="true"/><h2>{businessNavigationTitle[locale]}</h2></div>
+      <ul className="business-navigation__grid">
+        {HERO_SECTIONS.map(section=><li key={section}><Link href={hrefFor(locale,`/${section}`)} className="business-navigation__link">
+          <span className="business-navigation__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" focusable="false"><path d={businessIconPaths[section]}/></svg></span>
+          <span className="business-navigation__label">{t.nav[section]}</span>
+          <svg className="business-navigation__arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M4 10h12m-5-5 5 5-5 5"/></svg>
+        </Link></li>)}
+      </ul>
+    </Container>
+  </nav>;
+}
+const catalogueNotice={
+ bg:"Наличността и техническите характеристики се потвърждават при запитване. Част от изображенията са представителни.",
+ en:"Availability and technical details are confirmed on request. Some images are representative.",
+ el:"Η διαθεσιμότητα και τα τεχνικά στοιχεία επιβεβαιώνονται κατόπιν αιτήματος. Ορισμένες εικόνες είναι ενδεικτικές.",
+ sr:"Dostupnost i tehnički podaci potvrđuju se na upit. Pojedine slike su reprezentativne."
+} as const;
+function CatalogueNotice({locale}:{locale:Locale}){return <div className="public-catalogue-notice"><Container><p>{catalogueNotice[locale]}</p></Container></div>;}
+export async function SiteFrame({children,locale}:{children:ReactNode;locale:Locale}) { const cloud=await readEnabledCloudNavigation(locale),snapshot=cloud?null:await readLegacyCatalog(),t=getDictionary(locale);const pick=(kind:CatalogKind)=>(cloud?cloud[kind]:snapshot?legacyCategories(snapshot,kind,locale):[]).map(({id,slug,name})=>({id,slug,name}));const categories=cloud||snapshot?{sales:pick("sales"),rentals:pick("rentals")}:undefined;return <EquipmentSelectionDock key={locale} locale={locale}><a className="skip-link" href="#main-content">{t.labels.skipToContent}</a><SiteHeader locale={locale} categories={categories}/>{children}<BusinessNavigation locale={locale}/><CatalogueNotice locale={locale}/><SiteFooter locale={locale}/><BackToTop locale={locale}/><Suspense fallback={null}><MobileShortcutNavigation locale={locale}/></Suspense></EquipmentSelectionDock>; }

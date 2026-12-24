@@ -15,6 +15,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
     { label: "Всички машини", href: "/admin/workspace/machines", permission: "admin:read" },
     { label: "Продажба", href: "/admin/workspace/sales", permission: "admin:read" },
     { label: "Под наем", href: "/admin/workspace/rentals", permission: "admin:read" },
+    { label: "Чернови", href: "/admin/workspace/machine-drafts", permission: "content:draft" },
     { label: "Категории и спецификации", href: "/admin/workspace/categories", permission: "admin:read" },
     { label: "Наличност и календар", href: "/admin/workspace/availability", permission: "customers:manage" },
   ] },
@@ -25,6 +26,7 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
   ] },
   { label: "Деловодство", items: [{ label: "Служебен регистър", href: "/admin/workspace/register", permission: "registry:read" }] },
   { label: "Бизнес дейности", items: [
+    { label: "Имейл център", href: "/admin/workspace/email-center", permission: "customers:manage" },
     { label: "Клиенти", href: "/admin/workspace/customers", permission: "customers:manage" },
     { label: "Клиентски оферти и договори", href: "/admin/workspace/client-quotes", permission: "customers:manage" },
     { label: "Сервиз", href: "/admin/workspace/services", permission: "admin:read" },
@@ -102,5 +104,6 @@ export function visibleAdminNavigation(roles: readonly StaffRole[]): AdminNavGro
     items: group.items.filter((item) => (!item.permission || hasPermission(roles, item.permission)) && (!item.ownerOnly || roles.includes("owner"))),
   })).filter((group) => group.items.length > 0);
 }
+
 
 

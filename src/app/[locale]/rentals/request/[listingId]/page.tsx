@@ -5,8 +5,8 @@ import {hrefFor} from "@/lib/routes";
 import {listingUuid} from "@/lib/rental-requests/model";
 import {readEnabledCloudCatalog} from "@/services/cloud-catalog/ui-server";
 import {findCloudOffer} from "@/services/cloud-catalog/ui-model";
-import {RentalRequestForm} from "@/components/rental-request-form";
-import {rentalCopy} from "@/components/rental-request-copy";
+import {RentalRequestForm} from "@/components/requests/rental-request-form";
+import {rentalCopy} from "@/components/requests/rental-request-copy";
 export const dynamic="force-dynamic";
 export const metadata={title:"STAIGER BG | Rental enquiry",robots:{index:false,follow:true}};
 export default async function RentalRequestPage({params}:{params:Promise<{locale:string;listingId:string}>}){

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { nextGalleryIndex, galleryThumbnailScrollDelta } from "../../src/services/public-gallery-navigation.ts";
-const visual = readFileSync(new URL("../../src/components/visuals.tsx", import.meta.url), "utf8");
+const visual = readFileSync(new URL("../../src/components/shared/visuals.tsx", import.meta.url), "utf8");
 const css = readFileSync(new URL("../../src/app/globals.css", import.meta.url), "utf8");
 
 test("gallery navigation wraps in both directions and handles empty/single galleries", () => {
