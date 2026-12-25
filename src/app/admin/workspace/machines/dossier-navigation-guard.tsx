@@ -1,4 +1,5 @@
 "use client";
+import {confirmAction} from "@/lib/admin/confirm-action";
 
 import { useEffect, useRef, useState } from "react";
 import styles from "@/app/admin/admin.module.css";
@@ -23,16 +24,19 @@ export function DossierNavigationGuard({ externalDirty = false, externalLocked =
       if (authoritative) return;
       if (event.target instanceof HTMLFormElement) { dirtyForms.delete(event.target); setDirtyCount(dirtyForms.size); }
     };
-    const protectNavigation = (event: MouseEvent) => {
+    let bypass=false;
+    const protectNavigation = async (event: MouseEvent) => {
+      if(bypass)return;
       const target = event.target;
       if (!(target instanceof Element)) return;
       const anchor = target.closest("a[href]");
       if (anchor && externalLockedRef.current) { event.preventDefault(); event.stopPropagation(); return; }
       if (!anchor || ((authoritative || dirtyForms.size === 0) && !externalDirtyRef.current) || anchor.getAttribute("href")?.startsWith("#")) return;
-      if (!window.confirm("Имате незапазени промени. Да напуснете ли раздела без запис?")) {
-        event.preventDefault();
-        event.stopPropagation();
-      } else { dirtyForms.clear(); setDirtyCount(0); }
+      event.preventDefault();event.stopImmediatePropagation();
+      if(await confirmAction("Имате незапазени промени. Да напуснете ли раздела без запис?")){
+        dirtyForms.clear();setDirtyCount(0);bypass=true;
+        try{(anchor as HTMLElement).click();}finally{bypass=false;}
+      }
     };
     const protectUnload = (event: BeforeUnloadEvent) => {
       if ((authoritative || dirtyForms.size === 0) && !externalDirtyRef.current && !externalLockedRef.current) return;

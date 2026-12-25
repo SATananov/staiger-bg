@@ -1,0 +1,30 @@
+.dock {
+ position:fixed; bottom:0; left:0; right:0; z-index:9999;
+ display:flex; align-items:center; gap:12px; padding:6px 12px;
+ background:#102f51; color:#fff; border-top:1px solid #31516c;
+ box-shadow:0 -3px 12px #102f5126;
+}
+.label {font-size:.77rem;letter-spacing:.025em;white-space:nowrap;color:#c5d6e5}
+.items {display:flex;align-items:center;gap:7px;min-width:0;overflow-x:auto;padding:2px}
+.item {
+ display:flex;align-items:center;flex:none;max-width:290px;
+ border:1px solid #52718d;border-top:3px solid transparent;
+ border-radius:7px;background:#224766;color:#fff;overflow:hidden;
+}
+.item[data-active=true] {
+ background:#e2eef7;color:#123d60;border-color:#a9c5d9;border-top-color:#c92b3e;
+}
+.open,.close {
+ border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;
+}
+.open {display:flex;align-items:center;gap:8px;min-width:0;padding:5px 8px;text-align:left}
+.open svg {width:19px;height:19px;flex:none}
+.open span {display:grid;min-width:0;gap:1px}
+.open small,.open b {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.open small {font-size:.69rem;font-weight:600;opacity:.85}
+.open b {font-size:.81rem;font-weight:650}
+.close {padding:8px 10px;font-size:1.05rem}
+.open:hover,.close:hover {background:#ffffff18}
+.item[data-active=true] :is(.open,.close):hover {background:#c9dfef}
+.open:focus-visible,.close:focus-visible {outline:2px solid #ef5264;outline-offset:-3px}
+@media(max-width:600px){.label{display:none}.dock{padding:5px 7px}.item{max-width:220px}}

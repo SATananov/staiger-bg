@@ -1,4 +1,5 @@
 "use client";
+import {openFloatingDialog} from "@/lib/admin/floating-dialog";
 
 /* eslint @next/next/no-img-element: off -- Picker previews use the authenticated same-origin thumbnail endpoint. */
 
@@ -16,7 +17,7 @@ export function ReusableImagePicker({ machineId, rowVersion, images, attachActio
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const node = dialog.current;
-    if (open && node && !node.open) node.showModal();
+    if (open && node && !node.open) openFloatingDialog(node);
     if (!open && node?.open) node.close();
   }, [open]);
   const filtered = useMemo(() => images.filter((image) => {

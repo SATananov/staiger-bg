@@ -1,3 +1,5 @@
+import {RequestRowWindows} from "./request-row-windows";
+import {RequestPreview} from "./request-preview";
 import Image from "next/image";
 import {readOfferPreviews} from "../machines/offer-visual";
 import Link from "next/link";
@@ -13,7 +15,7 @@ const labels={new:"За обработка",quoted:"Създадена офер�
 const path="/admin/workspace/rental-requests";
 const countryName=(v:string|undefined)=>v&&["BG","GR","RS"].includes(v)?new Intl.DisplayNames(["bg"],{type:"region"}).of(v)||v:v||"";
 const day=(v:string)=>{const a=v?.split("-");return a?.length===3?a[2]+"."+a[1]+"."+a[0]:v||"—";};
-export default async function RentalRequests({searchParams}:{searchParams:Promise<{id?:string;status?:string;customer?:string;customerId?:string;offset?:string;error?:string;saved?:string}>}){
+export default async function RentalRequests({searchParams}:{searchParams:Promise<{reply?:string;id?:string;status?:string;customer?:string;customerId?:string;offset?:string;error?:string;saved?:string}>}){
  const staff=await requireStaffPage("customers:manage"),p=await searchParams;
  const status=p.status==="all"||p.status==="quoted"||p.status==="rejected"?p.status:"new";
  const offset=Math.max(0,Math.min(100000,Math.floor(Number(p.offset)||0)));
@@ -41,6 +43,8 @@ export default async function RentalRequests({searchParams}:{searchParams:Promis
  const previews=await readOfferPreviews(staff.client,[...machineByListing.values()]);
  const thumb=(listingId:string)=>{const machine=machineByListing.get(listingId);const preview=machine?previews.get(machine):undefined;
   return preview&&machine?`/api/admin/media/${preview.id}/preview?machineId=${machine}&variant=thumbnail`:null;};
+ const deliverySummary=await staff.client.rpc("admin_rental_reply_delivery",{p_action:"summary",p_id:null,p_data:{ids:rows.map(x=>x.id)}});
+ const deliveryStates=(deliverySummary.data??{}) as Record<string,string>;
  const listHref=(s:string)=>path+"?status="+s;
 
  return <AdminFrame signedIn staff={staff}><main className={ui.page}>
@@ -53,10 +57,10 @@ export default async function RentalRequests({searchParams}:{searchParams:Promis
   {p.saved&&<Feedback ok>Промяната е запазена.</Feedback>}
   <nav className={ui.tabs} aria-label="Статус на запитванията">{(["new","quoted","rejected","all"] as const).map(s=>
    <Link key={s} aria-current={status===s?"page":undefined} href={listHref(s)}>{s==="all"?"Всички":labels[s]}</Link>)}</nav>
-  {r&&<section className={ui.panel} aria-labelledby="request-detail">
+  {r&&<RequestPreview title={rentalReference(r.number)+" · "+r.payload.name} backUrl={listHref(status)} replyOnly={p.reply==="1"}><section className={ui.panel} aria-labelledby="request-detail">
    <div className={ui.detailHead}><div><p className={ui.eyebrow}>Избрано запитване</p>
     <h2 id="request-detail">{rentalReference(r.number)} · {r.payload.name}</h2></div>
-    <Link className={ui.secondary} href={listHref(status)}>Затвори прегледа</Link></div>
+    </div>
    <div className={ui.machine}><span className={ui.thumb}><Image src={thumb(r.listing_id)||"/images/brand/logo-master.svg"} width={84} height={58} unoptimized alt=""/></span>
     <div><strong>{r.model}</strong><small>{r.listing_code} · {labels[r.status]}</small></div></div>
    <dl className={ui.facts}>{[["Желан период",day(r.payload.start)+" – "+day(r.payload.end)],
@@ -66,7 +70,7 @@ export default async function RentalRequests({searchParams}:{searchParams:Promis
    <div className={ui.actions}>
     <Link className={ui.secondary} href={"/admin/workspace/availability?listing="+encodeURIComponent(r.listing_id)+"&date="+encodeURIComponent(r.payload.start)}>Календар на машината</Link>
     {r.quote_id&&<Link className={ui.primary} href={"/admin/workspace/client-quotes/"+r.quote_id}>Отвори офертата</Link>}
-    {r.status==="new"&&<RentalReply id={r.id} listingId={r.listing_id} number={rentalReference(r.number)} name={r.payload.name} code={r.listing_code}
+    {r.status==="new"&&<RentalReply autoOpen={p.reply==="1"} id={r.id} listingId={r.listing_id} number={rentalReference(r.number)} name={r.payload.name} code={r.listing_code}
      requestedStart={r.payload.start} requestedEnd={r.payload.end} email={r.payload.email} phone={r.payload.phone}
      replyLanguage={asReplyLanguage(r.payload.locale)} draft={draft}/>}
    </div>
@@ -93,15 +97,15 @@ export default async function RentalRequests({searchParams}:{searchParams:Promis
       <label>Причина<input name="reason" maxLength={1000} required/></label><button className={ui.danger}>Потвърди отказа</button></form>
     </details>
    </>}
-  </section>}
+  </section></RequestPreview>}
   <section className={ui.panel}><h2>Списък със запитвания</h2>
    {list.error?<p>Списъкът не е зареден.</p>:rows.length===0?<p>Няма запитвания по този филтър.</p>:
     <div className={ui.list}>{rows.map(x=><article className={ui.row} key={x.id}>
      <div className={ui.machine}><span className={ui.thumb}><Image src={thumb(x.listing_id)||"/images/brand/logo-master.svg"} width={84} height={58} unoptimized alt=""/></span>
       <div><strong>{x.model}</strong><small>{x.listing_code}</small></div></div>
      <div className={ui.info}><strong>{x.payload.name}</strong><small>{rentalReference(x.number)} · {day(x.payload.start)} – {day(x.payload.end)}</small></div>
-     <span className={ui.badge+" "+(x.status==="new"?ui.new:x.status==="rejected"?ui.rejected:ui.quoted)}>{labels[x.status]}</span>
-     <Link className={ui.secondary} href={path+"?id="+x.id+"&status="+status+"#request-detail"}>Преглед</Link>
+     <span style={x.status==="new"&&deliveryStates[x.id]==="sent"?{background:"#e2f2eb",color:"#225940"}:x.status==="new"&&deliveryStates[x.id]==="draft"?{background:"#fff0cd",color:"#765012"}:undefined} className={ui.badge+" "+(x.status==="new"?ui.new:x.status==="rejected"?ui.rejected:ui.quoted)}>{x.status==="new"&&deliveryStates[x.id]==="sent"?"Изпратено":x.status==="new"&&deliveryStates[x.id]==="draft"?"Чернова":labels[x.status]}</span>
+     <RequestRowWindows key={x.id} row={x} status={status}/>
     </article>)}</div>}
    <nav className={ui.pagination} aria-label="Страници">{offset>0&&<Link className={ui.secondary} href={listHref(status)+"&offset="+Math.max(0,offset-100)}>← Предишни</Link>}
     {rows.length===100&&<Link className={ui.secondary} href={listHref(status)+"&offset="+(offset+100)}>Следващи →</Link>}</nav>

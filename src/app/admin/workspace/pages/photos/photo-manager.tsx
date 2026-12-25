@@ -1,4 +1,5 @@
 "use client";
+import {confirmAction} from "@/lib/admin/confirm-action";
 import Image from "next/image";
 import {useState} from "react";
 import {photoSlots,type PhotoSlot} from "@/lib/site-content/photo-slots";
@@ -22,7 +23,7 @@ export function PhotoManager({initial,canPublish}:{initial:Record<PhotoSlot,Phot
   finally {setBusy(null);}
  }
  async function update(slot:PhotoSlot,action:"publish"|"remove") {
-  if(action==="remove"&&!window.confirm("Да премахнем ли черновата и публикуваната снимка?"))return;
+  if(action==="remove"&&!await confirmAction("Да премахнем ли черновата и публикуваната снимка?"))return;
   setBusy(slot);setMessage("");
   try {
    const response=await fetch("/api/admin/site-about-photo",{method:"PUT",headers:{"Content-Type":"application/json"},

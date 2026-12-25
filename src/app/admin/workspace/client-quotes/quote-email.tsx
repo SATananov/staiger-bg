@@ -1,4 +1,5 @@
 "use client";
+import {openFloatingDialog} from "@/lib/admin/floating-dialog";
 import {useRef,useState,type FormEvent} from "react";
 import styles from "./quote-email.module.css";
 
@@ -26,7 +27,7 @@ export function QuoteEmail({email,number,language,contract,draft}:{email:string|
   requestAnimationFrame(()=>window.print());
  }
  return <>
-  <button type="button" onClick={()=>dialog.current?.showModal()}>{w.button}</button>
+  <button type="button" onClick={()=>openFloatingDialog(dialog.current)}>{w.button}</button>
   <dialog ref={dialog} className={styles.dialog} aria-labelledby="quote-email-title">
    <form onSubmit={openMail}>
     <h2 id="quote-email-title">{w.title}</h2><p>{w.help}</p>

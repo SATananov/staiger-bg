@@ -1,4 +1,6 @@
 "use client";
+import {openFloatingDialog} from "@/lib/admin/floating-dialog";
+import {confirmAction} from "@/lib/admin/confirm-action";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { MAX_EDITOR_PNG_BYTES, maskPoint, paintMask, pushMaskHistory, validEditorDimensions, type MaskBrush, type MaskPoint } from "@/services/media/studio-mask-edit";
 import type { StudioPreset } from "@/services/media/studio-preview-settings";
@@ -48,7 +50,7 @@ export function MaskEditor(props:Props){
   const [view,setView]=useState<View>("result"),[pan,setPan]=useState(false),[zoom,setZoom]=useState(1);
   const [history,setHistory]=useState({undo:0,redo:0});
   const [dimensions,setDimensions]=useState({width:1,height:1});
-  useEffect(()=>{const d=dialog.current;if(d&&!d.open)d.showModal();return()=>{if(d?.open)d.close();};},[]);
+  useEffect(()=>{const d=dialog.current;if(d&&!d.open)openFloatingDialog(d);return()=>{if(d?.open)d.close();};},[]);
   useEffect(()=>{
     const controller=new AbortController();let disposed=false;let url="";
     async function init(){try{
@@ -68,7 +70,7 @@ export function MaskEditor(props:Props){
   function updateHistory(s:Session){setHistory({undo:s.undo.length,redo:s.redo.length});dirty.current=true;}
   function repaint(next:View=view){const s=session.current,c=canvas.current;if(s&&c)draw(c,s,next);}
   function schedulePaint(){if(frame.current!==null)return;frame.current=requestAnimationFrame(()=>{frame.current=null;repaint();});}
-  function close(){if(!dirty.current||window.confirm("Да отхвърлите ли непотвърдените корекции?"))props.onClose();}
+  async function close(){if(!dirty.current||await confirmAction("Да отхвърлите ли непотвърдените корекции?"))props.onClose();}
   function showCursor(e:PointerEvent<HTMLCanvasElement>){const ring=cursor.current,s=session.current;if(!ring||!s)return;
     if(pan||view==="original"){ring.style.display="none";return;}
     const rect=e.currentTarget.getBoundingClientRect();const diameter=brush.size*rect.width/s.width;

@@ -97,3 +97,6 @@
   .dialog { max-height: 92dvh; }
   .dialogHead, .dialogBody, .dialogFooter { padding: 10px 12px; }
 }
+
+/* floating-reply-header */
+.dialogHead { display:none !important; }

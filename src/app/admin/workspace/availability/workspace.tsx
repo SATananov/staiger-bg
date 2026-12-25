@@ -1,4 +1,5 @@
 "use client";
+import {openFloatingDialog} from "@/lib/admin/floating-dialog";
 import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
 import {MachineThumbnail,type MachinePreview} from "../machines/machine-thumbnail";
@@ -63,9 +64,9 @@ function EditDialog({machine,today,entries,close}:{machine:CalendarMachine;today
  const datesReady=!!start&&(!needsEnd||!!end);
  const suggestion=canSuggest&&datesReady?suggestFreePeriod(machine,entries,start,end):null;
  const shifted=!!suggestion&&suggestion.start!==start;
- useEffect(()=>{const dialog=ref.current;if(dialog&&!dialog.open)dialog.showModal();},[]);
- return <dialog ref={ref} className={styles.dialog} onClose={close}>
-  <header><h2>{machine.code}</h2><button type="button" onClick={()=>ref.current?.close()} aria-label="Затвори">×</button></header>
+ useEffect(()=>{const dialog=ref.current;if(dialog&&!dialog.open)openFloatingDialog(dialog);},[]);
+ return <dialog ref={ref} className={styles.dialog} aria-label={machine.code} onClose={close}>
+  
   <p>{machine.title}</p>
   <form action={saveCalendarEvent} className={styles.form}>
    <input type="hidden" name="listing" value={machine.listing_id??""}/>
@@ -99,7 +100,7 @@ function EditDialog({machine,today,entries,close}:{machine:CalendarMachine;today
       (labels[status]??status)+" · "+dateText(start||null)+" – "+(end?dateText(end):"без крайна дата")}</small>
     <small>{override?"С ръчен приоритет.":"Календарен запис без ръчен приоритет."} Записът се проверява при запазване.</small>
    </div>
-   <button className={styles.primary} disabled={(status==="available"&&active.length>0)||
+   <button className={styles.primary+" "+styles.calendarSave} disabled={(status==="available"&&active.length>0)||
     (canSuggest&&(!suggestion||shifted||((status==="reserved"||status==="rented")&&!end)))}>
     Запази календарния запис
    </button>

@@ -37,3 +37,6 @@
 .page :is(a,button,summary,input,select):focus-visible{outline:2px solid #2269a2;outline-offset:3px}
 @media(max-width:850px){.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.row>a{justify-self:start}.facts{grid-template-columns:1fr 1fr}}
 @media(max-width:520px){.panel{padding:12px}.row,.facts{grid-template-columns:1fr}.form{display:grid}.header,.detailHead{align-items:flex-start}.actions{align-items:stretch}.tabs a{min-height:36px;padding:6px 9px}}
+
+.rowActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+@media(min-width:851px){.row{grid-template-columns:minmax(150px,1.3fr) minmax(140px,1.2fr) auto auto}}

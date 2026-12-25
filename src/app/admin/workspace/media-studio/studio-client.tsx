@@ -1,4 +1,6 @@
 "use client";
+import {openFloatingDialog} from "@/lib/admin/floating-dialog";
+import {confirmAction} from "@/lib/admin/confirm-action";
 
 /* eslint @next/next/no-img-element: off -- same-origin authorized routes stream private originals and derivatives. */
 
@@ -139,10 +141,10 @@ export function MediaStudioClient(props: Props) {
     }
   }
 
-  function navigatePhoto(id: string) {
+  async function navigatePhoto(id: string) {
     if (saveInFlight.current) return;
     if (id === props.sourceId) return;
-    if (dirty && !window.confirm("Имате незапазени настройки. Да смените снимката и да ги отхвърлите?")) return;
+    if (dirty && !await confirmAction("Имате незапазени настройки. Да смените снимката и да ги отхвърлите?")) return;
     if (dirty) discardCurrentChanges();
     router.push(`/admin/workspace/media-studio?machineId=${encodeURIComponent(props.machineId)}&assetId=${encodeURIComponent(id)}${mode === "studio" ? "&mode=studio" : ""}`);
   }
@@ -179,9 +181,9 @@ export function MediaStudioClient(props: Props) {
     setMaskReady(Boolean(studioMaskToken.current));
   }
 
-  function changeMode(next: "branded" | "studio") {
+  async function changeMode(next: "branded" | "studio") {
     if (next === mode || saveInFlight.current) return;
-    if (dirty && !window.confirm("Имате незапазен преглед или настройки. Да смените режима?")) return;
+    if (dirty && !await confirmAction("Имате незапазен преглед или настройки. Да смените режима?")) return;
     if (dirty && mode === "branded") setSettings({ ...DEFAULT_BRANDING_SETTINGS });
     invalidatePreview();
     if (!rememberStudio) setStudioSettings({ ...DEFAULT_STUDIO_SETTINGS });
@@ -224,7 +226,7 @@ export function MediaStudioClient(props: Props) {
 
   useEffect(() => {
     const dialog = viewerDialog.current;
-    if (viewerImage && dialog && !dialog.open) dialog.showModal();
+    if (viewerImage && dialog && !dialog.open) openFloatingDialog(dialog);
     else if (!viewerImage && dialog?.open) dialog.close();
   }, [viewerImage]);
 
@@ -320,7 +322,7 @@ export function MediaStudioClient(props: Props) {
     if (saveInFlight.current) return;
     if (mode === "studio" && action === "save") {
       if (!props.studioPersistenceReady || busy !== null || previewKind !== "temporary" || previewStale || !studioMaskToken.current || !studioPreviewSha.current || (props.requiresConfirmation && !confirmUnclassified)) return;
-      if (!window.confirm("Проверих целия кадър, машината е автентична и желая да запазя частна студийна версия. Публикуване няма да се извърши.")) return;
+      if (!await confirmAction("Проверих целия кадър, машината е автентична и желая да запазя частна студийна версия. Публикуване няма да се извърши.")) return;
     }
     if (action === "preview" || action === "save") {
       if (action === "save") previewRevision.current += 1;
@@ -403,7 +405,7 @@ export function MediaStudioClient(props: Props) {
 
   async function openStudioVersion(id:string) {
     if(!props.studioPersistenceReady||saveInFlight.current||busy!==null||!id||(props.requiresConfirmation&&!confirmUnclassified))return;
-    if(dirty&&!window.confirm("Да отхвърлите ли текущите настройки и да отворите запазената студийна версия?"))return;
+    if(dirty&&!await confirmAction("Да отхвърлите ли текущите настройки и да отворите запазената студийна версия?"))return;
     clearAutoRefresh();previewRevision.current+=1;activePreview.current?.abort();activePreview.current=null;
     saveInFlight.current=true;setBusy("save");setMessage("");setSavedNotice("");
     try {
@@ -421,9 +423,9 @@ export function MediaStudioClient(props: Props) {
     finally{saveInFlight.current=false;if(mounted.current)setBusy(null);}
   }
 
-  function cancel() {
+  async function cancel() {
     if (saveInFlight.current) return;
-    if (dirty && !window.confirm("Имате незапазени настройки или преглед. Да напуснете ли студиото?")) return;
+    if (dirty && !await confirmAction("Имате незапазени настройки или преглед. Да напуснете ли студиото?")) return;
     if (dirty) discardCurrentChanges();
     router.push(props.returnTo);
   }
@@ -449,9 +451,9 @@ export function MediaStudioClient(props: Props) {
     setSavedNotice("");
   }
 
-  function selectExistingVariant(id: string) {
+  async function selectExistingVariant(id: string) {
     if (saveInFlight.current || id === selectedExistingId) return;
-    if (dirty && !window.confirm("Имате незапазени настройки или преглед. Да отхвърлите промените и да отворите запазената версия?")) return;
+    if (dirty && !await confirmAction("Имате незапазени настройки или преглед. Да отхвърлите промените и да отворите запазената версия?")) return;
     if (dirty) discardCurrentChanges();
     previewRevision.current += 1;
     activePreview.current?.abort();

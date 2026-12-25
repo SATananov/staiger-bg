@@ -1,0 +1,17 @@
+.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.host{display:contents}
+.preview{padding:0!important}
+.body{padding:18px;display:grid;gap:14px;color:#18384e}
+.body h2,.body p,.facts{margin:0}
+.eyebrow{font-size:.78rem;font-weight:700;color:#305c7a}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.facts div{background:#edf3f7;border-radius:8px;padding:10px}
+.facts dt{font-size:.8rem;color:#496174}
+.facts dd{margin:4px 0 0;font-weight:650;overflow-wrap:anywhere}
+.body details{border-top:1px solid #d5e0e8;padding-top:10px}
+.body summary{cursor:pointer;font-weight:650;color:#17476b}
+.message{white-space:pre-wrap;overflow-wrap:anywhere}
+.error{color:#a42234;font-size:.8rem}
+
+.hosted{display:contents}
+.hosted > button,.hosted > .host > button{display:none}
