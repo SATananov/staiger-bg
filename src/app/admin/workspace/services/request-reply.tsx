@@ -1,4 +1,5 @@
 "use client";
+import {confirmAction} from "@/lib/admin/confirm-action";
 import {useRef,useState} from "react";
 import {saveServiceRequestReply} from "./request-reply-action";
 import ui from "./request-reply.module.css";
@@ -31,10 +32,10 @@ export function ServiceRequestReply({orderId,number,context,open=false}:{orderId
  const mailOk=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
  const current=date+"|"+time+"|"+language;
  const ready=!!date&&!!message.trim()&&generatedFor===current;
- function generate(){
+ async function generate(){
   if(!date)return;
   const text=serviceReplyText(language,context.name,number,date,time).message;
-  if(message&&message!==text&&!window.confirm("Да заменим ли текущия текст с ново предложение?"))return;
+  if(message&&message!==text&&!await confirmAction("Да заменим ли текущия текст с ново предложение?"))return;
   setMessage(text);setSubject(serviceReplyText(language,context.name,number,date,time).subject);setGeneratedFor(current);setCopyStatus("");
  }
  async function copy(){
@@ -50,7 +51,7 @@ export function ServiceRequestReply({orderId,number,context,open=false}:{orderId
   <form action={saveServiceRequestReply} className={ui.form}>
    <input type="hidden" name="order_id" value={orderId}/>
    <div className={ui.grid}>
-    <label>Език на отговора<select name="language" value={language} onChange={e=>{const next=asReplyLanguage(e.target.value);if(message&&!window.confirm("Да сменим езика и да генерираме нов текст?"))return;setLanguage(next);setMessage("");setSubject(serviceReplyText(next,context.name,number,"","").subject);setGeneratedFor("");setCopyStatus("");}}>{replyLanguages.map(code=><option key={code} value={code}>{replyLanguageNames[code]}</option>)}</select></label>
+    <label>Език на отговора<select name="language" value={language} onChange={async e=>{const next=asReplyLanguage(e.target.value);if(message&&!await confirmAction("Да сменим езика и да генерираме нов текст?"))return;setLanguage(next);setMessage("");setSubject(serviceReplyText(next,context.name,number,"","").subject);setGeneratedFor("");setCopyStatus("");}}>{replyLanguages.map(code=><option key={code} value={code}>{replyLanguageNames[code]}</option>)}</select></label>
     <label>Предложена дата *<input name="date" type="date" required value={date} onChange={e=>setDate(e.target.value)}/></label>
     <label>Час по желание<input name="time" type="time" value={time} onChange={e=>setTime(e.target.value)}/></label>
     <label>Имейл<input name="email" type="email" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label>

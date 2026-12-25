@@ -1,4 +1,5 @@
 "use client";
+import {openFloatingDialog} from "@/lib/admin/floating-dialog";
 import {useState,useRef} from "react";
 import {generateInvitationLink} from "./invitation-link-action";
 import styles from "../admin.module.css";
@@ -26,7 +27,7 @@ export function InvitationLinkButton({id,email}:{id:string;email:string}){
   catch{setMessage("Маркирайте и копирайте връзката от полето.");}
  }
  return <>
-  <button type="button" className={styles.secondary} onClick={()=>dialog.current?.showModal()}>Еднократна връзка</button>
+  <button type="button" className={styles.secondary} onClick={()=>openFloatingDialog(dialog.current)}>Еднократна връзка</button>
   <dialog ref={dialog} className={styles.dialog} onClose={close}>
    <h2>Лична връзка за активиране</h2><p>{email}</p>
    <p>Изпратете връзката лично на получателя. Тя дава достъп до активиране на профила. При изтекъл линк генерирайте нов.</p>

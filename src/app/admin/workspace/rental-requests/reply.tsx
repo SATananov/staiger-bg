@@ -1,4 +1,9 @@
 "use client";
+import {RentalDelivery} from "./rental-delivery";
+import {useEffect} from "react";
+import {isRestoringWindowFields} from "@/lib/admin/window-session";
+import {confirmAction} from "@/lib/admin/confirm-action";
+import {openFloatingDialog} from "@/lib/admin/floating-dialog";
 import {useActionState,useRef,useState} from "react";
 import {saveRentalReply,type ReplyState} from "./reply-action";
 import ui from "./reply.module.css";
@@ -14,10 +19,21 @@ function whatsappNumber(value:string){
 }
 const displayDay=(v:string)=>v.split("-").reverse().join(".");
 const initial:ReplyState={status:"idle",message:""};
-export function RentalReply({id,listingId,number,name,code,requestedStart,requestedEnd,email:originalEmail,phone:originalPhone,replyLanguage,draft}:{
- id:string;listingId:string;number:string;name:string;code:string;requestedStart:string;requestedEnd:string;email:string;phone:string;replyLanguage?:ReplyLanguage;draft:RentalReplyDraft|null
+export function RentalReply({listMode=false,autoOpen=false,id,listingId,number,name,code,requestedStart,requestedEnd,email:originalEmail,phone:originalPhone,replyLanguage,draft}:{
+ listMode?:boolean;autoOpen?:boolean;id:string;listingId:string;number:string;name:string;code:string;requestedStart:string;requestedEnd:string;email:string;phone:string;replyLanguage?:ReplyLanguage;draft:RentalReplyDraft|null
 }){
  const dialog=useRef<HTMLDialogElement>(null),body=useRef<HTMLTextAreaElement>(null);
+ const trigger=useRef<HTMLButtonElement>(null);
+ useEffect(()=>{
+  if(!autoOpen||!dialog.current)return;
+  trigger.current?.focus();
+  openFloatingDialog(dialog.current);
+  const url=new URL(location.href);
+  if(url.searchParams.has("reply")){
+   url.searchParams.delete("reply");
+   history.replaceState(history.state,"",url);
+  }
+ },[autoOpen,id]);
  const [state,action,pending]=useActionState(saveRentalReply,initial);
  const [language,setLanguage]=useState<ReplyLanguage>(asReplyLanguage(draft?.language??replyLanguage));
  const [start,setStart]=useState(draft?.proposed_start??""),[end,setEnd]=useState(draft?.proposed_end??"");
@@ -28,10 +44,30 @@ export function RentalReply({id,listingId,number,name,code,requestedStart,reques
  const [generatedFor,setGeneratedFor]=useState(draft?.language?draft.proposed_start+"|"+draft.proposed_end+"|"+draft.language:"");
  const current=start+"|"+end+"|"+language;
  const ready=!!start&&!!end&&end>=start&&!!message.trim()&&generatedFor===current;
- function generate(){
+ async function resetReplyFromDraft(){
+  const lang=asReplyLanguage(draft?.language??replyLanguage);
+  const from=draft?.proposed_start??"",to=draft?.proposed_end??"";
+  setLanguage(lang);setStart(from);setEnd(to);
+  setEmail(draft?.email??originalEmail);setPhone(draft?.phone??originalPhone);
+  setSubject(draft?.subject??rentalReplyText(lang,name,code,"","").subject);
+  setMessage(draft?.message??"");
+  setGeneratedFor(draft?.language?from+"|"+to+"|"+draft.language:"");setNotice("");
+ }
+ function newReply(){
+  if(!dialog.current)return;
+  // Do not discard an already open or minimized window.
+  if(dialog.current.open)return;
+  const next=asReplyLanguage(replyLanguage);
+  setLanguage(next);setStart("");setEnd("");
+  setEmail(originalEmail);setPhone(originalPhone);
+  setSubject(rentalReplyText(next,name,code,"","").subject);
+  setMessage("");setGeneratedFor("");setNotice("");
+  openFloatingDialog(dialog.current);
+ }
+ async function generate(){
   if(!start||!end||end<start)return;
   const text=rentalReplyText(language,name,code,start,end).message;
-  if(message&&message!==text&&!window.confirm("Да заменим ли текущия текст?"))return;
+  if(message&&message!==text&&!await confirmAction("Да заменим ли текущия текст?"))return;
   setMessage(text);setSubject(rentalReplyText(language,name,code,start,end).subject);setGeneratedFor(current);setNotice("");
  }
  async function copy(){
@@ -39,9 +75,9 @@ export function RentalReply({id,listingId,number,name,code,requestedStart,reques
   catch{body.current?.focus();body.current?.select();setNotice("Текстът е маркиран. Натиснете Ctrl+C.");}
  }
  return <>
-  <button type="button" className={ui.primary} onClick={()=>dialog.current?.showModal()}>Отговор до клиента</button>
-  <dialog ref={dialog} className={ui.dialog} aria-labelledby="rental-reply-title">
-   <div className={ui.dialogHead}><h2 id="rental-reply-title">Отговор до клиента · {number}</h2>
+  <button ref={trigger} type="button" className={ui.primary} onClick={listMode?()=>openFloatingDialog(dialog.current):newReply}>{listMode?"Отговор":"Нов отговор"}</button>
+  <dialog data-rental-window-id={id} data-rental-window-kind="reply" onClose={resetReplyFromDraft} ref={dialog} className={ui.dialog} aria-labelledby={"rental-reply-title-"+id}>
+   <div className={ui.dialogHead}><h2 id={"rental-reply-title-"+id}>Отговор до клиента · {number}</h2>
     <button type="button" className={ui.secondary} onClick={()=>dialog.current?.close()}>Затвори</button></div>
    <div className={ui.dialogBody}>
    <div className={ui.intro}><p>Желан период · {displayDay(requestedStart)} – {displayDay(requestedEnd)}</p>
@@ -51,7 +87,7 @@ export function RentalReply({id,listingId,number,name,code,requestedStart,reques
    <form id="rental-reply-form" action={action} className={ui.form}>
     <input type="hidden" name="id" value={id}/>
     <div className={ui.grid}>
-     <label>Език на отговора<select name="language" value={language} onChange={e=>{const next=asReplyLanguage(e.target.value);if(message&&!window.confirm("Да сменим езика и да генерираме нов текст?"))return;setLanguage(next);setMessage("");setSubject(rentalReplyText(next,name,code,"","").subject);setGeneratedFor("");setNotice("");}}>{replyLanguages.map(code=><option key={code} value={code}>{replyLanguageNames[code]}</option>)}</select></label>
+     <label>Език на отговора<select name="language" value={language} onChange={async e=>{const next=asReplyLanguage(e.target.value);if(isRestoringWindowFields()){setLanguage(next);return;}if(message&&!await confirmAction("Да сменим езика и да генерираме нов текст?"))return;setLanguage(next);setMessage("");setSubject(rentalReplyText(next,name,code,"","").subject);setGeneratedFor("");setNotice("");}}>{replyLanguages.map(code=><option key={code} value={code}>{replyLanguageNames[code]}</option>)}</select></label>
      <label>Предложено начало<input type="date" name="start" required value={start} onChange={e=>setStart(e.target.value)}/></label>
      <label>Предложен край<input type="date" name="end" required min={start||undefined} value={end} onChange={e=>setEnd(e.target.value)}/></label>
      <label>Имейл<input type="email" name="email" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label>
@@ -66,6 +102,8 @@ export function RentalReply({id,listingId,number,name,code,requestedStart,reques
    {notice&&<p role="status">{notice}</p>}
    </div>
    <div className={ui.dialogFooter}>
+    <RentalDelivery id={id} hasDraft={!!draft} fields={{start,end,email,phone,subject,message,language}}
+     onDeleted={()=>{setMessage("");setGeneratedFor("");setNotice("");}}/>
     <div className={ui.actions}>
      <button type="submit" form="rental-reply-form" className={ui.primary} disabled={!ready||pending}>Запази черновата</button>
      <button type="button" className={ui.secondary} disabled={!message.trim()} onClick={copy}>Копирай текста</button>

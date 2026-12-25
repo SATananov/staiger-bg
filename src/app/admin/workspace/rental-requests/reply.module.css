@@ -71,3 +71,32 @@
   .dialogHead,.dialogBody,.dialogFooter { padding: 12px 14px; }
   .dialogFooter p { display: none; }
 }
+
+/* Compact reply editor */
+.dialog { width: min(760px, calc(100vw - 28px)); max-height: 88dvh; }
+.dialogHead { padding: 12px 18px; }
+.dialogBody { gap: 10px; padding: 12px 18px; }
+.intro { gap: 2px; }
+.dialog .intro p, .dialog .dialogFooter p { font-size: .84rem; line-height: 1.4; }
+.form, .grid { gap: 9px 12px; }
+.form label { gap: 4px; }
+.form :is(input, select, textarea) {
+  width: 100%; min-width: 0; min-height: 38px; padding: 7px 10px;
+  border: 1px solid #bdcbd5; border-radius: 8px; background: white;
+  color: #12334d; font: inherit; font-weight: 400; box-sizing: border-box;
+}
+.form select { cursor: pointer; }
+.form textarea { min-height: 88px; }
+.dialogFooter { padding: 10px 18px; gap: 6px; }
+.dialogFooter .actions:empty { display: none; }
+.dialogFooter p { font-size: .78rem !important; }
+.dialog :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid #2269a2; outline-offset: 2px;
+}
+@media (max-width: 640px) {
+  .dialog { max-height: 92dvh; }
+  .dialogHead, .dialogBody, .dialogFooter { padding: 10px 12px; }
+}
+
+/* floating-reply-header */
+.dialogHead { display:none !important; }

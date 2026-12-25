@@ -1,4 +1,5 @@
 "use client";
+import {confirmAction} from "@/lib/admin/confirm-action";
 import {useState} from "react";
 import {useAdminLocale} from "@/lib/admin/admin-locale-context";
 import styles from "@/app/admin/admin.module.css";
@@ -50,9 +51,9 @@ export function AccordionEditor({machineId,initial,version,baseVersion,stale,own
    <div className={css.actions}>
      <button className={styles.button} name="action" value="save" disabled={stale||!items.length}>{t("Запази чернова")}</button>
      {owner&&version>0&&<button className={styles.secondary} name="action" value="publish" formNoValidate disabled={stale||dirty}
-       onClick={e=>{if(!window.confirm(t("Да публикуваме ли запазената чернова?")))e.preventDefault();}}>{t("Публикувай запазената чернова")}</button>}
+       onClick={async e=>{e.preventDefault();const b=e.currentTarget;if(await confirmAction(t("Да публикуваме ли запазената чернова?")))b.form?.requestSubmit(b);}}>{t("Публикувай запазената чернова")}</button>}
      {version>0&&<button className={styles.secondary} name="action" value="discard" formNoValidate
-       onClick={e=>{if(!window.confirm(t("Да откажем ли черновата?")))e.preventDefault();}}>{t("Откажи черновата")}</button>}
+       onClick={async e=>{e.preventDefault();const b=e.currentTarget;if(await confirmAction(t("Да откажем ли черновата?")))b.form?.requestSubmit(b);}}>{t("Откажи черновата")}</button>}
    </div>
    {dirty&&<p className={css.hint}>{t("Има незапазени промени.")}</p>}
  </form>;

@@ -1,4 +1,5 @@
 "use client";
+import {openFloatingDialog} from "@/lib/admin/floating-dialog";
 import {useRef,useState,type FormEvent} from "react";
 import {useRouter} from "next/navigation";
 import {STAFF_ROLE_OPTIONS} from "@/lib/admin/staff-display";
@@ -29,7 +30,7 @@ export function InvitationCreateDialog({email="",role=""}:{email?:string;role?:S
  }
  function close(){if(busy)return;setUrl("");setMessage("");}
  return <>
-  <button type="button" className={email?styles.secondary:styles.button} onClick={()=>dialog.current?.showModal()}>{email?"Нова покана":"+ Покани служител"}</button>
+  <button type="button" className={email?styles.secondary:styles.button} onClick={()=>openFloatingDialog(dialog.current)}>{email?"Нова покана":"+ Покани служител"}</button>
   <dialog ref={dialog} className={styles.dialog} onCancel={e=>{if(busy)e.preventDefault();}} onClose={close}>
    <h2>Покана за служител</h2>
    {url?<><p>Копирайте личната връзка и я изпратете на получателя по Viber или друг доверен канал. Тя се използва еднократно.</p>

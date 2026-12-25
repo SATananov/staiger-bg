@@ -1,4 +1,5 @@
 "use client";
+import {openFloatingDialog} from "@/lib/admin/floating-dialog";
 
 /* eslint @next/next/no-img-element: off -- same-origin authorized endpoints serve private image derivatives. */
 
@@ -29,13 +30,14 @@ export function PrivateGalleryPreview({ src, alt, items, itemIndex }: {
 
   useEffect(() => {
     const node = dialog.current;
-    if (opened && node && !node.open) node.showModal();
+    if (opened && node && !node.open) openFloatingDialog(node);
     else if (!opened && node?.open) node.close();
   }, [opened]);
 
   useEffect(() => {
     if (!opened) return;
     const move = (event: KeyboardEvent) => {
+      if(!dialog.current?.contains(document.activeElement))return;
       if (event.key === "ArrowRight" && selectedIndex < galleryItems.length - 1) {
         event.preventDefault();
         setSelectedIndex((index) => Math.min(index + 1, galleryItems.length - 1));
@@ -56,7 +58,7 @@ export function PrivateGalleryPreview({ src, alt, items, itemIndex }: {
         <span aria-hidden="true">Увеличи</span>
       </button>
     </div>
-    <dialog ref={dialog} className="machine-gallery-lightbox" aria-label={selected?.caption ?? alt} style={{ position: "fixed", inset: 0, width: "min(94vw, 1100px)", maxWidth: "94vw", maxHeight: "92dvh", margin: "auto", padding: 0, border: "1px solid rgba(255,255,255,.2)", borderRadius: 12, background: "#041d39", color: "#fff", overflow: "auto", boxShadow: "0 20px 70px rgba(0,0,0,.45)" }} onCancel={(event) => { event.preventDefault(); setOpened(false); }} onClick={(event) => { if (event.target === event.currentTarget) setOpened(false); }}>
+    <dialog ref={dialog} className="machine-gallery-lightbox" aria-label={selected?.caption ?? alt} style={{ position: "fixed", inset: 0, width: "min(94vw, 1100px)", maxWidth: "94vw", maxHeight: "92dvh", margin: "auto", padding: 0, border: "1px solid rgba(255,255,255,.2)", borderRadius: 12, background: "#041d39", color: "#fff", overflow: "auto", boxShadow: "0 20px 70px rgba(0,0,0,.45)" }} onCancel={(event) => { event.preventDefault(); setOpened(false); }}>
       <div className="machine-gallery-lightbox__content" style={{ position: "relative", padding: 16 }}>
         <button type="button" className="machine-gallery-lightbox__close" style={{ position: "absolute", zIndex: 2, top: 20, right: 20, width: 44, height: 44, border: "1px solid rgba(255,255,255,.5)", borderRadius: 8, background: "#041d39", color: "#fff", fontSize: 28, lineHeight: 1 }} onClick={() => setOpened(false)} aria-label="Затвори снимката">×</button>
         {selected && <>

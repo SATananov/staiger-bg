@@ -1,3 +1,7 @@
+import {RequestRowWindows} from "./request-row-windows";
+import {RequestPreview} from "./request-preview";
+import Image from "next/image";
+import {readOfferPreviews} from "../machines/offer-visual";
 import Link from "next/link";
 import {requireStaffPage} from "@/lib/admin/access";
 import {AdminFrame,Feedback} from "@/app/admin/admin-ui";
@@ -11,7 +15,7 @@ const labels={new:"За обработка",quoted:"Създадена офер�
 const path="/admin/workspace/rental-requests";
 const countryName=(v:string|undefined)=>v&&["BG","GR","RS"].includes(v)?new Intl.DisplayNames(["bg"],{type:"region"}).of(v)||v:v||"";
 const day=(v:string)=>{const a=v?.split("-");return a?.length===3?a[2]+"."+a[1]+"."+a[0]:v||"—";};
-export default async function RentalRequests({searchParams}:{searchParams:Promise<{id?:string;status?:string;customer?:string;customerId?:string;offset?:string;error?:string;saved?:string}>}){
+export default async function RentalRequests({searchParams}:{searchParams:Promise<{reply?:string;id?:string;status?:string;customer?:string;customerId?:string;offset?:string;error?:string;saved?:string}>}){
  const staff=await requireStaffPage("customers:manage"),p=await searchParams;
  const status=p.status==="all"||p.status==="quoted"||p.status==="rejected"?p.status:"new";
  const offset=Math.max(0,Math.min(100000,Math.floor(Number(p.offset)||0)));
@@ -32,40 +36,79 @@ export default async function RentalRequests({searchParams}:{searchParams:Promis
  if(selectedRow?.id===chosen&&!selectedRow.archived)options.unshift(selectedRow);
  const exact=options.filter(c=>c.name.trim().toLocaleLowerCase()===r?.payload.name.trim().toLocaleLowerCase());
  const suggested=options.some(c=>c.id===chosen)?chosen:exact.length===1?exact[0].id:"";
+
+ const listingIds=[...new Set([...rows.map(x=>x.listing_id),...(r?[r.listing_id]:[])])].filter(x=>listingUuid.test(x));
+ const {data:listingData}=listingIds.length?await staff.client.from("listings").select("id,machine_id").in("id",listingIds):{data:[]};
+ const machineByListing=new Map<string,string>((listingData??[]).map(x=>[x.id,x.machine_id as string] as const));
+ const previews=await readOfferPreviews(staff.client,[...machineByListing.values()]);
+ const thumb=(listingId:string)=>{const machine=machineByListing.get(listingId);const preview=machine?previews.get(machine):undefined;
+  return preview&&machine?`/api/admin/media/${preview.id}/preview?machineId=${machine}&variant=thumbnail`:null;};
+ const deliverySummary=await staff.client.rpc("admin_rental_reply_delivery",{p_action:"summary",p_id:null,p_data:{ids:rows.map(x=>x.id)}});
+ const deliveryStates=(deliverySummary.data??{}) as Record<string,string>;
+ const listHref=(s:string)=>path+"?status="+s;
+
  return <AdminFrame signedIn staff={staff}><main className={ui.page}>
-  <header className={ui.header}><div><p>Бизнес дейности / Наеми</p><h1>Запитвания за наем</h1><p>Проверете периода и наличността преди да подготвите оферта.</p></div>
-   <Link href="/admin/workspace/rentals">Към наемите</Link></header>
+  <header className={ui.header}><div><p className={ui.eyebrow}>Бизнес дейности / Наеми</p><h1>Запитвания за наем</h1>
+   <p>Прегледайте периода, проверете наличността и подгответе оферта.</p></div>
+   <Link className={ui.secondary} href="/admin/workspace/availability">Наличност и календар</Link></header>
   {reply?.error&&<Feedback>Черновата на отговора временно не е достъпна. Проверете миграцията.</Feedback>}
   {(list.error||detail.error||customers?.error)&&<Feedback>Данните временно не са достъпни. Проверете миграцията и правата.</Feedback>}
   {p.error&&<Feedback>Действието не е изпълнено. Проверете избрания клиент и статуса.</Feedback>}
   {p.saved&&<Feedback ok>Промяната е запазена.</Feedback>}
-  <nav className={ui.tabs}>{(["new","quoted","rejected","all"] as const).map(s=><Link key={s} aria-current={status===s?"page":undefined} href={path+"?status="+s}>{s==="all"?"Всички":labels[s]}</Link>)}</nav>
-  {r&&<section className={ui.panel}><div className={ui.header}><h2>{rentalReference(r.number)} · {labels[r.status]}</h2>
-   <RentalReply id={r.id} listingId={r.listing_id} number={rentalReference(r.number)} name={r.payload.name} code={r.listing_code}
-    requestedStart={r.payload.start} requestedEnd={r.payload.end} email={r.payload.email} phone={r.payload.phone} replyLanguage={asReplyLanguage(r.payload.locale)} draft={draft}/>
-   <Link href={"/admin/workspace/availability?listing="+encodeURIComponent(r.listing_id)+"&date="+encodeURIComponent(r.payload.start)}>Календар на тази машина</Link></div>
-   <dl className={ui.facts}>{[["Машина",[r.model,r.listing_code].filter(Boolean).join(" · ")],["Клиент",r.payload.name],["Език на отговор",replyLanguageNames[asReplyLanguage(r.payload.locale)]],["Желан период",day(r.payload.start)+" – "+day(r.payload.end)],["Контакт",[r.payload.phone,r.payload.email].filter(Boolean).join(" · ")],["Място",[countryName(r.payload.country),r.payload.city,r.payload.address].filter(Boolean).join(", ")],["Услуги",[r.payload.transport?"Транспорт":"",r.payload.operator?"Оператор":""].filter(Boolean).join(" · ")||"Без допълнителни услуги"]].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v||"—"}</dd></div>)}</dl>
-   {r.payload.notes&&<p>{r.payload.notes}</p>}
-   {r.quote_id&&<Link href={"/admin/workspace/client-quotes/"+r.quote_id}>Отвори офертата →</Link>}
-   {r.rejection_reason&&<p>Причина: {r.rejection_reason}</p>}
+  <nav className={ui.tabs} aria-label="Статус на запитванията">{(["new","quoted","rejected","all"] as const).map(s=>
+   <Link key={s} aria-current={status===s?"page":undefined} href={listHref(s)}>{s==="all"?"Всички":labels[s]}</Link>)}</nav>
+  {r&&<RequestPreview title={rentalReference(r.number)+" · "+r.payload.name} backUrl={listHref(status)} replyOnly={p.reply==="1"}><section className={ui.panel} aria-labelledby="request-detail">
+   <div className={ui.detailHead}><div><p className={ui.eyebrow}>Избрано запитване</p>
+    <h2 id="request-detail">{rentalReference(r.number)} · {r.payload.name}</h2></div>
+    </div>
+   <div className={ui.machine}><span className={ui.thumb}><Image src={thumb(r.listing_id)||"/images/brand/logo-master.svg"} width={84} height={58} unoptimized alt=""/></span>
+    <div><strong>{r.model}</strong><small>{r.listing_code} · {labels[r.status]}</small></div></div>
+   <dl className={ui.facts}>{[["Желан период",day(r.payload.start)+" – "+day(r.payload.end)],
+    ["Контакт",[r.payload.phone,r.payload.email].filter(Boolean).join(" · ")],
+    ["Място",[countryName(r.payload.country),r.payload.city,r.payload.address].filter(Boolean).join(", ")]].map(([k,v])=>
+    <div key={k}><dt>{k}</dt><dd>{v||"—"}</dd></div>)}</dl>
+   <div className={ui.actions}>
+    <Link className={ui.secondary} href={"/admin/workspace/availability?listing="+encodeURIComponent(r.listing_id)+"&date="+encodeURIComponent(r.payload.start)}>Календар на машината</Link>
+    {r.quote_id&&<Link className={ui.primary} href={"/admin/workspace/client-quotes/"+r.quote_id}>Отвори офертата</Link>}
+    {r.status==="new"&&<RentalReply autoOpen={p.reply==="1"} id={r.id} listingId={r.listing_id} number={rentalReference(r.number)} name={r.payload.name} code={r.listing_code}
+     requestedStart={r.payload.start} requestedEnd={r.payload.end} email={r.payload.email} phone={r.payload.phone}
+     replyLanguage={asReplyLanguage(r.payload.locale)} draft={draft}/>}
+   </div>
+   <details className={ui.disclosure}><summary>Допълнителни данни</summary>
+    <dl className={ui.facts}><div><dt>Език на отговор</dt><dd>{replyLanguageNames[asReplyLanguage(r.payload.locale)]}</dd></div>
+     <div><dt>Услуги</dt><dd>{[r.payload.transport?"Транспорт":"",r.payload.operator?"Оператор":""].filter(Boolean).join(" · ")||"Без допълнителни услуги"}</dd></div></dl>
+    {r.payload.notes&&<p className={ui.notes}>{r.payload.notes}</p>}
+    {r.rejection_reason&&<p>Причина: {r.rejection_reason}</p>}
+   </details>
    {r.status==="new"&&<>
-    <p>Желаният период е ориентировъчен. Създаването на оферта не потвърждава резервация.</p>
-    <form method="get" className={ui.search}><input type="hidden" name="id" value={r.id}/><label>Търси клиент<input name="customer" defaultValue={query}/></label><button>Търси</button></form>
-    <p><Link href={"/admin/workspace/customers/new?rentalRequest="+r.id}>Създай клиентско досие от запитването</Link></p>
-    <form action={handleRentalRequest} className={ui.form}><input type="hidden" name="id" value={r.id}/><input type="hidden" name="action" value="quote"/>
-     <label>Клиентско досие<select name="customer_id" defaultValue={suggested} required><option value="">Изберете клиент</option>{options.map(c=><option key={c.id} value={c.id}>{c.name} · {c.number}</option>)}</select></label>
-     <label>Език на офертата<select name="language" defaultValue={({bg:"bg-BG",en:"en-GB",el:"el-GR",sr:"sr-Latn-RS"} as Record<string,string>)[r.payload.locale]||"bg-BG"}>
-      <option value="bg-BG">Български</option><option value="en-GB">English</option><option value="el-GR">Ελληνικά</option><option value="sr-Latn-RS">Srpski</option></select></label>
-     <button>Създай чернова на оферта</button></form>
-    <details><summary>Откажи запитването</summary><form action={handleRentalRequest} className={ui.form}>
-     <input type="hidden" name="id" value={r.id}/><input type="hidden" name="action" value="reject"/>
-     <label>Причина<input name="reason" maxLength={1000} required/></label><button>Потвърди отказа</button></form></details>
+    <details className={ui.disclosure} open={!!p.customer||undefined}><summary>Подготви оферта</summary>
+     <p>Офертата остава чернова и не потвърждава резервация.</p>
+     <form method="get" className={ui.form}><input type="hidden" name="id" value={r.id}/><input type="hidden" name="status" value={status}/>
+      <label>Търси клиент<input name="customer" defaultValue={query}/></label><button className={ui.secondary}>Търси</button></form>
+     <p><Link className={ui.secondary} href={"/admin/workspace/customers/new?rentalRequest="+r.id}>Създай клиентско досие</Link></p>
+     <form action={handleRentalRequest} className={ui.form}><input type="hidden" name="id" value={r.id}/><input type="hidden" name="action" value="quote"/>
+      <label>Клиентско досие<select name="customer_id" defaultValue={suggested} required><option value="">Изберете клиент</option>{options.map(c=><option key={c.id} value={c.id}>{c.name} · {c.number}</option>)}</select></label>
+      <label>Език на офертата<select name="language" defaultValue={({bg:"bg-BG",en:"en-GB",el:"el-GR",sr:"sr-Latn-RS"} as Record<string,string>)[r.payload.locale]||"bg-BG"}>
+       <option value="bg-BG">Български</option><option value="en-GB">English</option><option value="el-GR">Ελληνικά</option><option value="sr-Latn-RS">Srpski</option></select></label>
+      <button className={ui.primary}>Създай чернова на оферта</button></form>
+    </details>
+    <details className={ui.disclosure}><summary>Откажи запитването</summary>
+     <form action={handleRentalRequest} className={ui.form}><input type="hidden" name="id" value={r.id}/><input type="hidden" name="action" value="reject"/>
+      <label>Причина<input name="reason" maxLength={1000} required/></label><button className={ui.danger}>Потвърди отказа</button></form>
+    </details>
    </>}
-  </section>}
-  <section className={ui.panel}><h2>Запитвания</h2>{list.error?<p>Списъкът не е зареден.</p>:rows.length===0?<p>Няма запитвания по този филтър.</p>:rows.map(x=>
-   <article className={ui.row} key={x.id}><div><strong>{rentalReference(x.number)}</strong> · {x.payload.name}<small>{x.model} · {day(x.payload.start)} – {day(x.payload.end)}</small></div>
-   <span>{labels[x.status]}</span><Link href={path+"?id="+x.id+"&status="+status}>Преглед</Link></article>)}
-   <nav className={ui.tabs}>{offset>0&&<Link href={path+"?status="+status+"&offset="+Math.max(0,offset-100)}>← Предишни</Link>}
-    {rows.length===100&&<Link href={path+"?status="+status+"&offset="+(offset+100)}>Следващи →</Link>}</nav></section>
+  </section></RequestPreview>}
+  <section className={ui.panel}><h2>Списък със запитвания</h2>
+   {list.error?<p>Списъкът не е зареден.</p>:rows.length===0?<p>Няма запитвания по този филтър.</p>:
+    <div className={ui.list}>{rows.map(x=><article className={ui.row} key={x.id}>
+     <div className={ui.machine}><span className={ui.thumb}><Image src={thumb(x.listing_id)||"/images/brand/logo-master.svg"} width={84} height={58} unoptimized alt=""/></span>
+      <div><strong>{x.model}</strong><small>{x.listing_code}</small></div></div>
+     <div className={ui.info}><strong>{x.payload.name}</strong><small>{rentalReference(x.number)} · {day(x.payload.start)} – {day(x.payload.end)}</small></div>
+     <span style={x.status==="new"&&deliveryStates[x.id]==="sent"?{background:"#e2f2eb",color:"#225940"}:x.status==="new"&&deliveryStates[x.id]==="draft"?{background:"#fff0cd",color:"#765012"}:undefined} className={ui.badge+" "+(x.status==="new"?ui.new:x.status==="rejected"?ui.rejected:ui.quoted)}>{x.status==="new"&&deliveryStates[x.id]==="sent"?"Изпратено":x.status==="new"&&deliveryStates[x.id]==="draft"?"Чернова":labels[x.status]}</span>
+     <RequestRowWindows key={x.id} row={x} status={status}/>
+    </article>)}</div>}
+   <nav className={ui.pagination} aria-label="Страници">{offset>0&&<Link className={ui.secondary} href={listHref(status)+"&offset="+Math.max(0,offset-100)}>← Предишни</Link>}
+    {rows.length===100&&<Link className={ui.secondary} href={listHref(status)+"&offset="+(offset+100)}>Следващи →</Link>}</nav>
+  </section>
  </main></AdminFrame>;
 }

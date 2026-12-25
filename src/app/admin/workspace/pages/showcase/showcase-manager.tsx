@@ -1,4 +1,5 @@
 "use client";
+import {confirmAction} from "@/lib/admin/confirm-action";
 import Image from "next/image";
 import {useState} from "react";
 import {type ShowcaseSlot} from "@/lib/site-content/showcase";
@@ -23,7 +24,7 @@ export function ShowcaseManager({initial,canPublish,slots}:{initial:Record<Showc
   finally {setBusy(null);}
  }
  async function update(slot:ShowcaseSlot,action:"publish"|"remove") {
-  if(action==="remove"&&!window.confirm("Да премахнем ли черновата и публикуваната снимка?"))return;
+  if(action==="remove"&&!await confirmAction("Да премахнем ли черновата и публикуваната снимка?"))return;
   setBusy(slot);setMessage("");
   try {
    const response=await fetch("/api/admin/site-showcase-photo",{method:"PUT",headers:{"Content-Type":"application/json"},

@@ -1,0 +1,14 @@
+.box{border-top:1px solid #cbd6df;margin-top:12px;padding-top:12px;color:#18384e}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.box button,.box select{font:inherit;border:1px solid #b8cbd9;border-radius:8px;background:white;color:#17476b;padding:8px 12px;min-height:38px}
+.box button{cursor:pointer;font-weight:650}
+.box button:disabled{opacity:.55;cursor:not-allowed}
+.box button:hover:not(:disabled){background:#e8f1f8}
+.box button.danger{color:#a42234;border-color:#d6a5af}
+.confirm,.record{background:#f1f5f8;border-radius:9px;padding:12px;margin-top:10px}
+.confirm label{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.box p{margin:8px 0}
+.history{margin-top:12px}
+.history summary{cursor:pointer;font-weight:650;color:#17476b}
+.record{display:grid;gap:6px;justify-items:start}
+.message{white-space:pre-wrap;overflow-wrap:anywhere}

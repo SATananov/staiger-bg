@@ -394,3 +394,16 @@
 .dialog .primary {
   min-height: 44px;
 }
+.dialog .calendarSave {
+  background:#123d60;
+  color:#fff;
+  border-color:#123d60;
+}
+.dialog .calendarSave:hover:not(:disabled) {
+  background:#0b2d49;
+  border-color:#0b2d49;
+}
+.dialog .calendarSave:focus-visible {
+  outline:2px solid #2269a2;
+  outline-offset:3px;
+}

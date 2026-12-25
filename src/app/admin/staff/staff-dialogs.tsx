@@ -1,4 +1,5 @@
 "use client";
+import {openFloatingDialog} from "@/lib/admin/floating-dialog";
 import { useRef, useState, type ReactNode } from "react";
 import { staffRoleLabel } from "@/lib/admin/staff-display";
 import { eligibleRoles, resultingRoles, type RoleOperation, type StaffRow, type StaffDetails } from "@/lib/admin/staff-workspace";
@@ -12,7 +13,7 @@ import styles from "../admin.module.css";
 function Modal({label,title,children,primary=false,onClose}:{label:string;title:string;children:ReactNode;primary?:boolean;onClose?:()=>void}) {
   const dialog=useRef<HTMLDialogElement>(null);
   return <>
-    <button className={primary?styles.button:styles.secondary} type="button" onClick={()=>dialog.current?.showModal()}>{label}</button>
+    <button className={primary?styles.button:styles.secondary} type="button" onClick={()=>openFloatingDialog(dialog.current)}>{label}</button>
     <dialog ref={dialog} className={styles.dialog} aria-label={title} onClose={onClose}>
       <div className={styles.staffDialogHeader}><h2>{title}</h2><button className={styles.secondary} type="button" aria-label="Затвори" onClick={()=>dialog.current?.close()}>×</button></div>
       {children}
