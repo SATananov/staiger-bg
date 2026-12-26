@@ -1,3 +1,4 @@
+import {processInquiryReplies} from "@/lib/email-center/inquiry-reply-worker";
 import {timingSafeEqual} from "node:crypto";
 import {NextResponse,type NextRequest} from "next/server";
 import {createSupabaseServiceClient} from "@/lib/supabase/service";
@@ -31,6 +32,8 @@ export async function POST(request:NextRequest){
    const finish=await db.rpc("email_center_finish",{p_id:job.id,p_lease:job.lease,p_provider:provider,p_error:error,p_retry:retry});
    return !finish.error&&finish.data===true;
   }));
-  return respond(results.every(Boolean)?200:503,{claimed:results.length,recorded:results.filter(Boolean).length});
+  const replies=await processInquiryReplies();
+  return respond(results.every(Boolean)?200:503,{claimed:results.length,recorded:results.filter(Boolean).length,replies});
  }catch{return respond(503,{error:"worker_unavailable"});}
 }
+
