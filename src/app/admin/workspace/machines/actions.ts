@@ -63,6 +63,7 @@ export async function saveMachineDossier(form: FormData): Promise<void> {
     redirect(machineId ? `/admin/workspace/machines/${machineId}?error=${reason}` : `/admin/workspace/machines?error=${reason}`);
   }
   revalidatePath("/admin/workspace/machines");
+  if (!machineId && form.get("afterSave") === "gallery") redirect(`/admin/workspace/machines/${data[0].machine_id}?saved=1&tab=gallery`);
   redirect(`/admin/workspace/machines/${data[0].machine_id}?saved=1`);
 }
 

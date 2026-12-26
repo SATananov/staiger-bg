@@ -1,0 +1,14 @@
+.tabs{display:flex;align-items:center;gap:6px;flex:1 1 50%;min-width:0;overflow-x:auto;padding:2px;scrollbar-width:thin}
+.group{display:flex;align-items:center;gap:7px;flex:none;border:1px solid #52718d;border-radius:7px;background:#224766;color:#e5eff8;padding:8px 10px;font:inherit;font-size:.8rem;font-weight:650;cursor:pointer;white-space:nowrap}
+.group[data-current=true]{background:#e2eef7;color:#123d60;border-color:#a9c5d9;box-shadow:inset 0 3px #c92b3e}
+.dot{width:7px;height:7px;border-radius:50%;background:#83a6bf}
+.group[data-current=true] .dot{background:#bd2338}
+.popup{position:fixed;z-index:10020;width:252px;max-width:calc(100vw - 16px);max-height:55vh;overflow:auto;background:#fff;color:#123b60;border:1px solid #adc1d2;border-radius:10px;padding:8px;box-shadow:0 6px 24px #102f5140}
+.popup strong{display:block;padding:7px 9px;border-bottom:1px solid #d5e0e9;font-size:.85rem}
+.row{display:flex;align-items:center;border-radius:6px;margin-top:3px}
+.row[data-current=true]{background:#e2eef7;box-shadow:inset 3px 0 #c92b3e}
+.go,.close{border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.go{flex:1;text-align:left;padding:9px;font-size:.85rem}
+.close{padding:7px 10px;font-size:1rem}
+.go:hover,.close:hover,.row:hover{background:#dceaf4}
+.group:focus-visible,.go:focus-visible,.close:focus-visible{outline:2px solid #c92b3e;outline-offset:-2px}

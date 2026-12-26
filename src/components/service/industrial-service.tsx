@@ -39,7 +39,7 @@ export function IndustrialService({locale,content}:{locale:Locale;content:PageTe
   <div className={styles.published}><Image src={"/api/public-showcase-photos?page=service&slot="+slot} alt={alt} fill unoptimized sizes="(max-width: 760px) 100vw, 55vw" onError={()=>setFailed(old=>({...old,[slot]:true}))}/></div>:null;
  const phone="tel:"+contacts.servicePhone.replaceAll(" ","");
  const requestUrl=(kind="maintenance")=>hrefFor(locale,"/service/request")+"?kind="+kind;
- const mobileIndex=content.sections.findIndex(s=>/мобил|mobile|κινητό|mobil/i.test(s.heading));
+ const mobileIndex=content.sections.length>2?2:-1;
  const mobile=mobileIndex>=0?content.sections[mobileIndex]:null;
  return <div className={styles.layout}>
   <header className={styles.hero}>

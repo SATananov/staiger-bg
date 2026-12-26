@@ -11,6 +11,7 @@ const messages: Record<string, readonly [string,string,string]> = {
     "Μηχανήματα",
     "Mašine"
   ],
+  "Снимки на каталога": ["Catalogue photos","Φωτογραφίες καταλόγου","Fotografije kataloga"],
   "Всички машини": [
     "All machines",
     "Όλα τα μηχανήματα",

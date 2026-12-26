@@ -16,10 +16,12 @@ import { DeferredCloudCategories, DeferredCloudMachines } from "@/components/cat
 import { cloudCoverCandidates } from "@/services/cloud-catalog/cover-candidates";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
+import {publishedHero} from "@/lib/site-content/hero-public";
+import {homeSectionOrder} from "@/lib/site-content/home-layout";
 import type { Locale } from "@/config/locales";
 import type { CatalogKind, EquipmentCategory } from "@/types/equipment";
-import { HeroSlider } from "@/components/site/hero-slider";
+import { HeroSliderServer as HeroSlider } from "@/components/site/hero-slider-server";
 import { MachineExperience } from "@/components/catalog/machine-experience";
 import { relatedCatalogMachines } from "@/services/industrial-machine";
 import { BrandPlaceholder } from "@/components/shared/visuals";
@@ -90,16 +92,17 @@ async function HomePageContent({locale}:{locale:Locale}) {
   const rentals=homeCategoryTeasers(navigation?navigationCategories("rentals"):(snapshot?legacyCategories(snapshot,"rentals",locale):getCategories("rentals",locale)),"rentals");
   const featured=snapshot?[...selectOffers(snapshot,"rentals").filter(o=>reviewedPhotos(o).length).slice(0,4),...selectOffers(snapshot,"sales").filter(o=>reviewedPhotos(o).length).slice(0,4)]:[];
   const featuredMachines=featured.map(o=>offerCardMachine(o,locale));
-  return <>
-  <section className="section section--rentals"><Container><SectionHeading title={t.labels.rentalsTitle}/>{navigation?<HomeCloudCategories categories={rentals} locale={locale}/>:<CategoryCollection categories={rentals} locale={locale}/>}<div className={styles.categoryAction}><p>{visualCopy[locale].representative}</p><Button href={hrefFor(locale,"/rentals")} variant="secondary">{t.actions.rentals} →</Button></div></Container></section>
-  <section className="section section--soft section--sales"><Container><SectionHeading title={t.labels.salesTitle}/>{navigation?<HomeCloudCategories categories={sales} locale={locale} className="category-grid--featured"/>:<CategoryCollection categories={sales} locale={locale} className="category-grid--featured"/>}<div className={styles.categoryAction}><p>{visualCopy[locale].representative}</p><Button href={hrefFor(locale,"/sales")}>{t.actions.sales} →</Button></div></Container></section>
-  {navigation&&<Suspense fallback={null}><HomeCloudFeatured locale={locale}/></Suspense>}
-  {featuredMachines.length>0&&<section className="section"><Container><SectionHeading title={snapshot?legacyLabels[locale].featured:t.home.latest}/><MachineCollection machines={featuredMachines} locale={locale}/></Container></section>}
-  <section className="section section--navy"><Container><SectionHeading title={t.home.services}/><div className={styles.services}>{services.map(s=><Link className={styles.service} key={s.id} href={hrefFor(locale,s.href)}><Image src={homeServiceImage(s.id)} alt="" fill sizes="(max-width: 720px) 100vw, 33vw" unoptimized/><div className={styles.serviceCopy}><h3>{s.title}</h3><p>{s.description}</p><span>{t.actions.learnMore} →</span></div></Link>)}</div><p className={styles.serviceNote}>{visualCopy[locale].representative}</p></Container></section>
-  <section className="section section--soft public-why"><Container><SectionHeading title={publicCopy[locale].why} lead={publicCopy[locale].whyLead}/><div className={styles.aboutStory}><div className={styles.aboutPhoto}><Image src="/images/demo/slides/rentals.webp" alt="" fill sizes="(max-width: 720px) 100vw, 50vw" unoptimized/><span>{visualCopy[locale].representative}</span></div><div className={styles.aboutText}><p className={styles.aboutLead}>{t.home.aboutLead}</p><h3>{t.brand.slogan}</h3><p>{t.home.intro}</p><div className={styles.aboutActions}><Button href={hrefFor(locale,"/about")} variant="secondary">{t.nav.about} →</Button><Button href={hrefFor(locale,"/contacts")}>{t.actions.contact} →</Button></div></div></div></Container></section></>;
+  const layout=await publishedHero();
+  const order=homeSectionOrder(layout?.content);
+  const blocks={
+   rentals: (<section className="section section--rentals"><Container><SectionHeading title={t.labels.rentalsTitle}/>{navigation?<HomeCloudCategories categories={rentals} locale={locale}/>:<CategoryCollection categories={rentals} locale={locale}/>}<div className={styles.categoryAction}><p>{visualCopy[locale].representative}</p><Button href={hrefFor(locale,"/rentals")} variant="secondary">{t.actions.rentals} →</Button></div></Container></section>),
+   sales: (<section className="section section--soft section--sales"><Container><SectionHeading title={t.labels.salesTitle}/>{navigation?<HomeCloudCategories categories={sales} locale={locale} className="category-grid--featured"/>:<CategoryCollection categories={sales} locale={locale} className="category-grid--featured"/>}<div className={styles.categoryAction}><p>{visualCopy[locale].representative}</p><Button href={hrefFor(locale,"/sales")}>{t.actions.sales} →</Button></div></Container></section>),
+   featured: (<>{navigation&&<Suspense fallback={null}><HomeCloudFeatured locale={locale}/></Suspense>}{featuredMachines.length>0&&<section className="section"><Container><SectionHeading title={snapshot?legacyLabels[locale].featured:t.home.latest}/><MachineCollection machines={featuredMachines} locale={locale}/></Container></section>}</>),
+   services: (<section className="section section--navy"><Container><SectionHeading title={t.home.services}/><div className={styles.services}>{services.map(s=><Link className={styles.service} key={s.id} href={hrefFor(locale,s.href)}><Image src={homeServiceImage(s.id)} alt="" fill sizes="(max-width: 720px) 100vw, 33vw" unoptimized/><div className={styles.serviceCopy}><h3>{s.title}</h3><p>{s.description}</p><span>{t.actions.learnMore} →</span></div></Link>)}</div><p className={styles.serviceNote}>{visualCopy[locale].representative}</p></Container></section>),
+   about: (<section className="section section--soft public-why"><Container><SectionHeading title={publicCopy[locale].why} lead={publicCopy[locale].whyLead}/><div className={styles.aboutStory}><div className={styles.aboutPhoto}><Image src="/images/demo/slides/rentals.webp" alt="" fill sizes="(max-width: 720px) 100vw, 50vw" unoptimized/><span>{visualCopy[locale].representative}</span></div><div className={styles.aboutText}><p className={styles.aboutLead}>{t.home.aboutLead}</p><h3>{t.brand.slogan}</h3><p>{t.home.intro}</p><div className={styles.aboutActions}><Button href={hrefFor(locale,"/about")} variant="secondary">{t.nav.about} →</Button><Button href={hrefFor(locale,"/contacts")}>{t.actions.contact} →</Button></div></div></div></Container></section>)
+  };
+  return <>{order.map(key=><Fragment key={key}>{blocks[key]}</Fragment>)}</>;
 }
-
-
 
 export function HomePage({locale}:{locale:Locale}) {
   return <main id="main-content" className={styles.home}><HeroSlider locale={locale}/><HomeFinder locale={locale}/><Suspense fallback={<section className="section section--rentals"><Container><CatalogLoading locale={locale}/></Container></section>}><HomePageContent locale={locale}/></Suspense></main>;

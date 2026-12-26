@@ -1,6 +1,7 @@
 "use client";
 import {confirmAction} from "@/lib/admin/confirm-action";
-import {useEffect,useState} from "react";
+import {Suspense,useEffect,useState} from "react";
+import {SectionTabs} from "./section-tabs";
 import {usePathname,useRouter} from "next/navigation";
 import {readWindows,clearWindows,removeWindow,restoreLocal,setPendingWindow,type WindowRecord} from "@/lib/admin/window-session";
 import ui from "./window-dock.module.css";
@@ -103,6 +104,7 @@ export function WindowDock(){
  }
 
  return <aside aria-label="Минимизирани прозорци" className={ui.dock}>
+  <Suspense fallback={null}><SectionTabs/></Suspense>
   <strong className={ui.label}>Прозорци</strong>
   <div className={ui.items}>
    {openDialogs.map(({node,title,focused},index)=><div key={"open-"+index} className={ui.item} data-active={focused} data-window-switcher="true">

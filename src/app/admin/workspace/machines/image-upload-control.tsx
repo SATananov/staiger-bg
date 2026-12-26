@@ -25,12 +25,13 @@ function messageFor(payload: Record<string, unknown>, status: number): { message
 export function ImageUploadControl({ machineId }: { machineId: string }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<UploadFeedback[]>([]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const files = Array.from(inputRef.current?.files ?? []);
+    const files = [...Array.from(inputRef.current?.files ?? []), ...Array.from(cameraRef.current?.files ?? [])];
     if (files.length === 0 || busy) return;
     setBusy(true);
     const outcomes: UploadFeedback[] = [];
@@ -59,14 +60,19 @@ export function ImageUploadControl({ machineId }: { machineId: string }) {
       setFeedback([...outcomes]);
     }
     if (inputRef.current) inputRef.current.value = "";
+    if (cameraRef.current) cameraRef.current.value = "";
     setBusy(false);
     router.refresh();
   }
 
   return <form className={styles.actions} onSubmit={submit}>
     <label className={styles.field}>Добави едно или повече изображения
-      <input ref={inputRef} className={styles.control} type="file" multiple accept=".jpg,.jpeg,.png,.webp,.gif,.heic,image/jpeg,image/png,image/webp,image/gif,image/heic" disabled={busy}/>
+      <input ref={inputRef} className={styles.control} type="file" multiple accept="image/jpeg,image/png,image/webp" disabled={busy}/>
     </label>
+    <label className={styles.field}>Снимай с телефона
+      <input ref={cameraRef} className={styles.control} type="file" accept="image/*" capture="environment" disabled={busy}/>
+    </label>
+    <p className={styles.muted}>Изберете снимки или използвайте камерата, след което натиснете „Качи избраните изображения“. Обработка в Медийното студио не е необходима.</p>
     <p className={styles.muted}>JPEG, PNG и WebP · до 20 MB и 40 megapixel. Оригиналът остава непроменен; се създават WebP визуализации и миниатюри. GIF и HEIC се отхвърлят без преобразуване.</p>
     <button className={styles.secondary} type="submit" disabled={busy}>{busy ? "Качване…" : "Качи избраните изображения"}</button>
     {feedback.length > 0 && <ul aria-live="polite">{feedback.map((item, index) => <li key={`${item.name}-${index}`}><strong>{item.name}:</strong> {item.message}</li>)}</ul>}

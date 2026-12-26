@@ -1,0 +1,27 @@
+.workspace{display:grid;gap:1.5rem;color:#173652}
+.header,.resultHeader,.actions{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.header h1,.header p,.resultHeader h2,.body h3{margin:0}
+.header p{margin-top:.45rem;color:#50657a}
+.eyebrow{font-size:.75rem;font-weight:800;letter-spacing:.13em;color:#a91c30!important}
+.search{display:flex;align-items:end;gap:.8rem;background:#fff;border:1px solid #d5dfe8;border-radius:12px;padding:1rem;flex-wrap:wrap}
+.search label{display:grid;gap:.4rem;flex:1;min-width:190px;font-weight:650}
+.search input{border:1px solid #bccbd8;border-radius:7px;padding:.7rem;font:inherit;width:100%;background:#fff;color:#173652}
+.search button,.outline{border-radius:8px;padding:.7rem 1rem;font:inherit;font-weight:700;cursor:pointer;text-decoration:none}
+.search button{background:#123b60;color:white;border:1px solid #123b60}
+.outline{display:inline-flex;align-items:center;justify-content:center;color:#123b60;background:white;border:1px solid #bccbd8}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:1rem}
+.card,.selected{background:#fff;border:1px solid #d5dfe8;border-radius:12px;overflow:hidden}
+.card{display:flex;flex-direction:column}
+.photo{height:160px;background:#e8eef4;display:flex;align-items:center;justify-content:center;color:#52677b;font-size:.85rem}
+.photo>span{display:block;width:100%;height:100%}
+.photo img{width:100%;height:100%;object-fit:contain}
+.body{padding:1rem;display:grid;gap:.65rem;flex:1}
+.body small{color:#536b81;font-weight:700}
+.body h3{font-size:1.1rem;overflow-wrap:anywhere}
+.tags{display:flex;gap:.35rem;flex-wrap:wrap}
+.tags span{background:#e8eff6;color:#21496b;border-radius:20px;padding:.25rem .6rem;font-size:.78rem;font-weight:650}
+.selected{padding:1.2rem;display:grid;gap:.8rem;border-top:3px solid #b31b31}
+.selected h2{margin:0}
+.actions{justify-content:flex-start}
+.outline:focus-visible,.search button:focus-visible{outline:2px solid #b31b31;outline-offset:3px}
+@media(max-width:600px){.search button{width:100%}.photo{height:180px}}

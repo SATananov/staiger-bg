@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import type {HeroDocument} from "@/lib/site-content/hero-content";
 import styles from "./industrial-home.module.css";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -17,7 +18,7 @@ const labels={
   el:{section:"Δείτε την ενότητα"},
   sr:{section:"Pogledajte sekciju"}
 } as const;
-export function HeroSlider({locale}:{locale:Locale}) {
+export function HeroSlider({locale,content=null,version=0}:{locale:Locale;content?:HeroDocument|null;version?:number}) {
   const t=getDictionary(locale),c=t.hero,l=labels[locale];
   const [active,setActive]=useState(initialSlide),[paused,setPaused]=useState(false),[hovered,setHovered]=useState(false),[focused,setFocused]=useState(false);
   useEffect(()=>{
@@ -28,17 +29,19 @@ export function HeroSlider({locale}:{locale:Locale}) {
     return()=>window.clearInterval(timer);
   },[active,paused,hovered,focused]);
   const key=HERO_SECTIONS[active];
+  const copy=content?.slides[key]?.text[locale];
+  const imageKey=content?.slides[key]?.imageKey;
   const select=(index:number)=>setActive(wrapHeroIndex(index));
   const secondary=key==="rentals"?"/sales":key==="sales"?"/rentals":key==="service"?"/service/mobile":"/contacts";
   return <section className={`hero-slider hero-slider--panoramic ${styles.hero}`} aria-label={c.slides} data-slide={key} data-motion={paused||hovered||focused?"paused":"playing"} onMouseEnter={()=>setHovered(true)} onMouseLeave={()=>setHovered(false)} onFocusCapture={()=>setFocused(true)} onBlurCapture={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocused(false);}}>
     <div className="hero-stage hero-stage--panoramic"><div className="container hero-stage__inner">
-      <div className="hero-copy" key={`copy-${active}`}><p className="hero-kicker"><span/>{t.nav[key]}</p><h1>{key==="sales"?t.brand.slogan:c.titles[active]}</h1><p>{c.descriptions[active]}</p><div className="hero__actions"><Link className="button button--primary" href={hrefFor(locale,`/${key}`)}>{c.calls[active]} <span aria-hidden="true">→</span></Link><Link className="button button--secondary" href={hrefFor(locale,secondary)}>{key==="rentals"?t.actions.sales:key==="sales"?t.actions.rentals:key==="service"?c.mobileService:t.actions.contact} <span aria-hidden="true">↗</span></Link></div></div>
+      <div className="hero-copy" key={`copy-${active}`}><p className="hero-kicker"><span/>{copy?.kicker??t.nav[key]}</p><h1>{copy?.title??(key==="sales"?t.brand.slogan:c.titles[active])}</h1><p>{copy?.description??c.descriptions[active]}</p><div className="hero__actions"><Link className="button button--primary" href={hrefFor(locale,`/${key}`)}>{copy?.primary??c.calls[active]} <span aria-hidden="true">→</span></Link><Link className="button button--secondary" href={hrefFor(locale,secondary)}>{copy?.secondary??(key==="rentals"?t.actions.sales:key==="sales"?t.actions.rentals:key==="service"?c.mobileService:t.actions.contact)} <span aria-hidden="true">↗</span></Link></div></div>
       <figure className="hero-panorama" key={`media-${active}`}>
         <Link className="hero-panorama__link" href={hrefFor(locale,`/${key}`)} aria-label={`${l.section}: ${t.nav[key]}`}>
-          <picture>
+          {imageKey?<Image src={`/api/site-hero-image?slide=${key}&v=${version}`} alt={copy?.title??c.titles[active]} fill sizes="(max-width: 700px) 100vw, 1122px" unoptimized className="hero-panorama__photo"/>:<picture>
             <source type="image/webp" srcSet={`/images/demo/slides/${key}-480.webp 480w, /images/demo/slides/${key}-800.webp 800w, /images/demo/slides/${key}.webp 1122w`} sizes="(max-width: 700px) 100vw, 1122px"/>
             <Image src={`/images/demo/slides/${key}.webp`} alt={c.titles[active]} fill sizes="(max-width: 700px) 100vw, 1122px" unoptimized loading={active===initialSlide?"eager":"lazy"} fetchPriority={active===initialSlide?"high":"auto"} className="hero-panorama__photo"/>
-          </picture>
+          </picture>}
         </Link>
       </figure>
     </div></div>
