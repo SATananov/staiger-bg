@@ -1,0 +1,408 @@
+.root{margin:14px 0;color:#15364e}
+.root button{border:1px solid #bdcbd5;border-radius:8px;padding:8px 12px;background:white;color:#123754;font:inherit;font-weight:650;cursor:pointer}
+.root button:disabled{opacity:.55;cursor:not-allowed}
+.root button[aria-pressed=true],.root .toggle{background:#123b59;color:white;border-color:#123b59}
+.body{margin-top:10px;padding:14px;background:#edf3f7;border:1px solid #cbd9e2;border-radius:12px}
+.tabs,.upload{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.root label{display:grid;gap:5px;font-weight:600;margin:8px 0}
+.root input{min-width:0;max-width:100%;border:1px solid #bdcbd5;border-radius:7px;padding:8px;background:white;color:#15364e}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:10px;max-height:420px;overflow:auto}
+.card{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid #cbd9e2;border-radius:10px;background:white}
+.card img{width:100%;height:90px;object-fit:cover;border-radius:6px}
+.card button{font-size:12px;padding:6px}
+.root .delete{color:#a51e2d}
+.upload{align-items:end;border-top:1px solid #cbd9e2;margin-top:14px;padding-top:8px}
+.upload small{width:100%}
+.grid{grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:14px;max-height:65vh}
+.card{padding:10px;gap:8px}
+.card img{height:150px;object-fit:contain;background:#e4edf3}
+.card button{font-size:14px;padding:8px 10px}
+.root .zoom{display:grid;gap:5px;padding:0;overflow:hidden;border:0;background:#e4edf3}
+.zoom span{padding:4px 8px;color:#153e60}
+.fileControl{position:relative;display:flex;align-items:center;gap:10px;min-height:44px;padding:5px;border:1px solid #bdcbd5;border-radius:9px;background:white;overflow:hidden}
+.fileButton{background:#123b59;color:white;border-radius:6px;padding:8px 12px;white-space:nowrap;font-weight:650}
+.fileName{font-size:14px;color:#506a80;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fileControl input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.fileControl:focus-within{outline:2px solid #cf202e;outline-offset:2px}
+.dialog{width:min(1000px,94vw);max-height:92vh;padding:18px;border:1px solid #bdcbd5;border-radius:14px;color:#15364e;background:#f4f7fa}
+.dialog::backdrop{background:#09243ba8}
+.dialog img{display:block;width:100%;max-height:70vh;object-fit:contain;margin:12px 0}
+.help{border-left:3px solid #cf202e;padding:8px 12px;background:#fff;border-radius:4px}
+.root button:focus-visible{outline:2px solid #cf202e;outline-offset:2px}
+
+/* STAIGER image cards */
+.grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: 16px;
+}
+.card {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+}
+.card .zoom {
+  flex: 0 0 100%;
+  width: 100%;
+}
+.card strong {
+  flex: 0 0 100%;
+}
+.card > button:not(.zoom) {
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: nowrap;
+  font-size: 13px;
+  padding: 9px 6px;
+  border-radius: 8px;
+}
+.root .card > button:not(.zoom):not(.delete) {
+  background: #123b59;
+  border-color: #123b59;
+  color: white;
+}
+.root .card > .delete {
+  color: #b51f30;
+  border-color: #d7a2aa;
+  background: #fff;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.card .zoom {
+  flex: none;
+  width: 100%;
+}
+.cardActions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  width: 100%;
+}
+.cardActions button {
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: nowrap;
+  padding: 8px 6px;
+  font-size: 13px;
+  background: #123b59;
+  color: white;
+  border: 1px solid #123b59;
+  border-radius: 8px;
+}
+.cardActions button.delete {
+  background: white;
+  color: #b51f30;
+  border-color: #d7a2aa;
+}
+/* STAIGER compact image cards */
+.root .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  gap: 16px;
+  align-items: start;
+  max-height: none;
+}
+
+.root .card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  gap: 10px;
+  padding: 12px;
+  min-width: 0;
+  height: auto;
+  overflow: hidden;
+  border: 1px solid #c6d5e0;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.root .card .zoom {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.root .card .zoom img {
+  display: block;
+  width: 100%;
+  height: 165px;
+  object-fit: cover;
+}
+
+.root .card strong {
+  display: block;
+  width: auto;
+  height: auto;
+  flex: none;
+  color: #123b59;
+  font-size: 17px;
+}
+
+.root .cardActions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: 100%;
+}
+
+.root .cardActions button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 9px 5px;
+  font-size: 13px;
+  border-radius: 8px;
+  white-space: normal;
+  background: #123b59;
+  color: white;
+  border: 1px solid #123b59;
+}
+
+.root .cardActions button.delete {
+  background: white;
+  color: #b51f30;
+  border-color: #d7a2aa;
+}
+/* STAIGER upload alignment */
+.root .upload {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 12px;
+}
+
+.root .upload label {
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.root .upload label > input:not([type=file]),
+.root .upload .fileControl,
+.root .upload > button {
+  box-sizing: border-box;
+  width: 100%;
+  height: 46px;
+  min-height: 46px;
+  margin: 0;
+  border-radius: 9px;
+}
+
+.root .upload > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #123b59;
+  border: 1px solid #123b59;
+  color: white;
+}
+
+.root .upload > button:disabled {
+  opacity: .55;
+}
+
+.root .upload small {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 850px) {
+  .root .upload {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* STAIGER button hover contrast */
+.root button:hover:not(:disabled),
+.root button:focus-visible:not(:disabled),
+.root button:active:not(:disabled) {
+  background: #123b59 !important;
+  color: #ffffff !important;
+  border-color: #123b59 !important;
+}
+
+.root button.delete:hover:not(:disabled) {
+  background: #b51f30 !important;
+  color: #ffffff !important;
+  border-color: #b51f30 !important;
+}
+
+.root button:focus-visible {
+  outline: 2px solid #cf202e;
+  outline-offset: 3px;
+}
+
+.root .fileControl:hover .fileButton {
+  background: #205476;
+  color: #ffffff;
+}
+/* STAIGER responsive library panels */
+.root {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.root .card {
+  min-width: 0;
+}
+
+.root .cardActions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
+  gap: 8px;
+}
+
+.root .cardActions button {
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 42px;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+  line-height: 1.25;
+}
+
+.root .fileControl {
+  min-width: 0;
+}
+
+.root .fileButton {
+  flex-shrink: 0;
+}
+
+@container (max-width: 580px) {
+  .root .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .root .upload {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .root .upload > button {
+    width: 100%;
+    height: auto;
+    min-height: 44px;
+    white-space: normal;
+    line-height: 1.25;
+  }
+}
+
+@container (max-width: 380px) {
+  .root .cardActions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .root .fileName {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@container (max-width: 280px) {
+  .root .cardActions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* STAIGER compact inspector */
+.root {
+  container-type: inline-size;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.root .body {
+  padding: 10px;
+}
+
+.root .card {
+  padding: 10px;
+  gap: 8px;
+}
+
+.root .card .zoom img {
+  height: auto;
+  max-height: 165px;
+  object-fit: contain;
+}
+
+.root .cardActions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(125px, 100%), 1fr));
+  gap: 6px;
+}
+
+.root .cardActions button {
+  min-height: 38px;
+  height: auto;
+  padding: 7px 8px;
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.root .upload {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+
+.root .upload label {
+  margin: 0;
+}
+
+.root .upload > button {
+  height: auto;
+  min-height: 38px;
+  padding: 8px 10px;
+  white-space: normal;
+  font-size: 13px;
+}
+
+.root .fileControl {
+  min-width: 0;
+  min-height: 38px;
+}
+
+.root .fileName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.root button:hover:not(:disabled),
+.root button:focus-visible:not(:disabled) {
+  background: #123b59 !important;
+  color: #fff !important;
+}
+
+.root button.delete:hover:not(:disabled) {
+  background: #b51f30 !important;
+  color: #fff !important;
+}
+
+@container (max-width: 420px) {
+  .root .cardActions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .root .tabs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

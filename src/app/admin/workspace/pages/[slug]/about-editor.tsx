@@ -1,4 +1,5 @@
 "use client";
+import {BulgarianFileInput,ImagePicker,saveThenUse} from "@/app/admin/workspace/pages/image-library/image-picker";
 import {useState} from "react";
 import Image from "next/image";
 import {pageLocales,type PageContent,type PageLocale} from "@/lib/site-content/model";
@@ -78,16 +79,17 @@ export function AboutEditor({initial,version,photos,canPublish,hasDraft}:{initia
    <section className={ui.panel}>
     <h3>{selected<0?"Начало":heading}</h3>
     <div className={ui.actions}><button type="button" aria-pressed={tab==="text"} onClick={()=>setTab("text")}>Текст</button>
-     <button type="button" aria-pressed={tab==="image"} onClick={()=>setTab("image")}>Снимка</button></div>
+     <button type="button" aria-pressed={tab==="image"} onClick={()=>setTab("image")}>Снимка</button><button type="button" aria-pressed={tab==="image"} onClick={()=>{setTab("image");window.dispatchEvent(new Event("open-site-image-library"));}}>От библиотеката</button></div>
     <div className={ui.preview}>{src&&<Image src={src} width={600} height={300} alt="Преглед" unoptimized/>}
      <strong>{heading}</strong><p>{body}</p></div>
+    {tab==="image"&&!!slot&&<ImagePicker onSelect={upload} canDelete={canPublish} currentSrc={src} scope={"about-"+slot} disabled={busy}/>}
     {tab==="text"?<div className={ui.fields}>
      <label>Език<select value={locale} onChange={e=>setLocale(e.target.value as PageLocale)}>{pageLocales.map(l=><option key={l} value={l}>{langs[l]}</option>)}</select></label>
      <label>Заглавие<input value={heading} maxLength={160} onChange={e=>edit("heading",e.target.value)}/></label>
      <label>Текст<textarea value={body} rows={5} maxLength={selected<0?1200:3000} onChange={e=>edit("body",e.target.value)}/></label>
     </div>:slot?<div className={ui.fields}>
-     <label className={ui.upload}>Избери снимка<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy}
-      onChange={e=>{const f=e.target.files?.[0];if(f)void upload(f);e.target.value="";}}/></label>
+     <label className={ui.upload}>Избери снимка<BulgarianFileInput accept="image/jpeg,image/png,image/webp" disabled={busy}
+      onChange={e=>{const f=e.target.files?.[0];if(f)void saveThenUse(f,upload,"about-"+slot);e.target.value="";}}/></label>
      <small>JPG, PNG или WebP до 8 MB</small>
      {canPublish&&<button type="button" disabled={busy||!state?.draft} onClick={()=>void publishPhoto()}>Публикувай снимката</button>}
     </div>:<p>За тази секция няма отделно поле за снимка в текущото оформление.</p>}

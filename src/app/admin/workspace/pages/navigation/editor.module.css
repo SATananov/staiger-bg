@@ -1,0 +1,40 @@
+.editor{display:grid;gap:14px;color:#143957}
+.toolbar,.actions,.tabs{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.toolbar,.panel{background:#fff;border:1px solid #cbd9e4;border-radius:12px;padding:17px}
+.toolbar{justify-content:space-between}
+.toolbar h1,.panel h2,.panel p{margin:0}
+.toolbar small,.panel small,.panel p{color:#506a7f}
+.columns{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}
+.panel{display:grid;gap:12px;min-width:0}
+.editor button,.editor select,.editor input{font:inherit}
+.editor button,.editor select{border:1px solid #aebfce;background:white;color:#123b60;border-radius:8px;padding:8px 11px}
+.editor button{font-weight:700;cursor:pointer}
+.editor button:disabled{opacity:.45;cursor:default}
+.actions button:first-child,.tabs button[aria-pressed=true]{background:#123b60;color:white}
+.panel label{display:grid;gap:5px;font-weight:700}
+.panel input,.panel select{box-sizing:border-box;min-width:0;width:100%;border:1px solid #aebfce;border-radius:7px;padding:9px;color:#143957;background:white}
+.preview{display:grid;gap:7px;background:#102e49;border-radius:10px;padding:12px}
+.preview strong{color:white;font-size:1.15rem}
+.preview em{color:#ff5555}
+.row{display:flex;align-items:center;gap:5px;background:#f4f7fa;border:2px solid transparent;border-radius:8px;padding:5px;min-width:0}
+.row[data-selected=true]{border-color:#e1303c;background:white}
+.row button{padding:5px 8px}
+.row .selectRow{flex:1;text-align:left;border:0;background:transparent;overflow-wrap:anywhere;min-width:0}
+.grip{cursor:grab;color:#46677e;padding:4px;font-size:1.2rem}
+.remove{color:#a41622!important}
+@media(min-width:1350px){.preview[data-zone=header]{grid-template-columns:repeat(2,minmax(0,1fr))}.preview[data-zone=header] strong{grid-column:1/-1}}
+@media(max-width:850px){.columns{grid-template-columns:1fr}}
+.livePreview{background:#102e49;border-radius:12px;padding:14px;color:#fff;display:grid;gap:8px}
+.livePreview small{color:#d8e6f0}
+.previewLinks{display:flex;gap:7px;flex-wrap:wrap}
+.previewLinks[data-zone=footer]{border-top:1px solid #58738a;padding-top:8px}
+.previewLinks[data-zone=quick]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.previewLinks button{background:#173c5b;color:white;border:1px solid #537188;overflow-wrap:anywhere}
+.previewLinks button[aria-pressed=true]{border-color:#ff6b73;background:#245574}
+
+/* STAIGER BG website settings */
+.toolbar,.bar,.heading{border-top:3px solid #cf202e;box-shadow:0 3px 12px #123b5910}
+.preview,.fields,.panel,.columns > section,.columns > aside{border-color:#c8d6e1}
+.editor h1,.editor h2,.editor h3{color:#123b60}
+.editor button[aria-pressed=true]{box-shadow:inset 3px 0 #e33140}
+.editor button:focus-visible,.editor select:focus-visible,.editor input:focus-visible{outline:2px solid #cf202e;outline-offset:2px}

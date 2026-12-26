@@ -5,7 +5,8 @@ import { useAdminLocale } from "@/lib/admin/admin-locale-context";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
+import {SidebarResize,readSidebarWidth,defaultSidebarWidth} from "./sidebar-resize/sidebar-resize";
 import { visibleAdminNavigation } from "@/lib/admin/phase07-navigation";
 import { AdminNavigation } from "./navigation/admin-navigation";
 import navStyles from "./navigation/navigation.module.css";
@@ -20,9 +21,11 @@ export function AdminShellClient({ children, email, roles, isSystemAdmin = false
   const pathname = usePathname() ?? "/admin";
   const [mobileOpen, setMobileOpen] = useState(false);
   const [desktopCollapsed, setDesktopCollapsed] = useState(false);
+  const [sidebarWidth,setSidebarWidth]=useState(defaultSidebarWidth);
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
-      try { setDesktopCollapsed(window.localStorage.getItem("staiger-admin-sidebar") === "collapsed"); }
+      try { setDesktopCollapsed(window.localStorage.getItem("staiger-admin-sidebar") === "collapsed");
+        setSidebarWidth(readSidebarWidth()); }
       catch { /* The navigation remains usable without local storage. */ }
     });
     return () => window.cancelAnimationFrame(frame);
@@ -52,11 +55,12 @@ export function AdminShellClient({ children, email, roles, isSystemAdmin = false
     <div className={styles.shellBody}>
       {groups.length > 0 && <>
         {mobileOpen && <button className={styles.mobileScrim} aria-label={t("Затвори навигацията")} onClick={() => setMobileOpen(false)} />}
-        <aside id="admin-sidebar" className={`${styles.sidebar} ${navStyles.sidebar} ${mobileOpen ? styles.sidebarOpen : ""} ${desktopCollapsed ? styles.sidebarCollapsed+" "+navStyles.compactSidebar : ""}`} aria-label={t("Административна навигация")}>
+        <aside style={{"--staiger-sidebar-width":sidebarWidth+"px"} as CSSProperties} id="admin-sidebar" className={`${styles.sidebar} ${navStyles.sidebar} ${mobileOpen ? styles.sidebarOpen : ""} ${desktopCollapsed ? styles.sidebarCollapsed+" "+navStyles.compactSidebar : ""}`} aria-label={t("Административна навигация")}>
           <AdminNavigation key={email} roles={roles} pathname={pathname} email={email}
             onToggle={toggleDesktop} onNavigate={()=>setMobileOpen(false)} onClose={()=>setMobileOpen(false)}
             onOpen={()=>{if(window.matchMedia("(max-width:820px)").matches)setMobileOpen(true);else if(desktopCollapsed)toggleDesktop();}} />
         </aside>
+        {!desktopCollapsed&&<SidebarResize width={sidebarWidth} onWidthChange={setSidebarWidth}/> }
       </>}
       <main className={styles.workspace} id="admin-main">
         {groups.length > 0 && !pathname.startsWith("/admin/workspace/offer-revisions/") && <div className={styles.breadcrumbs} aria-label={t("Навигационен път")}><span>{t("Администрация")}</span><span aria-hidden="true">/</span><strong>{t(title)}</strong></div>}

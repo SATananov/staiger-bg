@@ -1,0 +1,12 @@
+.handle{display:none}
+@media(min-width:821px){
+ .handle{display:flex;position:sticky;top:72px;align-self:flex-start;flex:0 0 8px;width:8px;
+  height:calc(100dvh - 72px);margin-inline:-4px;z-index:15;align-items:center;justify-content:center;
+  cursor:col-resize;touch-action:none;outline:none}
+ .handle span{width:3px;height:42px;border-radius:4px;background:#7895ad;opacity:.5;pointer-events:none}
+ .handle:hover span,.handle:focus-visible span{background:#d71920;opacity:1}
+ .handle:focus-visible{outline:2px solid #d71920;outline-offset:1px}
+}
+@media(min-width:1051px){.handle{top:0;height:100dvh}}
+:global(body.staiger-sidebar-dragging){cursor:col-resize!important;user-select:none!important}
+:global(:has([data-expanded=true])) .handle{display:none}

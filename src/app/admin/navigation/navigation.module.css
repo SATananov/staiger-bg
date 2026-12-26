@@ -82,3 +82,12 @@
 @media (prefers-reduced-motion:reduce) {
  .chevron svg { transition:none; }
 }
+
+/* STAIGER draggable sidebar */
+@media(min-width:821px){
+ .sidebar:not(.compactSidebar){
+  width:var(--staiger-sidebar-width,300px)!important;
+  flex-basis:var(--staiger-sidebar-width,300px)!important;
+  min-width:var(--staiger-sidebar-width,300px);
+ }
+}

@@ -52,6 +52,8 @@ export async function SitePagesDashboard({client}:{client:SupabaseClient}){
   </header>
   <div className={styles.actions}><Link className={styles.secondary} href="/admin/workspace/pages/site-settings">Хедър, футър и контакти</Link></div>
   <div className={styles.actions}><Link className={styles.secondary} href="/admin/workspace/pages/branding">Брандиране на сайта</Link></div>
+  <div className={styles.actions}><Link className={styles.secondary} href="/admin/workspace/pages/navigation">Меню и връзки във футъра</Link></div>
+  <div className={styles.actions}><Link className={styles.secondary} href="/admin/workspace/pages/image-library">Библиотека със снимки</Link></div>
   <div className={styles.grid}>
    {cards.map(({page,status,image})=><article key={page.slug} className={styles.card} data-home={page.slug==="home"}>
     <Link className={styles.cover} href={"/admin/workspace/pages/"+page.edit} aria-label={"Редактирай · "+page.name}>

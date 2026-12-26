@@ -25,3 +25,10 @@
 .secondary:disabled{opacity:.5;cursor:default}
 .fileButton input{position:absolute!important;width:1px!important;height:1px!important;opacity:0;overflow:hidden;padding:0!important;border:0!important}
 .fileButton:focus-within{outline:2px solid #123b60;outline-offset:2px}
+
+/* STAIGER BG website settings */
+.toolbar,.bar,.heading{border-top:3px solid #cf202e;box-shadow:0 3px 12px #123b5910}
+.preview,.fields,.panel,.columns > section,.columns > aside{border-color:#c8d6e1}
+.editor h1,.editor h2,.editor h3{color:#123b60}
+.editor button[aria-pressed=true]{box-shadow:inset 3px 0 #e33140}
+.editor button:focus-visible,.editor select:focus-visible,.editor input:focus-visible{outline:2px solid #cf202e;outline-offset:2px}

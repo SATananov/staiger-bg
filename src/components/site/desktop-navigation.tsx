@@ -7,9 +7,9 @@ import { useEffect, useRef, useState } from "react";
 import type { CatalogKind } from "@/types/equipment";
 import type { Locale } from "@/config/locales";
 import { getDictionary } from "@/lib/i18n";
-import { hrefFor } from "@/lib/routes";
+import {defaultNavigation,resolveEntries,entryActive,type ResolvedEntry} from "@/lib/site-navigation/navigation-model";
 import { getCategories } from "@/services/catalog";
-import { industrialNavigation, navigationActive, navigationCategories, navigationCategoryGroups, navigationCategoryHref, type NavigationCategories } from "@/services/industrial-navigation";
+import { navigationCategories, navigationCategoryGroups, navigationCategoryHref, type NavigationCategories } from "@/services/industrial-navigation";
 import styles from "./industrial-navigation.module.css";
 
 const representative = {
@@ -19,7 +19,7 @@ const representative = {
   sr: "Slike su ilustrativne.",
 } satisfies Record<Locale, string>;
 
-export function DesktopNavigation({locale,categories}:{locale:Locale;categories?:NavigationCategories}) {
+export function DesktopNavigation({locale,categories,links=resolveEntries(defaultNavigation().header,locale)}:{locale:Locale;categories?:NavigationCategories;links?:ResolvedEntry[]}) {
   const t = getDictionary(locale), pathname = usePathname(), router = useRouter();
   const [disclosure, setDisclosure] = useState<{kind: CatalogKind; path: string} | null>(null);
   const expanded = disclosure?.path === pathname ? disclosure.kind : null;
@@ -41,9 +41,9 @@ export function DesktopNavigation({locale,categories}:{locale:Locale;categories?
   }, [expanded]);
 
   return <nav ref={root} className={styles.desktop} aria-label={t.labels.mainNavigation}>
-    <ul className={styles.navList}>{industrialNavigation.map(item => {
-      const active = navigationActive(pathname, locale, item.href);
-      const kind = item.key === "sales" || item.key === "rentals" ? item.key : null;
+    <ul className={styles.navList}>{links.map(item => {
+      const active = entryActive(pathname,item);
+      const kind = item.kind;
       const isExpanded = kind !== null && expanded === kind;
       const groups = isExpanded && kind ? navigationCategoryGroups(navigationCategories(categories, kind, () => getCategories(kind, locale)), kind) : null;
       const panelId = kind ? `industrial-categories-${kind}` : undefined;
@@ -57,8 +57,8 @@ export function DesktopNavigation({locale,categories}:{locale:Locale;categories?
           }
         }}>
         <div className={styles.navRow} data-active={active} data-open={isExpanded}>
-          <Link prefetch={false} onMouseEnter={() => router.prefetch(hrefFor(locale,item.href))} onFocus={() => router.prefetch(hrefFor(locale,item.href))} className={styles.navLink} href={hrefFor(locale,item.href)} aria-current={active ? "page" : undefined} onClick={() => setDisclosure(null)}>{t.nav[item.key]}</Link>
-          {kind && <button className={styles.disclosure} type="button" aria-label={`${t.nav[item.key]} — ${t.labels.categories}`} aria-expanded={isExpanded} aria-controls={isExpanded ? panelId : undefined}
+          <Link prefetch={false} onMouseEnter={() => !item.external&&router.prefetch(item.href)} onFocus={() => !item.external&&router.prefetch(item.href)} className={styles.navLink} href={item.href} aria-current={active ? "page" : undefined} onClick={() => setDisclosure(null)}>{item.label}</Link>
+          {kind && <button className={styles.disclosure} type="button" aria-label={`${item.label} — ${t.labels.categories}`} aria-expanded={isExpanded} aria-controls={isExpanded ? panelId : undefined}
             onClick={() => setDisclosure(isExpanded ? null : {kind,path:pathname})}>
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m5 7 5 5 5-5"/></svg>
           </button>}
@@ -66,7 +66,7 @@ export function DesktopNavigation({locale,categories}:{locale:Locale;categories?
         {kind && groups && <div className={styles.mega} id={panelId}>
           <div className={styles.megaHead}>
             <h2>{kind === "sales" ? t.labels.salesTitle : t.labels.rentalsTitle}</h2>
-            <Link prefetch={false} href={hrefFor(locale,item.href)} className={styles.megaCta} onClick={() => setDisclosure(null)}>{kind === "sales" ? t.actions.sales : t.actions.rentals}<span aria-hidden="true">→</span></Link>
+            <Link prefetch={false} href={item.href} className={styles.megaCta} onClick={() => setDisclosure(null)}>{kind === "sales" ? t.actions.sales : t.actions.rentals}<span aria-hidden="true">→</span></Link>
           </div>
           {groups.featured.length > 0 && <div className={styles.megaFeatured}>
             {groups.featured.map(({category,image}) => <Link key={category.id} href={navigationCategoryHref(locale,kind,category.slug)} prefetch={false} onClick={() => setDisclosure(null)} className={styles.megaCard}>

@@ -1,0 +1,40 @@
+/* Only the website workspace is affected. */
+.staiger-website-workspace{display:contents}
+.staiger-website-workspace #admin-main{
+ --web-navy:#102f4c;--web-blue:#153e60;--web-red:#cf202e;
+ --web-ink:#173b59;--web-muted:#506a80;--web-line:#ccd9e3;
+ color:var(--web-ink);
+ background:linear-gradient(180deg,#edf2f6 0%,#e7edf3 100%);
+}
+.staiger-website-workspace #admin-main a[href="/admin/workspace/pages"],
+.staiger-website-workspace #admin-main a[href="/admin/workspace/pages/about"]{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;
+ width:fit-content;max-width:100%;padding:9px 14px;
+ border:1px solid #aebfce;border-left:3px solid var(--web-red);
+ border-radius:8px;background:#fff;color:var(--web-blue);
+ font:inherit;font-weight:700;text-decoration:none;line-height:1.35;
+ box-shadow:0 2px 6px #123b590c;
+}
+.staiger-website-workspace #admin-main a[href="/admin/workspace/pages"]:hover,
+.staiger-website-workspace #admin-main a[href="/admin/workspace/pages/about"]:hover{
+ background:var(--web-navy);color:#fff;border-color:var(--web-navy);border-left-color:var(--web-red);
+}
+.staiger-website-workspace #admin-main > h1{
+ color:var(--web-navy);font-weight:800;letter-spacing:-.025em;
+ border-left:4px solid var(--web-red);padding-left:12px;
+}
+.staiger-website-workspace #admin-main :where(button,select,input,textarea,a):focus-visible{
+ outline:2px solid var(--web-red);outline-offset:3px;
+}
+.staiger-website-workspace #admin-main :where(button,select,input,textarea){font-family:inherit}
+.staiger-website-workspace #admin-main button{touch-action:manipulation}
+.staiger-website-workspace #admin-main :where(input:not([type=checkbox]):not([type=range]):not([type=file]),textarea,select){
+ color:var(--web-ink);border-color:#b1c3d1;
+}
+.staiger-website-workspace #admin-main :where(input[type=checkbox],input[type=range]){accent-color:var(--web-blue)}
+.staiger-website-workspace #admin-main nav[aria-label="Страници"]{
+ display:flex;flex-wrap:wrap;gap:8px;
+}
+@media(prefers-reduced-motion:reduce){
+ .staiger-website-workspace #admin-main *{scroll-behavior:auto!important;transition:none!important}
+}

@@ -25,3 +25,14 @@
 .fileButton:focus-within{outline:2px solid #b31b31;outline-offset:3px}
 .fields .fileButton input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;clip-path:inset(50%);overflow:hidden;white-space:nowrap;border:0!important}
 .fileButton:has(input:disabled){opacity:.6;cursor:not-allowed}
+
+/* STAIGER BG website workspace */
+.editor{color:#173b59}
+.bar,.toolbar{border-color:#c8d6e1;border-top:3px solid #cf202e;box-shadow:0 3px 12px #123b5910}
+.canvas,.inspector,.panel,.fields,.preview{border-color:#cbd9e4}
+.canvas,.inspector,.panel{border-radius:12px;box-shadow:0 2px 9px #123b590b}
+.canvas h3,.inspector h3,.panel h2{color:#123b60;font-weight:750}
+.editor button[aria-pressed=true]{box-shadow:inset 3px 0 #e33140}
+.editor button:focus-visible,.editor input:focus-visible,.editor select:focus-visible,.editor textarea:focus-visible{
+ outline:2px solid #cf202e;outline-offset:2px;
+}

@@ -1,4 +1,5 @@
 "use client";
+import {BulgarianFileInput,ImagePicker,saveThenUse} from "@/app/admin/workspace/pages/image-library/image-picker";
 import {useState} from "react";
 import Image from "next/image";
 import {HERO_SECTIONS,type HeroSection} from "@/services/legacy-catalog/hero-model";
@@ -119,7 +120,7 @@ export function HeroEditor({initial,defaults,canPublish}:{initial:HeroRecord;def
      <label>Слайд<select value={slide} onChange={e=>{setSlide(e.target.value as HeroSection);setSelected("hero");}}>{HERO_SECTIONS.map(s=><option key={s} value={s}>{names[s]}</option>)}</select></label>
      <div className={ui.tabs}>
       <button type="button" aria-expanded={details==="text"} onClick={()=>toggle("text")}>Текстове</button>
-      <button type="button" aria-expanded={details==="image"} onClick={()=>toggle("image")}>Снимка</button>
+      <button type="button" aria-expanded={details==="image"} onClick={()=>toggle("image")}>Снимка</button><button type="button" aria-expanded={details==="image"} onClick={()=>{setDetails("image");window.dispatchEvent(new Event("open-site-image-library"));}}>От библиотеката</button>
      </div>
      {details==="text"&&<div className={ui.fields}>
       <label>Език<select value={locale} onChange={e=>setLocale(e.target.value as Locale)}>{heroLocales.map(l=><option value={l} key={l}>{langs[l]}</option>)}</select></label>
@@ -129,8 +130,9 @@ export function HeroEditor({initial,defaults,canPublish}:{initial:HeroRecord;def
      </div>}
      {details==="image"&&<div className={ui.fields}>
       <Image src={src} width={600} height={300} alt="Текуща снимка" unoptimized className={ui.photo}/>
-      <label className={ui.upload}>Избери снимка<input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy}
-       onChange={e=>{const f=e.target.files?.[0];if(f)void upload(f);e.target.value="";}}/></label>
+      <ImagePicker onSelect={upload} canDelete={canPublish} currentSrc={src} scope={"home-"+slide} disabled={busy}/>
+    <label className={ui.upload}>Избери снимка<BulgarianFileInput accept="image/jpeg,image/png,image/webp" disabled={busy}
+       onChange={e=>{const f=e.target.files?.[0];if(f)void saveThenUse(f,upload,"home-"+slide);e.target.value="";}}/></label>
       <small>JPG, PNG или WebP до 8 MB</small>
       <label>Снимка от друг слайд<select value={current.imageKey??""} onChange={e=>imageKey(e.target.value||null)}>
        <option value="">Примерна снимка</option>

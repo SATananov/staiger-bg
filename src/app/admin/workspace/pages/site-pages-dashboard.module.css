@@ -33,3 +33,12 @@
 @media(min-width:1450px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:1050px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.grid{grid-template-columns:1fr}}
+
+/* STAIGER BG website overview */
+.heading{border-left:4px solid #cf202e;padding-left:13px}
+.heading h1{color:#102f4c;font-weight:800;letter-spacing:-.025em}
+.card{border-color:#c9d7e2;box-shadow:0 3px 10px #123b5910}
+.card:hover{border-color:#7896ac}
+.cover{background:#dce7ef}
+.body{border-top:2px solid #d5e0e9}
+.primary:focus-visible,.secondary:focus-visible,.cover:focus-visible{outline:2px solid #cf202e;outline-offset:2px}

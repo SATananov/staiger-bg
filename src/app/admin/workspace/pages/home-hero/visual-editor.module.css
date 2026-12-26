@@ -37,3 +37,14 @@
 .message{background:#e8f0f6;padding:10px;border-radius:8px}
 @media(max-width:850px){.workspace{grid-template-columns:1fr}.inspector{position:static;max-height:none;overflow:visible}.toolbar{top:0}}
 @media(max-width:480px){.canvas,.inspector{padding:10px}.arrows button{padding:4px}.hero img{height:110px}}
+
+/* STAIGER BG website workspace */
+.editor{color:#173b59}
+.bar,.toolbar{border-color:#c8d6e1;border-top:3px solid #cf202e;box-shadow:0 3px 12px #123b5910}
+.canvas,.inspector,.panel,.fields,.preview{border-color:#cbd9e4}
+.canvas,.inspector,.panel{border-radius:12px;box-shadow:0 2px 9px #123b590b}
+.canvas h3,.inspector h3,.panel h2{color:#123b60;font-weight:750}
+.editor button[aria-pressed=true]{box-shadow:inset 3px 0 #e33140}
+.editor button:focus-visible,.editor input:focus-visible,.editor select:focus-visible,.editor textarea:focus-visible{
+ outline:2px solid #cf202e;outline-offset:2px;
+}

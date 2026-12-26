@@ -1,4 +1,5 @@
 "use client";
+import {BulgarianFileInput,ImagePicker,saveThenUse} from "@/app/admin/workspace/pages/image-library/image-picker";
 import {useState} from "react";
 import Image from "next/image";
 import {pageLocales,type PageContent,type PageLocale} from "@/lib/site-content/model";
@@ -80,9 +81,10 @@ export function ServiceEditor({initial,version,photos,canPublish,hasDraft}:{init
    <section className={ui.inspector}>
     <h3>{selected<0?"Начална секция":heading}</h3>
     <div className={ui.tabs}><button type="button" aria-pressed={tab==="text"} onClick={()=>setTab("text")}>Текст</button>
-     <button type="button" aria-pressed={tab==="image"} onClick={()=>setTab("image")}>Снимка</button></div>
+     <button type="button" aria-pressed={tab==="image"} onClick={()=>setTab("image")}>Снимка</button><button type="button" aria-pressed={tab==="image"} onClick={()=>{setTab("image");window.dispatchEvent(new Event("open-site-image-library"));}}>От библиотеката</button></div>
     <div className={ui.preview}><Image src={src} width={600} height={300} alt="Преглед на избраната снимка" unoptimized/>
      <strong>{heading}</strong><p>{body}</p></div>
+    {tab==="image"&&!!state&&<ImagePicker onSelect={upload} canDelete={canPublish} currentSrc={src} scope={slot} disabled={busy}/>}
     {tab==="text"?<div className={ui.fields}>
      <label>Език<select value={locale} onChange={e=>setLocale(e.target.value as PageLocale)}>{pageLocales.map(l=><option key={l} value={l}>{langs[l]}</option>)}</select></label>
      <label>Заглавие<input value={heading} maxLength={160} onChange={e=>edit("heading",e.target.value)}/></label>
@@ -92,8 +94,8 @@ export function ServiceEditor({initial,version,photos,canPublish,hasDraft}:{init
       <strong>Качи снимка за чернова</strong>
       <div className={ui.fileRow}>
        <label className={ui.fileButton}>
-        <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy||!state}
-         onChange={e=>{const f=e.target.files?.[0];if(f)void upload(f);e.target.value="";}}/>
+        <BulgarianFileInput accept="image/jpeg,image/png,image/webp" disabled={busy||!state}
+         onChange={e=>{const f=e.target.files?.[0];if(f)void saveThenUse(f,upload,slot);e.target.value="";}}/>
         <span>Избери снимка</span>
        </label>
        <small role="status">{busy?"Обработва се…":state?.draft?"Има снимка в черновата":"Няма избрана нова снимка"}</small>

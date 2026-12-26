@@ -27,3 +27,14 @@
 .fileButton:has(input:disabled){opacity:.6;cursor:not-allowed}
 
 .placeholder{display:grid;place-items:center;width:75px;height:48px;background:#e6eef4;border-radius:5px;font-size:12px}
+
+/* STAIGER BG website workspace */
+.editor{color:#173b59}
+.bar,.toolbar{border-color:#c8d6e1;border-top:3px solid #cf202e;box-shadow:0 3px 12px #123b5910}
+.canvas,.inspector,.panel,.fields,.preview{border-color:#cbd9e4}
+.canvas,.inspector,.panel{border-radius:12px;box-shadow:0 2px 9px #123b590b}
+.canvas h3,.inspector h3,.panel h2{color:#123b60;font-weight:750}
+.editor button[aria-pressed=true]{box-shadow:inset 3px 0 #e33140}
+.editor button:focus-visible,.editor input:focus-visible,.editor select:focus-visible,.editor textarea:focus-visible{
+ outline:2px solid #cf202e;outline-offset:2px;
+}
