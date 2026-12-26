@@ -40,12 +40,12 @@ export function HolidayScenes() {
   const previous = (step + shots.length - 1) % shots.length;
   return <span className={styles.frame} data-holiday-scene={current} aria-hidden="true">
     <span className={styles.stage}>
-      <Image src={shots[previous]} alt="" width={1440} height={960} unoptimized
+      <Image src={shots[previous]} alt="" width={1440} height={960} unoptimized loading="eager"
         className={styles.picture + " " + positions[previous]} />
-      <Image key={step} src={shots[current]} alt="" width={1440} height={960} unoptimized
+      <Image key={step} src={shots[current]} alt="" width={1440} height={960} unoptimized loading="eager"
         className={(step ? styles.entering : styles.picture) + " " + positions[current]} />
       {current === 3 && <span key="holiday-star-glow" className={styles.starGlow} />}
     </span>
-    <Image src={shots[0]} alt="" width={1440} height={960} unoptimized className={styles.still} />
+    <Image src={shots[0]} alt="" width={1440} height={960} unoptimized loading="eager" className={styles.still} />
   </span>;
 }

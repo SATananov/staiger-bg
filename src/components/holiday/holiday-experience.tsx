@@ -60,7 +60,7 @@ export function HolidayExperience({locale,config,initialDay}:{locale:Locale;conf
  {Array.from({length:16},(_,i)=><path key={i} d="M50 35L50 12" transform={"rotate("+i*22.5+" 50 50)"} stroke="#ffd98e" strokeWidth="2.5" strokeLinecap="round"/>)}
  <circle cx="50" cy="50" r="4" fill="#fff4c9"/></svg>}
  </div>
- </div></aside>}
- {ready&&(config.snow||config.santa||config.fireworks)&&<button type="button" className={styles.toggle} onClick={toggle} aria-pressed={!muted}>{muted?t.on:t.off}</button>}
+ </div>{ready&&(config.snow||config.santa||config.fireworks)&&<button type="button" className={styles.mobileToggle} onClick={toggle} aria-pressed={!muted}>{muted?t.on:t.off}</button>}</aside>}
+ {ready&&(config.snow||config.santa||config.fireworks)&&<button type="button" className={styles.toggle + (home ? " " + styles.homeToggleFixed : "")} onClick={toggle} aria-pressed={!muted}>{muted?t.on:t.off}</button>}
  </>;
 }
