@@ -1,0 +1,35 @@
+.dashboard{display:grid;gap:18px;color:#143957}
+.heading,.title,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.heading,.title{justify-content:space-between}
+.heading h1,.heading p,.title h2{margin:0}
+.heading p:not(.eyebrow){margin-top:7px;color:#49647a}
+.eyebrow{font-size:.76rem;letter-spacing:.13em;text-transform:uppercase;font-weight:800;color:#b91520}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{border:1px solid #cfdae4;border-radius:14px;overflow:hidden;background:white;box-shadow:0 3px 12px #123b5910;min-width:0}
+.card[data-home=true]{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.cover{display:block;position:relative;aspect-ratio:16/8;background:#dce7ef;overflow:hidden}
+.cover img{object-fit:cover}
+.card[data-home=true] .cover{height:100%;min-height:180px;aspect-ratio:auto}
+.body{padding:16px;display:grid;align-content:center;gap:14px}
+.title h2{font-size:clamp(1.15rem,2vw,1.55rem)}
+.badge{font-size:.75rem;font-weight:700;border-radius:20px;padding:5px 9px;background:#e6edf3;color:#39546b}
+.badge[data-kind=live]{background:#e2f1e8;color:#23633e}
+.badge[data-kind=draft]{background:#fff0d6;color:#81510e}
+.primary,.secondary{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-weight:700;border-radius:8px;padding:9px 14px;border:1px solid #aebfce;color:#123b60;background:white}
+.primary{background:#123b60;color:white;border-color:#123b60}
+.primary:hover,.secondary:hover{border-color:#b91520}
+.note{font-size:.85rem;color:#50677b;margin:0}
+@media(max-width:760px){.grid,.card[data-home=true]{grid-template-columns:1fr}.card[data-home=true] .cover{height:auto;min-height:0;aspect-ratio:16/8}}
+
+/* Compact page overview */
+.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card[data-home=true]{grid-column:auto;display:block}
+.cover,.card[data-home=true] .cover{height:104px;min-height:0;aspect-ratio:auto}
+.body{padding:12px;gap:8px}
+.title{align-items:flex-start;gap:5px}
+.title h2{font-size:1.15rem}
+.badge{font-size:.68rem;padding:4px 7px}
+.primary,.secondary{padding:7px 10px;font-size:.88rem}
+@media(min-width:1450px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:1050px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}

@@ -4,6 +4,7 @@ import { BackToTop } from "@/components/shared/back-to-top";
 import { StaffSiteReturn } from "@/components/site/staff-site-return";
 import { StaffAccessLink } from "@/components/site/staff-access-link";
 import Image from "next/image";
+import {PublicBranding} from "@/lib/site-branding/public-branding";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { readEnabledCloudNavigation } from "@/services/cloud-catalog/ui-server";
@@ -13,36 +14,37 @@ import type { Locale } from "@/config/locales";
 import { brand } from "@/config/brand";
 import { getDictionary } from "@/lib/i18n";
 import { hrefFor } from "@/lib/routes";
-import { contacts } from "@/services/company";
+import {defaultSiteSettings,type SiteSettings} from "@/lib/site-settings";
+import {readSiteSettings} from "@/lib/site-settings-public";
 import { HERO_SECTIONS, type HeroSection } from "@/services/legacy-catalog/hero-model";
 import { DesktopNavigation } from "@/components/site/desktop-navigation";
 import { LanguageSwitcher,MobileNavigation,MobileShortcutNavigation } from "@/components/site/navigation";
 import { Container } from "@/components/shared/ui";
-export function BrandWordmark({locale,footer=false}:{locale:Locale;footer?:boolean}) { const t=getDictionary(locale);return <Link className={`brand-wordmark${footer?" brand-wordmark--footer":""}`} href={hrefFor(locale,"")} aria-label={`${brand.name} — ${t.brand.slogan}`}><Image src={"/images/brand/logo-master-white.svg"} alt={brand.name} width={640} height={150} unoptimized loading={footer?"lazy":"eager"} fetchPriority={footer?"auto":"high"}/><span className="brand-wordmark__descriptor">{t.brand.descriptor}</span><span className="brand-wordmark__slogan">{t.brand.slogan}</span></Link>; }
-export function SiteHeader({locale,categories}:{locale:Locale;categories?:Record<CatalogKind,Pick<EquipmentCategory,"id"|"slug"|"name">[]>}) {
+export function BrandWordmark({locale,footer=false,settings=defaultSiteSettings}:{locale:Locale;footer?:boolean;settings?:SiteSettings}) { const t=getDictionary(locale);return <Link className={`brand-wordmark${footer?" brand-wordmark--footer":""}`} href={hrefFor(locale,"")} aria-label={`${brand.name} — ${settings.text[locale].slogan||t.brand.slogan}`}><Image src={"/api/site-branding/logo"} alt={brand.name} width={640} height={150} unoptimized loading={footer?"lazy":"eager"} fetchPriority={footer?"auto":"high"}/><span className="brand-wordmark__descriptor">{settings.text[locale].descriptor||t.brand.descriptor}</span><span className="brand-wordmark__slogan">{settings.text[locale].slogan||t.brand.slogan}</span></Link>; }
+export function SiteHeader({locale,categories,settings=defaultSiteSettings}:{locale:Locale;settings?:SiteSettings;categories?:Record<CatalogKind,Pick<EquipmentCategory,"id"|"slug"|"name">[]>}) {
   const t=getDictionary(locale);
   return <header className={`site-header ${styles.header}`}>
     {/* STAIGER_SITE_SWITCH */}<StaffSiteReturn locale={locale}/>
     <div className={styles.utility}>
       <Container className={styles.utilityInner}>
         <div className={styles.contactLinks}>
-          <a className={styles.secondaryContact} href={`tel:${contacts.rentalsPhone.replaceAll(" ","")}`}><span>{t.nav.rentals}</span><b>{contacts.rentalsPhone}</b></a>
-          <a className={styles.primaryPhone} href={`tel:${contacts.salesPhone.replaceAll(" ","")}`}><span>{t.nav.sales}</span><b>{contacts.salesPhone}</b></a>
-          <a className={styles.secondaryContact} href={`mailto:${contacts.officeEmail}`}>{contacts.officeEmail}</a>
+          <a className={styles.secondaryContact} href={`tel:${settings.contacts.rentalsPhone.replaceAll(" ","")}`}><span>{t.nav.rentals}</span><b>{settings.contacts.rentalsPhone}</b></a>
+          <a className={styles.primaryPhone} href={`tel:${settings.contacts.salesPhone.replaceAll(" ","")}`}><span>{t.nav.sales}</span><b>{settings.contacts.salesPhone}</b></a>
+          <a className={styles.secondaryContact} href={`mailto:${settings.contacts.officeEmail}`}>{settings.contacts.officeEmail}</a>
         </div>
         <Suspense fallback={null}><LanguageSwitcher locale={locale}/></Suspense>
       </Container>
     </div>
     <div className={styles.mainBar}>
       <Container className={styles.mainInner}>
-        <BrandWordmark locale={locale}/>
+        <BrandWordmark locale={locale} settings={settings}/>
         <Suspense fallback={null}><DesktopNavigation locale={locale} categories={categories}/></Suspense>
         <div className={styles.headerActions}><EquipmentFavoritesTrigger locale={locale}/><Suspense fallback={null}><MobileNavigation locale={locale} categories={categories}/></Suspense></div>
       </Container>
     </div>
   </header>;
 }
-export function SiteFooter({locale}:{locale:Locale}) { const t=getDictionary(locale);return <footer className="site-footer"><Container><div className="footer-main"><div className="footer-brand"><BrandWordmark locale={locale} footer/></div><div><h2>{t.footer.navigation}</h2><ul><li><Link href={hrefFor(locale,"")}>{t.nav.home}</Link></li><li><Link href={hrefFor(locale,"/about")}>{t.nav.about}</Link></li><li><Link href={hrefFor(locale,"/contacts")}>{t.nav.contacts}</Link></li><li><Link href={hrefFor(locale,"/service/mobile")}>{t.pages.mobileService}</Link></li></ul></div><div><h2>{t.footer.contacts}</h2><ul><li><a href={`tel:${contacts.rentalsPhone.replaceAll(" ","")}`}>{t.contact.rentals}: {contacts.rentalsPhone}</a></li><li><a href={`tel:${contacts.salesPhone.replaceAll(" ","")}`}>{t.contact.sales}: {contacts.salesPhone}</a></li><li><a href={`tel:${contacts.servicePhone.replaceAll(" ","")}`}>{t.contact.service}: {contacts.servicePhone}</a></li><li><a href={`tel:${contacts.mobileServicePhone.replaceAll(" ","")}`}>{t.contact.mobileService}: {contacts.mobileServicePhone}</a></li><li><a href={`mailto:${contacts.officeEmail}`}>{contacts.officeEmail}</a></li><li><a href={`mailto:${contacts.serviceEmail}`}>{contacts.serviceEmail}</a></li><li>{t.contact.sofia} · {t.contact.kardzhali}</li></ul></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} {brand.name} — {t.footer.rights}</span><div className="footer-bottom__links"><Link href={hrefFor(locale,"/legal/privacy")}>{t.footer.privacy}</Link><Link href={hrefFor(locale,"/legal/terms")}>{t.footer.terms}</Link><StaffAccessLink locale={locale} label={t.footer.staffAccess}/> </div></div></Container></footer>; }
+export function SiteFooter({locale,settings=defaultSiteSettings}:{locale:Locale;settings?:SiteSettings}) { const t=getDictionary(locale);return <footer className="site-footer"><Container><div className="footer-main"><div className="footer-brand"><BrandWordmark locale={locale} footer settings={settings}/></div><div><h2>{t.footer.navigation}</h2><ul><li><Link href={hrefFor(locale,"")}>{t.nav.home}</Link></li><li><Link href={hrefFor(locale,"/about")}>{t.nav.about}</Link></li><li><Link href={hrefFor(locale,"/contacts")}>{t.nav.contacts}</Link></li><li><Link href={hrefFor(locale,"/service/mobile")}>{t.pages.mobileService}</Link></li></ul></div><div><h2>{t.footer.contacts}</h2><ul><li><a href={`tel:${settings.contacts.rentalsPhone.replaceAll(" ","")}`}>{t.contact.rentals}: {settings.contacts.rentalsPhone}</a></li><li><a href={`tel:${settings.contacts.salesPhone.replaceAll(" ","")}`}>{t.contact.sales}: {settings.contacts.salesPhone}</a></li><li><a href={`tel:${settings.contacts.servicePhone.replaceAll(" ","")}`}>{t.contact.service}: {settings.contacts.servicePhone}</a></li><li><a href={`tel:${settings.contacts.mobileServicePhone.replaceAll(" ","")}`}>{t.contact.mobileService}: {settings.contacts.mobileServicePhone}</a></li><li><a href={`mailto:${settings.contacts.officeEmail}`}>{settings.contacts.officeEmail}</a></li><li><a href={`mailto:${settings.contacts.serviceEmail}`}>{settings.contacts.serviceEmail}</a></li><li>{settings.text[locale].locations}</li></ul>{settings.text[locale].footerNote&&<p>{settings.text[locale].footerNote}</p>}</div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} {brand.name} — {t.footer.rights}</span><div className="footer-bottom__links"><Link href={hrefFor(locale,"/legal/privacy")}>{t.footer.privacy}</Link><Link href={hrefFor(locale,"/legal/terms")}>{t.footer.terms}</Link><StaffAccessLink locale={locale} label={t.footer.staffAccess}/> </div></div></Container></footer>; }
 const businessNavigationTitle={
   bg:"Открийте нашите решения",
   en:"Explore our solutions",
@@ -78,4 +80,4 @@ const catalogueNotice={
  sr:"Dostupnost i tehnički podaci potvrđuju se na upit. Pojedine slike su reprezentativne."
 } as const;
 function CatalogueNotice({locale}:{locale:Locale}){return <div className="public-catalogue-notice"><Container><p>{catalogueNotice[locale]}</p></Container></div>;}
-export async function SiteFrame({children,locale}:{children:ReactNode;locale:Locale}) { const cloud=await readEnabledCloudNavigation(locale),snapshot=cloud?null:await readLegacyCatalog(),t=getDictionary(locale);const pick=(kind:CatalogKind)=>(cloud?cloud[kind]:snapshot?legacyCategories(snapshot,kind,locale):[]).map(({id,slug,name})=>({id,slug,name}));const categories=cloud||snapshot?{sales:pick("sales"),rentals:pick("rentals")}:undefined;return <EquipmentSelectionDock key={locale} locale={locale}><a className="skip-link" href="#main-content">{t.labels.skipToContent}</a><SiteHeader locale={locale} categories={categories}/>{children}<BusinessNavigation locale={locale}/><CatalogueNotice locale={locale}/><SiteFooter locale={locale}/><BackToTop locale={locale}/><Suspense fallback={null}><MobileShortcutNavigation locale={locale}/></Suspense></EquipmentSelectionDock>; }
+export async function SiteFrame({children,locale}:{children:ReactNode;locale:Locale}) { const settings=await readSiteSettings()??defaultSiteSettings;const cloud=await readEnabledCloudNavigation(locale),snapshot=cloud?null:await readLegacyCatalog(),t=getDictionary(locale);const pick=(kind:CatalogKind)=>(cloud?cloud[kind]:snapshot?legacyCategories(snapshot,kind,locale):[]).map(({id,slug,name})=>({id,slug,name}));const categories=cloud||snapshot?{sales:pick("sales"),rentals:pick("rentals")}:undefined;return <EquipmentSelectionDock key={locale} locale={locale}><a className="skip-link" href="#main-content">{t.labels.skipToContent}</a><SiteHeader locale={locale} categories={categories} settings={settings}/>{children}<BusinessNavigation locale={locale}/><CatalogueNotice locale={locale}/><SiteFooter locale={locale} settings={settings}/><BackToTop locale={locale}/><Suspense fallback={null}><MobileShortcutNavigation locale={locale}/></Suspense><PublicBranding/></EquipmentSelectionDock>; }

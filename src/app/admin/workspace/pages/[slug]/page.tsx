@@ -1,3 +1,11 @@
+import {TransportEditor} from "./transport-editor";
+import {ProjectsEditor} from "./projects-editor";
+import {AboutEditor} from "./about-editor";
+import {photoSlots,type PhotoSlot} from "@/lib/site-content/photo-slots";
+
+import {ServiceEditor} from "./service-editor";
+import {slotsFor,type ShowcaseSlot} from "@/lib/site-content/showcase";
+import type {PhotoState} from "../showcase/showcase-manager";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {requireStaffPage} from "@/lib/admin/access";
@@ -24,6 +32,67 @@ export default async function EditPage({params,searchParams}:{params:Promise<{sl
  const messages:Record<string,[boolean,string]>={saved:[true,t.saved],published:[true,t.done],conflict:[false,t.conflict],invalid:[false,t.invalid],error:[false,t.error]};
  const feedback=result&&Object.hasOwn(messages,result)?messages[result]:null;
  const available=!error&&typeof version==="number";
+ if(slug==="transport"&&available&&typeof version==="number"){
+  const results=await Promise.all(slotsFor("transport").map(async slot=>{
+   const {data,error}=await staff.client.rpc("admin_showcase_photo",{p_action:"read",p_slot:slot,p_version:null,p_key:null});
+   return {slot,data:data as PhotoState|null,error};
+  }));
+  const photos=Object.fromEntries(results.map(r=>[r.slot,r.data])) as Record<ShowcaseSlot,PhotoState>;
+  return <AdminFrame signedIn staff={staff}>
+   <Link className={styles.secondary} href="/admin/workspace/pages">{t.back}</Link>
+   <h1>{pageNames[locale][slug]}</h1>
+   {feedback&&<Feedback ok={feedback[0]}>{feedback[1]}</Feedback>}
+   {results.some(r=>r.error||!r.data)?<Feedback>Снимките не са достъпни. Проверете миграцията за снимките.</Feedback>:
+    <TransportEditor key={version} initial={content} version={version} photos={photos}
+     canPublish={hasPermission(staff.roles,"content:publish")} hasDraft={!!parsePageContent(record?.draft)}/>}
+  </AdminFrame>;
+ }
+ if(slug==="projects"&&available&&typeof version==="number"){
+  const results=await Promise.all(slotsFor("projects").map(async slot=>{
+   const {data,error}=await staff.client.rpc("admin_showcase_photo",{p_action:"read",p_slot:slot,p_version:null,p_key:null});
+   return {slot,data:data as PhotoState|null,error};
+  }));
+  const photos=Object.fromEntries(results.map(r=>[r.slot,r.data])) as Record<ShowcaseSlot,PhotoState>;
+  return <AdminFrame signedIn staff={staff}>
+   <Link className={styles.secondary} href="/admin/workspace/pages">{t.back}</Link>
+   <h1>{pageNames[locale][slug]}</h1>
+   {feedback&&<Feedback ok={feedback[0]}>{feedback[1]}</Feedback>}
+   {results.some(r=>r.error||!r.data)?<Feedback>Снимките не са достъпни. Проверете миграцията за снимките.</Feedback>:
+    <ProjectsEditor key={version} initial={content} version={version} photos={photos}
+     canPublish={hasPermission(staff.roles,"content:publish")} hasDraft={!!parsePageContent(record?.draft)}/>}
+  </AdminFrame>;
+ }
+ if(slug==="about"&&available&&typeof version==="number"){
+  const results=await Promise.all(photoSlots.map(async slot=>{
+   const {data,error}=await staff.client.rpc("admin_about_photo",{p_action:"read",p_slot:slot,p_version:null,p_key:null});
+   return {slot,data:data as PhotoState|null,error};
+  }));
+  const photos=Object.fromEntries(results.map(r=>[r.slot,r.data])) as Record<PhotoSlot,PhotoState>;
+  return <AdminFrame signedIn staff={staff}>
+   <Link className={styles.secondary} href="/admin/workspace/pages">{t.back}</Link>
+   <h1>{pageNames[locale][slug]}</h1>
+   {feedback&&<Feedback ok={feedback[0]}>{feedback[1]}</Feedback>}
+   {results.some(r=>r.error||!r.data)?<Feedback>Снимките не са достъпни. Проверете миграцията за снимките.</Feedback>:
+    <AboutEditor key={version} initial={content} version={version} photos={photos}
+     canPublish={hasPermission(staff.roles,"content:publish")} hasDraft={!!parsePageContent(record?.draft)}/>}
+  </AdminFrame>;
+ }
+ if(slug==="service"&&available&&typeof version==="number"){
+  const slots=slotsFor("service");
+  const results=await Promise.all(slots.map(async slot=>{
+   const {data,error}=await staff.client.rpc("admin_showcase_photo",{p_action:"read",p_slot:slot,p_version:null,p_key:null});
+   return {slot,data:data as PhotoState|null,error};
+  }));
+  const photos=Object.fromEntries(results.map(r=>[r.slot,r.data])) as Record<ShowcaseSlot,PhotoState>;
+  return <AdminFrame signedIn staff={staff}>
+   <Link className={styles.secondary} href="/admin/workspace/pages">{t.back}</Link>
+   <h1>{pageNames[locale][slug]}</h1>
+   {feedback&&<Feedback ok={feedback[0]}>{feedback[1]}</Feedback>}
+   {results.some(r=>r.error||!r.data)?<Feedback>Снимките не са достъпни. Проверете миграцията за снимките.</Feedback>:
+    <ServiceEditor key={version} initial={content} version={version} photos={photos}
+     canPublish={hasPermission(staff.roles,"content:publish")} hasDraft={!!parsePageContent(record?.draft)}/>}
+  </AdminFrame>;
+ }
  return <AdminFrame signedIn staff={staff}>
   <Link className={styles.secondary} href="/admin/workspace/pages">{t.back}</Link>
   <h1>{pageNames[locale][slug]}</h1>
