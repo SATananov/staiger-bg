@@ -1,0 +1,23 @@
+.wrap{width:100%;max-width:none;min-width:0;color:#12344b;box-sizing:border-box}
+.links{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+.link,.active{display:inline-flex;align-items:center;justify-content:center;border:1px solid #bdcbd4;border-radius:8px;padding:8px 13px;background:#fff;color:#123b57;text-decoration:none;font:inherit;font-weight:600;cursor:pointer}
+.active{background:#123b57;color:#fff;border-color:#123b57;box-shadow:inset 3px 0 #d51f32}
+.link:hover:not(:disabled),.active:hover{background:#1b4967;color:white}
+.link:disabled{opacity:.55;cursor:not-allowed}
+.form{background:#fff;border:1px solid #cdd7de;border-radius:12px;padding:clamp(12px,1.5vw,24px);width:100%;box-sizing:border-box}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:clamp(12px,1.5vw,24px);margin:10px 0}
+.source{background:#eaf0f4;border-radius:8px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}
+.source p{margin:6px 0}
+.form label{display:block;font-weight:600;margin-bottom:8px}
+.form textarea{display:block;width:100%;box-sizing:border-box;border:1px solid #b8c8d2;border-radius:7px;padding:10px;font:inherit;font-weight:400;line-height:1.5;color:#12344b;background:white;resize:vertical;overflow:hidden;margin-top:5px}
+.toolbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:#fff;border:1px solid #cdd7de;border-top:3px solid #d51f32;border-radius:9px;padding:10px 14px;box-shadow:0 3px 8px #12344b12}
+.toolbar small,.sectionBar small{display:block;color:#536c7d}
+.sectionBar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:20px}
+.sectionBar h2{margin:0}
+.block{border:1px solid #cdd7de;border-radius:9px;margin:10px 0;background:#f8fafb;overflow:hidden}
+.summary{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:0;background:transparent;color:#123b57;text-align:left;font:inherit;font-weight:700;padding:13px;cursor:pointer}
+.summary:hover{background:#e2ebf1}
+.summary small{white-space:nowrap;color:#536c7d}
+.inner{padding:0 14px 12px}
+.link:focus-visible,.active:focus-visible,.summary:focus-visible,.form textarea:focus-visible{outline:2px solid #d51f32;outline-offset:2px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}}
