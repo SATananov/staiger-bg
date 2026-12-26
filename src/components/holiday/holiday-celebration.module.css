@@ -1,0 +1,50 @@
+.atmosphere {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.landscape {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 38% 5%, rgba(84,166,224,.22), transparent 34%),
+    radial-gradient(ellipse at 52% 100%, rgba(255,185,76,.15), transparent 30%),
+    linear-gradient(115deg, #102d46 8%, #163b58 55%, #214d6b 100%);
+}
+.goldBurst, .redBurst, .iceBurst {
+  position: absolute;
+  opacity: 0;
+  filter: drop-shadow(0 0 5px currentColor) drop-shadow(0 0 12px currentColor);
+}
+.goldBurst {
+  width: clamp(68px, 7vw, 130px);
+  top: 1%;
+  left: 32%;
+  color: #ffd05e;
+  animation: vividBurst 6s ease-out infinite;
+}
+.redBurst {
+  width: clamp(56px, 5.5vw, 100px);
+  bottom: 1%;
+  left: 52%;
+  color: #ff6078;
+  animation: vividBurst 6s 2s ease-out infinite;
+}
+.iceBurst {
+  width: clamp(50px, 5vw, 92px);
+  top: 3%;
+  left: 57%;
+  color: #73dfff;
+  animation: vividBurst 6s 4s ease-out infinite;
+}
+@keyframes vividBurst {
+  0%, 4% { opacity: 0; transform: scale(.12) rotate(-12deg); }
+  9% { opacity: 1; }
+  16% { opacity: .8; transform: scale(1) rotate(0); }
+  26%, 100% { opacity: 0; transform: scale(1.2) rotate(5deg); }
+}
+@media (max-width: 700px), (prefers-reduced-motion: reduce) {
+  .goldBurst, .redBurst, .iceBurst { display: none; }
+}

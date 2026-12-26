@@ -1,0 +1,82 @@
+.frame {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  aspect-ratio: 1.65;
+  width: 100%;
+  border-radius: 12px;
+  background: #102d48;
+  border: 1px solid rgba(224, 237, 255, .2);
+  box-shadow: 0 5px 20px rgba(4, 18, 33, .22);
+}
+.stage { position: absolute; inset: 0; overflow: hidden; }
+.picture, .entering, .still {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 50%;
+}
+.sleigh { object-position: center 58%; }
+.loader { object-position: center 55%; }
+.lift { object-position: center 8%; }
+.finale { object-position: center 12%; }
+.entering {
+  animation: reveal 1s ease-in-out both, camera 5s ease-in-out both;
+}
+.starGlow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 35% 9%, rgba(255,215,140,.27), rgba(255,200,112,.08) 8%, transparent 20%);
+  animation: starLight 5s ease-in-out both;
+}
+@keyframes reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes camera {
+  from { transform: scale(1); }
+  to { transform: scale(1.025); }
+}
+@keyframes starLight {
+  0%, 15% { opacity: 0; }
+  45% { opacity: .8; }
+  70% { opacity: .5; }
+  90% { opacity: .7; }
+  100% { opacity: 0; }
+}
+.still { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .stage { display: none; }
+  .still { display: block; }
+}
+
+/* Holiday Lights V12 */
+.frame[data-holiday-scene="1"] .stage::after,
+.frame[data-holiday-scene="2"] .stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: machineLights 4s ease-in-out both;
+}
+.frame[data-holiday-scene="1"] .stage::after {
+  background:
+    radial-gradient(ellipse at 40% 43%, rgba(255,224,151,.32), transparent 5%),
+    radial-gradient(ellipse at 59% 43%, rgba(255,224,151,.24), transparent 4%);
+}
+.frame[data-holiday-scene="2"] .stage::after {
+  background: radial-gradient(ellipse at 73% 36%, rgba(255,214,129,.23), transparent 7%);
+}
+@keyframes machineLights {
+  0%, 100% { opacity: 0; }
+  30%, 70% { opacity: .85; }
+  50% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .frame[data-holiday-scene] .stage::after { display: none; }
+}

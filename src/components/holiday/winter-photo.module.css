@@ -1,0 +1,96 @@
+.frame {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.65;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #102d48;
+  border: 1px solid rgba(224, 237, 255, .18);
+  box-shadow: 0 5px 20px rgba(4, 18, 33, .22);
+}
+.photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 58%;
+}
+
+/* A slow camera move keeps the original scene visible. */
+.frame {
+  position: relative;
+  isolation: isolate;
+}
+.photo {
+  transform-origin: 55% 60%;
+  animation: winterCamera 18s ease-in-out infinite;
+  will-change: transform;
+}
+.frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 35%, rgba(255,230,183,.12) 49%, transparent 62%);
+  background-size: 220% 100%;
+  animation: winterLight 9s ease-in-out infinite;
+}
+@keyframes winterCamera {
+  0%, 100% { transform: scale(1.015) translate(0, 0); }
+  50% { transform: scale(1.09) translate(-1.1%, .7%); }
+}
+@keyframes winterLight {
+  0%, 20% { background-position: 110% 0; opacity: 0; }
+  45% { opacity: .7; }
+  70%, 100% { background-position: -110% 0; opacity: 0; }
+}
+.motionSnow {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 25;
+}
+.motionSnow i {
+  position: absolute;
+  top: -25px;
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  animation: snowTravel var(--duration) linear var(--delay) infinite;
+  will-change: transform;
+}
+.farFlake {
+  background: #e4f2ff;
+  border-radius: 50%;
+  opacity: .5;
+}
+.midFlake {
+  background: #f0f8ff;
+  opacity: .8;
+  clip-path: polygon(45% 0,55% 0,56% 35%,80% 16%,86% 24%,63% 45%,100% 45%,100% 55%,63% 55%,86% 76%,80% 84%,56% 65%,55% 100%,45% 100%,44% 65%,20% 84%,14% 76%,37% 55%,0 55%,0 45%,37% 45%,14% 24%,20% 16%,44% 35%);
+}
+.nearFlake {
+  background: linear-gradient(145deg,#fff,#d5eaff);
+  border-radius: 45% 65% 50% 60%;
+  filter: blur(1px);
+  opacity: .55;
+}
+@keyframes snowTravel {
+  0% { transform: translate3d(0, -3vh, 0) rotate(0deg); }
+  25% { transform: translate3d(calc(var(--drift) * .22 + var(--sway)), 26vh, 0) rotate(80deg); }
+  50% { transform: translate3d(calc(var(--drift) * .5), 54vh, 0) rotate(160deg); }
+  75% { transform: translate3d(calc(var(--drift) * .75 + var(--sway)), 82vh, 0) rotate(240deg); }
+  100% { transform: translate3d(var(--drift), 110vh, 0) rotate(320deg); }
+}
+@media (max-width: 700px) {
+  .motionSnow i:nth-child(n+28) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .motionSnow { display: none; }
+  .photo, .frame::after { animation: none; will-change: auto; }
+}
+
+/* Holiday Cinema V9 */
+.nearFlake { scale: .58; opacity: .36; filter: blur(.7px); }
+.midFlake { opacity: .68; }

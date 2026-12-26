@@ -1,0 +1,115 @@
+.banner{background:linear-gradient(110deg,#0b243c 0%,#143957 58%,#204c6e 100%);color:#fff;border-bottom:3px solid #d51f32;overflow:hidden}
+.bannerInner{max-width:1480px;margin:auto;padding:16px clamp(16px,5vw,76px);display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:145px}
+.bannerCopy{min-width:0}
+.eyebrow{display:block;color:#f4cd87;font-size:.74rem;letter-spacing:.13em;text-transform:uppercase;font-weight:700;margin-bottom:5px}
+.bannerCopy strong{display:block;font-size:clamp(1.25rem,2.4vw,2.35rem);line-height:1.15;letter-spacing:-.025em}
+.bannerCopy p{margin:6px 0 0;color:#dceaf5;font-size:clamp(.9rem,1.1vw,1.05rem)}
+.artWrap{position:relative;flex:0 1 420px;min-width:190px}
+.art{display:block;width:100%;height:auto;max-height:160px}
+.sleigh{animation:glide 5s ease-in-out 1}
+@keyframes glide{0%{translate:-155px 10px;opacity:.3}45%{translate:8px -4px;opacity:1}100%{translate:0 0;opacity:1}}
+.firework{position:absolute;width:18%;right:2%;top:2%;pointer-events:none;animation:burst 3s ease-out 2}
+@keyframes burst{0%,100%{transform:scale(.3);opacity:0}40%{transform:scale(1);opacity:.95}75%{transform:scale(1.12);opacity:0}}
+.snow{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:25}
+.snow i{position:absolute;top:-12px;left:var(--x);width:var(--size);height:var(--size);border-radius:50%;background:#fff;box-shadow:0 0 5px #cfe7ff99;opacity:.8;animation:fall var(--duration) linear var(--delay) infinite}
+@keyframes fall{to{transform:translate(var(--drift),110vh)}}
+.toggle{position:fixed;bottom:18px;left:16px;z-index:35;border:1px solid #88a6bb;border-radius:20px;padding:8px 13px;background:#102e48;color:#fff;font:inherit;font-size:.78rem;box-shadow:0 2px 8px #071d3044;cursor:pointer}
+.toggle:hover,.toggle:focus-visible{background:#234e6d;outline:2px solid #e8c17b;outline-offset:2px}
+@media(max-width:700px){.bannerInner{gap:10px;padding:12px 16px;min-height:0}.artWrap{min-width:100px;flex-basis:125px}.art{max-height:90px}.bannerCopy p{font-size:.84rem}.snow i:nth-child(n+17){display:none}.toggle{bottom:72px;left:10px;font-size:.72rem}}
+@media(prefers-reduced-motion:reduce){.snow,.firework,.toggle{display:none}.sleigh{animation:none}}
+
+.snow i:nth-child(3n){border-radius:0;clip-path:polygon(50% 0,60% 35%,100% 20%,70% 50%,100% 80%,60% 65%,50% 100%,40% 65%,0 80%,30% 50%,0 20%,40% 35%)}
+
+/* Holiday Celebration V10 */
+.banner { position: relative; isolation: isolate; }
+.bannerInner { position: relative; z-index: 1; }
+.bannerCopy strong {
+  color: #fff;
+  background: linear-gradient(105deg, #ffffff 12%, #d7edff 30%, #fff0c1 45%, #ffffff 58%, #d7edff 76%, #ffffff 90%);
+  background-size: 250% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: holidayLetterLight 9s ease-in-out infinite;
+}
+@keyframes holidayLetterLight {
+  0%, 100% { background-position: 100% 50%; }
+  50% { background-position: 0% 50%; }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .bannerCopy strong {
+    animation: none;
+    background: none;
+    color: CanvasText;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
+/* Holiday Vivid V11 */
+.bannerCopy strong {
+  color: #fff3cc;
+  background: linear-gradient(105deg, #fff4d2 0%, #ffc44d 13%, #ff697b 28%, #70ddff 43%, #ffffff 52%, #ffcb55 65%, #ff697b 78%, #70ddff 90%, #fff4d2 100%);
+  background-size: 250% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 7px rgba(255, 202, 100, .25));
+  animation: vividHolidayLetters 5s ease-in-out infinite;
+}
+@keyframes vividHolidayLetters {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .bannerCopy strong {
+    animation: none;
+    background: none;
+    color: #fff1c8;
+    -webkit-text-fill-color: currentColor;
+    filter: none;
+  }
+}
+@media (forced-colors: active) {
+  .bannerCopy strong { color: CanvasText; }
+}
+
+/* Holiday Lights V12 */
+.banner::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(90deg, #ed263a, #ffc75e, #8de3ff, #ed263a);
+  background-size: 220% 100%;
+  animation: holidayBorderLight 7s linear infinite;
+}
+.banner:has([data-holiday-scene="3"]) .bannerCopy {
+  position: relative;
+}
+.banner:has([data-holiday-scene="3"]) .bannerCopy::after {
+  content: "✦";
+  position: absolute;
+  top: -1.3em;
+  right: 9%;
+  font-size: 1.6rem;
+  color: #ffda84;
+  text-shadow: 0 0 10px #ffc45b, 0 0 25px #ffb84c;
+  pointer-events: none;
+  animation: holidayFinalSpark 4s ease-in-out both;
+}
+@keyframes holidayBorderLight {
+  to { background-position: 220% 0; }
+}
+@keyframes holidayFinalSpark {
+  0%, 100% { opacity: 0; transform: scale(.5); }
+  30%, 65% { opacity: 1; transform: scale(1.15); }
+  48% { opacity: .7; transform: scale(.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .banner::after { animation: none; }
+  .banner:has([data-holiday-scene="3"]) .bannerCopy::after { display: none; }
+}
