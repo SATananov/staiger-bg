@@ -3,15 +3,15 @@ import Link from "next/link";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {useAdminLocale} from "@/lib/admin/admin-locale-context";
 import {visibleAdminNavigation,type AdminNavItem} from "@/lib/admin/phase07-navigation";
-import {hasPermission,type StaffRole} from "@/lib/admin/permissions";
+import {type StaffRole} from "@/lib/admin/permissions";
 import {NavIcon,navIconFor} from "./icons";
 import ui from "./navigation.module.css";
 
 const copy={
- bg:{search:"Търси в администрацията",quick:"Бърз достъп",favorites:"Любими",all:"Всички секции",results:"Резултати",empty:"Няма намерени секции.",add:"Добави в любими",remove:"Премахни от любими",collapse:"Свий менюто",expand:"Разгъни менюто",close:"Затвори менюто",rental:"Заявки за наем",service:"Сервизни заявки",operations:"Оперативни запитвания",hint:"Намерете раздел или запазете любимите си."},
- en:{search:"Search administration",quick:"Quick access",favorites:"Favourites",all:"All sections",results:"Results",empty:"No matching sections.",add:"Add to favourites",remove:"Remove from favourites",collapse:"Collapse menu",expand:"Expand menu",close:"Close menu",rental:"Rental requests",service:"Service requests",operations:"Incoming requests",hint:"Find a section or save your favourites."},
- el:{search:"Αναζήτηση διαχείρισης",quick:"Γρήγορη πρόσβαση",favorites:"Αγαπημένα",all:"Όλες οι ενότητες",results:"Αποτελέσματα",empty:"Δεν βρέθηκαν ενότητες.",add:"Προσθήκη στα αγαπημένα",remove:"Αφαίρεση από αγαπημένα",collapse:"Σύμπτυξη μενού",expand:"Ανάπτυξη μενού",close:"Κλείσιμο μενού",rental:"Αιτήματα ενοικίασης",service:"Αιτήματα σέρβις",operations:"Εισερχόμενα αιτήματα",hint:"Βρείτε ενότητα ή αποθηκεύστε αγαπημένα."},
- sr:{search:"Pretraži administraciju",quick:"Brzi pristup",favorites:"Omiljeno",all:"Sve sekcije",results:"Rezultati",empty:"Nema odgovarajućih sekcija.",add:"Dodaj u omiljeno",remove:"Ukloni iz omiljenog",collapse:"Skupi meni",expand:"Proširi meni",close:"Zatvori meni",rental:"Zahtevi za najam",service:"Servisni zahtevi",operations:"Dolazni zahtevi",hint:"Pronađite sekciju ili sačuvajte omiljene."}
+ bg:{search:"Търси секция…",quick:"Бърз достъп",favorites:"Любими",all:"Всички секции",results:"Резултати",empty:"Няма намерени секции.",add:"Добави в любими",remove:"Премахни от любими",collapse:"Свий менюто",expand:"Разгъни менюто",close:"Затвори менюто",rental:"Заявки за наем",service:"Сервизни заявки",operations:"Оперативни запитвания",hint:"Намерете раздел или запазете любимите си."},
+ en:{search:"Search sections…",quick:"Quick access",favorites:"Favourites",all:"All sections",results:"Results",empty:"No matching sections.",add:"Add to favourites",remove:"Remove from favourites",collapse:"Collapse menu",expand:"Expand menu",close:"Close menu",rental:"Rental requests",service:"Service requests",operations:"Incoming requests",hint:"Find a section or save your favourites."},
+ el:{search:"Αναζήτηση ενοτήτων…",quick:"Γρήγορη πρόσβαση",favorites:"Αγαπημένα",all:"Όλες οι ενότητες",results:"Αποτελέσματα",empty:"Δεν βρέθηκαν ενότητες.",add:"Προσθήκη στα αγαπημένα",remove:"Αφαίρεση από αγαπημένα",collapse:"Σύμπτυξη μενού",expand:"Ανάπτυξη μενού",close:"Κλείσιμο μενού",rental:"Αιτήματα ενοικίασης",service:"Αιτήματα σέρβις",operations:"Εισερχόμενα αιτήματα",hint:"Βρείτε ενότητα ή αποθηκεύστε αγαπημένα."},
+ sr:{search:"Pretraži sekcije…",quick:"Brzi pristup",favorites:"Omiljeno",all:"Sve sekcije",results:"Rezultati",empty:"Nema odgovarajućih sekcija.",add:"Dodaj u omiljeno",remove:"Ukloni iz omiljenog",collapse:"Skupi meni",expand:"Proširi meni",close:"Zatvori meni",rental:"Zahtevi za najam",service:"Servisni zahtevi",operations:"Dolazni zahtevi",hint:"Pronađite sekciju ili sačuvajte omiljene."}
 };
 const descriptions:Record<string,readonly [string,string,string,string]>={
  "/admin":["Общ преглед на работата","Overview of daily work","Επισκόπηση εργασίας","Pregled dnevnog rada"],
@@ -55,7 +55,7 @@ const moreDescriptions:Record<string,readonly [string,string,string,string]>={
 };
 const general:readonly [string,string,string,string]=["Отвори секцията","Open section","Άνοιγμα ενότητας","Otvori sekciju"];
 const localeIndex={bg:0,en:1,el:2,sr:3} as const;
-const quickPaths=["/admin","/admin/workspace/availability","/admin/workspace/rental-requests","/admin/workspace/services/requests","/admin/workspace/client-quotes"];
+const quickPaths=["/admin","/admin/workspace/rental-requests","/admin/workspace/availability","/admin/workspace/services/requests","/admin/workspace/client-quotes"];
 const normalize=(s:string)=>s.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
 
 export function AdminNavigation({roles,pathname,email,onToggle,onNavigate,onOpen,onClose}:{
@@ -63,21 +63,15 @@ export function AdminNavigation({roles,pathname,email,onToggle,onNavigate,onOpen
  onToggle:()=>void;onNavigate:()=>void;onOpen:()=>void;onClose:()=>void;
 }){
  const {locale,t}=useAdminLocale(),c=copy[locale];
+ const groupIcons:Record<string,string>={"Табло":"dashboard","Оперативни запитвания":"inbox","Машини":"machine","Бизнес дейности":"document","Документи и медии":"image","Деловодство":"document","Уебсайт":"globe","Наследен каталог":"archive","Системна администрация":"settings"};
  const labelFor=(label:string)=>label==="Чернови"?({bg:"Чернови",en:"Drafts",el:"Πρόχειρα",sr:"Nacrti"} as const)[locale]:t(label);
  const input=useRef<HTMLInputElement>(null);
  const [query,setQuery]=useState(""),[favorites,setFavorites]=useState<string[]>([]);
  const storageKey="staiger-admin-favorites:"+email.toLowerCase();
  const groups=useMemo(()=>{
   const base=visibleAdminNavigation(roles);
-  const items:AdminNavItem[]=[];
-  if(hasPermission(roles,"customers:manage")){
-   items.push({label:c.rental,href:"/admin/workspace/rental-requests",permission:"customers:manage"},
-    {label:c.service,href:"/admin/workspace/services/requests",permission:"customers:manage"});
-  }
-  const known=new Set(base.flatMap(g=>g.items.map(i=>i.href)));
-  const extra=items.filter(i=>!known.has(i.href));
-  return extra.length?[{label:c.operations,items:extra},...base]:base;
- },[roles,c.rental,c.service,c.operations]);
+  return base;
+ },[roles]);
  const items=groups.flatMap(g=>g.items);
  const byPath=new Map(items.map(i=>[i.href,i]));
  const quick=quickPaths.flatMap(p=>byPath.has(p)?[byPath.get(p)!]:[]);
@@ -145,7 +139,7 @@ export function AdminNavigation({roles,pathname,email,onToggle,onNavigate,onOpen
     {saved.length>0&&<section className={ui.section}><h2>{c.favorites}</h2><div className={ui.rows}>{saved.map(i=>row(i,true))}</div></section>}
     <section className={ui.section}><h2>{c.all}</h2>
      {sections.map(g=><details className={ui.group} key={g.label} open={openGroup===g.label} data-current={g.items.some(i=>active(i.href))||undefined}>
-      <summary onClick={e=>{e.preventDefault();toggleGroup(g.label);}}><span className={ui.icon}><NavIcon name={navIconFor(g.items[0]?.href??"")}/></span><strong>{t(g.label)}</strong><span className={ui.chevron}><NavIcon name="chevron"/></span></summary>
+      <summary onClick={e=>{e.preventDefault();toggleGroup(g.label);}}><span className={ui.icon}><NavIcon name={groupIcons[g.label]??"folder"}/></span><strong>{t(g.label)}</strong><span className={ui.chevron}><NavIcon name="chevron"/></span></summary>
       <div className={ui.rows}>{g.items.map(i=>row(i))}</div>
      </details>)}
     </section>
@@ -153,7 +147,7 @@ export function AdminNavigation({roles,pathname,email,onToggle,onNavigate,onOpen
   </div>
   <div className={ui.rail}>
    <button type="button" className={ui.railButton} onClick={onToggle} title={c.expand} aria-label={c.expand}><NavIcon name="collapse"/></button>
-   {items.map(i=><Link key={i.href} prefetch={false} href={i.href} onClick={go} title={labelFor(i.label)} aria-label={labelFor(i.label)} aria-current={active(i.href)?"page":undefined} className={ui.railButton}><NavIcon name={navIconFor(i.href)}/></Link>)}
+   {[...new Map([...quick,...saved,...(sections.find(g=>g.label===currentGroup)?.items??[])].map(i=>[i.href,i] as const)).values()].map(i=><Link key={i.href} prefetch={false} href={i.href} onClick={go} title={labelFor(i.label)} aria-label={labelFor(i.label)} aria-current={active(i.href)?"page":undefined} className={ui.railButton}><NavIcon name={navIconFor(i.href)}/></Link>)}
   </div>
  </nav>;
 }

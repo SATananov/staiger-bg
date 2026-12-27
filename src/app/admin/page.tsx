@@ -1,7 +1,6 @@
-import {DashboardRentalAccess} from "./ui/dashboard-rental-access";
+import {DailyDashboard} from "./ui/daily-dashboard";
 import { Suspense } from "react";
 import type { StaffContext } from "@/lib/admin/access";
-import {DashboardWorkspaces} from "./ui/dashboard-workspaces";
 import {AdminText} from "@/lib/admin/admin-locale-context";
 import Link from "next/link";
 import { getStaffAccess } from "@/lib/admin/access";
@@ -90,53 +89,13 @@ export default async function AdminHomePage({ searchParams }: { searchParams: Pr
 
   return <AdminFrame signedIn staff={{ email: access.context.email, roles: access.context.roles }}>
     {params.logout === "failed" && <p role="alert" className={styles.muted}><AdminText text="Излизането не беше потвърдено. Сесията може да е активна; опитайте отново чрез бутона „Изход“."/></p>}
-    <div className={styles.pageHeading}><div><h1><AdminText text="Табло"/></h1><p className={styles.muted}><AdminText text="Общ преглед на машините, офертите и дейността."/></p></div><span className={styles.status}><AdminText text="Достъпът е удостоверен"/></span></div>
-    {hasPermission(access.context.roles, "customers:manage") && <DashboardRentalAccess />}
-    <section className={styles.dashboardV2Actions} aria-label="Бързи действия">
-      <h2><AdminText text="Бързи действия"/></h2>
-      <div className={styles.dashboardV2ActionGrid}>
-        {hasPermission(access.context.roles, "content:draft") &&
-          <Link prefetch={false} href="/admin/workspace/machines/new">
-            <AdminText text="Нова машина"/>
-          </Link>}
-        {hasPermission(access.context.roles, "customers:manage") && <>
-          <Link prefetch={false} href="/admin/workspace/customers/new">
-            <AdminText text="Нов клиент"/>
-          </Link>
-          <Link prefetch={false} href="/admin/workspace/client-quotes/new">
-            <AdminText text="Нова оферта"/>
-          </Link>
-        </>}
-        {hasPermission(access.context.roles, "admin:read") &&
-          <Link prefetch={false} href="/admin/workspace/documents">
-            <AdminText text="Документи"/>
-          </Link>}
-      </div>
-    </section>
-    <DashboardWorkspaces roles={access.context.roles}/>
-    {hasPermission(access.context.roles, "staff:manage") && <ActivityPanel />}
+    <DailyDashboard roles={access.context.roles}/>
     <details className={styles.dashboardStatistics}>
       <summary><AdminText text="Подробна статистика"/></summary>
-    <Suspense fallback={<section className={styles.section} aria-busy="true"><p role="status">Зареждане на статистиката…</p></section>}>
-      <CatalogOverview client={access.context.client}/>
-    </Suspense>
-    <div className={styles.dashboardColumns}>
-      <section className={styles.section}>
-          <h2><AdminText text="Бързи действия"/></h2>
-        <div className={styles.quickLinks}>
-          {hasPermission(access.context.roles, "content:draft") && <Link prefetch={false} className={styles.quickLink} href="/admin/workspace/machines/new"><strong><AdminText text="Нова машина"/></strong><span><AdminText text="Създайте машинно досие"/></span></Link>}
-          <Link prefetch={false} className={styles.quickLink} href="/admin/workspace/sales"><strong><AdminText text="Продажби"/></strong><span><AdminText text="Прегледайте и управлявайте офертите"/></span></Link>
-          <Link prefetch={false} className={styles.quickLink} href="/admin/workspace/rentals"><strong><AdminText text="Под наем"/></strong><span><AdminText text="Прегледайте и управлявайте офертите"/></span></Link>
-          {hasPermission(access.context.roles, "admin:read") && <Link prefetch={false} className={styles.quickLink} href="/admin/workspace/documents"><strong><AdminText text="Добавяне на документ"/></strong><span><AdminText text="Отворете библиотеката и качете PDF"/></span></Link>}
-        </div>
-      </section>
-      <section className={styles.section}>
-          <h2><AdminText text="Източници на каталога"/></h2>
-          <StatePanel state="ready"><AdminText text="Тестовите и наследените данни остават достъпни през отделните работни области; този общ преглед не представя исторически стойности като потвърдени текущи данни."/></StatePanel>
-      </section>
-    </div>
-
-
+      {hasPermission(access.context.roles, "staff:manage") && <ActivityPanel />}
+      <Suspense fallback={<section className={styles.section} aria-busy="true"><p role="status"><AdminText text="Зареждане на статистиката…"/></p></section>}>
+        <CatalogOverview client={access.context.client}/>
+      </Suspense>
     </details>
   </AdminFrame>;
 }
