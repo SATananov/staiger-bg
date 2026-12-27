@@ -19,13 +19,14 @@ export default async function NewService({searchParams}:{searchParams:Promise<{c
  ]);
  const cs=(Array.isArray(customers.data)?customers.data:[]) as Customer[],ls=(listings.data??[]) as Listing[];
  return <AdminFrame signedIn staff={staff}><main className={ui.page}>
-  <header className={ui.header}><h1>Ново сервизно обслужване / профилактика</h1><Link className={ui.secondary} href={SERVICE_PATH}>← Към сервиза</Link></header>
+  <header className={ui.header}><div><p className={ui.eyebrow}>Сервиз и профилактика</p><h1>Ново обслужване</h1><p>Изберете машината и опишете необходимите дейности.</p></div><Link className={ui.secondary} href={SERVICE_PATH}>← Към сервиза</Link></header>
   {(p.error||customers.error||listings.error)&&<Feedback>Проверете избраните данни. Ако списъците липсват, обновете страницата.</Feedback>}
   <details className={ui.card}><summary className={ui.serviceSummary}>Търсене в каталозите</summary>
    <form method="get" className={ui.toolbar}><label className={ui.field}>Клиент *<input name="customer" defaultValue={c} placeholder="Име или ЕИК"/></label>
     <label className={ui.field}>Код на машина<input name="machine" defaultValue={m}/></label>
     <button className={ui.secondary}>Търси</button></form>
   </details>
+  <section className={ui.guide}><strong>1. Изберете машина · 2. Задайте дейности</strong><span>За собствена машина не е необходим клиент. След създаване отворете досието, за да планирате екипа и периода.</span></section>
   <ServiceCreateForm action={serviceAction}>
    <input type="hidden" name="action" value="create"/>
    <section className={ui.card}><h2>Основни данни</h2><div className={ui.grid}>
@@ -33,7 +34,7 @@ export default async function NewService({searchParams}:{searchParams:Promise<{c
     <label className={ui.field+" "+ui.full}>Описание на обслужването * (или избрана дейност)<textarea name="symptoms" placeholder="Опишете необходимото обслужване" maxLength={4000}/></label>
    </div></section>
    <details className={ui.card}>
-      <summary className={ui.serviceSummary}>Сервизен чек и дейности</summary>
+      <summary className={ui.serviceSummary}>Проверки и дейности (по избор)</summary>
       <ServiceChecklist/>
     </details>
    <div className={ui.serviceFormActions}><button className={ui.primary}>Създай сервизно обслужване</button></div>

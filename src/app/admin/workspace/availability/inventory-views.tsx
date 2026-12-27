@@ -32,7 +32,7 @@ export function AvailabilityInventoryViews({machines,entries,today,scope,initial
    {scopes.map(s=><Link key={s.id} prefetch={false} href={base+"?scope="+s.id}
     aria-current={scope===s.id?"page":undefined}>{s.label}</Link>)}
   </nav>
-  {scope==="rental"?<CalendarWorkspace key={scope+initialListing+initialDate} machines={rentalMachines} entries={entries}
+  {scope==="rental"?<CalendarWorkspace key={scope+initialListing+initialDate} machines={rentalMachines} fleetMachines={machines} entries={entries}
    today={today} initialListing={initialListing} initialDate={initialDate}/>:
    <section className={ui.panel}>
     <h1>{scope==="sale"?"Продажби":"Чернови и непубликувани"}</h1>

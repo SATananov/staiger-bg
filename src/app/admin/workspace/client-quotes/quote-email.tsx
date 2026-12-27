@@ -28,7 +28,8 @@ export function QuoteEmail({email,number,language,contract,draft}:{email:string|
  }
  return <>
   <button type="button" onClick={()=>openFloatingDialog(dialog.current)}>{w.button}</button>
-  <dialog ref={dialog} className={styles.dialog} aria-labelledby="quote-email-title">
+  <dialog data-admin-window-scroll="true" ref={dialog} className={styles.dialog} aria-labelledby="quote-email-title">
+   <div className="admin-window-content admin-window-form-content">
    <form onSubmit={openMail}>
     <h2 id="quote-email-title">{w.title}</h2><p>{w.help}</p>
     <label>{w.to}<input type="email" required value={to} onChange={e=>setTo(e.target.value)}/></label>
@@ -40,6 +41,7 @@ export function QuoteEmail({email,number,language,contract,draft}:{email:string|
      <button type="button" onClick={()=>dialog.current?.close()}>{w.close}</button>
     </div>
    </form>
+    </div>
   </dialog>
  </>;
 }

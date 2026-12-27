@@ -75,3 +75,20 @@
 @media(prefers-reduced-motion:reduce) {
   .surface .tabs a { transition:none; }
 }
+.bottomActions {display:flex;flex-wrap:wrap;gap:.55rem}
+.surface .bottomActions a {
+ display:inline-flex;align-items:center;justify-content:center;gap:.45rem;
+ min-height:40px;padding:.5rem .85rem;border:1px solid #9aabba;
+ border-radius:8px;background:#fff;color:#12375b;text-decoration:none;font-weight:650;
+}
+.surface .bottomActions a:hover {background:#e6eef7;border-color:#587c99}
+.surface .bottomActions a:focus-visible {outline:2px solid #cf1821;outline-offset:3px}
+/* Shared interaction for dossier actions */
+.surface .actions a:is(:hover,:focus-visible),
+.surface .bottomActions a:is(:hover,:focus-visible) {
+ background:#cf1821 !important;border-color:#cf1821 !important;color:#fff !important;
+ text-decoration:none !important;
+}
+.surface .actions a :is(span,svg),.surface .bottomActions a :is(span,svg) {color:inherit !important}
+.surface .actions a,.surface .bottomActions a {transition:background-color .15s,color .15s,border-color .15s}
+@media(prefers-reduced-motion:reduce){.surface .actions a,.surface .bottomActions a{transition:none}}

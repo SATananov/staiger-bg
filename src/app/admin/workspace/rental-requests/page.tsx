@@ -49,7 +49,7 @@ export default async function RentalRequests({searchParams}:{searchParams:Promis
 
  return <AdminFrame signedIn staff={staff}><main className={ui.page}>
   <header className={ui.header}><div><p className={ui.eyebrow}>Бизнес дейности / Наеми</p><h1>Запитвания за наем</h1>
-   <p>Прегледайте периода, проверете наличността и подгответе оферта.</p></div>
+   <p>Изберете заявка, проверете периода в календара и подгответе отговор или оферта.</p></div>
    <Link className={ui.secondary} href="/admin/workspace/availability">Наличност и календар</Link></header>
   {reply?.error&&<Feedback>Черновата на отговора временно не е достъпна. Проверете миграцията.</Feedback>}
   {(list.error||detail.error||customers?.error)&&<Feedback>Данните временно не са достъпни. Проверете миграцията и правата.</Feedback>}
@@ -67,8 +67,8 @@ export default async function RentalRequests({searchParams}:{searchParams:Promis
     ["Контакт",[r.payload.phone,r.payload.email].filter(Boolean).join(" · ")],
     ["Място",[countryName(r.payload.country),r.payload.city,r.payload.address].filter(Boolean).join(", ")]].map(([k,v])=>
     <div key={k}><dt>{k}</dt><dd>{v||"—"}</dd></div>)}</dl>
-   <div className={ui.actions}>
-    <Link className={ui.secondary} href={"/admin/workspace/availability?listing="+encodeURIComponent(r.listing_id)+"&date="+encodeURIComponent(r.payload.start)}>Календар на машината</Link>
+   <div className={ui.actions} aria-label="Следващи действия">
+    <Link className={ui.secondary} href={"/admin/workspace/availability?listing="+encodeURIComponent(r.listing_id)+"&date="+encodeURIComponent(r.payload.start)}>Провери наличността</Link>
     {r.quote_id&&<Link className={ui.primary} href={"/admin/workspace/client-quotes/"+r.quote_id}>Отвори офертата</Link>}
     {r.status==="new"&&<RentalReply autoOpen={p.reply==="1"} id={r.id} listingId={r.listing_id} number={rentalReference(r.number)} name={r.payload.name} code={r.listing_code}
      requestedStart={r.payload.start} requestedEnd={r.payload.end} email={r.payload.email} phone={r.payload.phone}
@@ -82,7 +82,7 @@ export default async function RentalRequests({searchParams}:{searchParams:Promis
    </details>
    {r.status==="new"&&<>
     <details className={ui.disclosure} open={!!p.customer||undefined}><summary>Подготви оферта</summary>
-     <p>Офертата остава чернова и не потвърждава резервация.</p>
+     <p>Изберете клиентско досие и език. Ще се създаде чернова на оферта. Резервацията се потвърждава отделно.</p>
      <form method="get" className={ui.form}><input type="hidden" name="id" value={r.id}/><input type="hidden" name="status" value={status}/>
       <label>Търси клиент<input name="customer" defaultValue={query}/></label><button className={ui.secondary}>Търси</button></form>
      <p><Link className={ui.secondary} href={"/admin/workspace/customers/new?rentalRequest="+r.id}>Създай клиентско досие</Link></p>
@@ -98,7 +98,7 @@ export default async function RentalRequests({searchParams}:{searchParams:Promis
     </details>
    </>}
   </section></RequestPreview>}
-  <section className={ui.panel}><h2>Списък със запитвания</h2>
+  <section className={ui.panel}><h2>Списък със запитвания</h2><p className={ui.hint}>Отворете заявка, за да видите контакта, периода и действията.</p>
    {list.error?<p>Списъкът не е зареден.</p>:rows.length===0?<p>Няма запитвания по този филтър.</p>:
     <div className={ui.list}>{rows.map(x=><article className={ui.row} key={x.id}>
      <div className={ui.machine}><span className={ui.thumb}><Image src={thumb(x.listing_id)||"/images/brand/logo-master.svg"} width={84} height={58} unoptimized alt=""/></span>

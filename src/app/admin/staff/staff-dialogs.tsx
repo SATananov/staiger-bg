@@ -14,10 +14,12 @@ function Modal({label,title,children,primary=false,onClose}:{label:string;title:
   const dialog=useRef<HTMLDialogElement>(null);
   return <>
     <button className={primary?styles.button:styles.secondary} type="button" onClick={()=>openFloatingDialog(dialog.current)}>{label}</button>
-    <dialog ref={dialog} className={styles.dialog} aria-label={title} onClose={onClose}>
+    <dialog data-admin-window-scroll="true" ref={dialog} className={styles.dialog} aria-label={title} onClose={onClose}>
+   <div className="admin-window-content admin-window-form-content">
       <div className={styles.staffDialogHeader}><h2>{title}</h2><button className={styles.secondary} type="button" aria-label="Затвори" onClick={()=>dialog.current?.close()}>×</button></div>
       {children}
-    </dialog>
+      </div>
+  </dialog>
   </>;
 }
 export function InviteDialog({email="",role=""}:{email?:string;role?:StaffRole|""}) {

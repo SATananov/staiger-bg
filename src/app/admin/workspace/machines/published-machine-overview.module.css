@@ -14,3 +14,14 @@
 .actions, .revision { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; }
 .revision { justify-content:space-between; }
 .revision p, .note { color:#526a80; font-size:.9rem; }
+.overview :is(.actions,.revision,.card) a {
+ display:inline-flex;align-items:center;justify-content:center;min-height:42px;
+ padding:.55rem .8rem;border:1px solid #9aabba;border-radius:7px;
+ background:#fff;color:#12375b;text-decoration:none;font-weight:700;
+ transition:background-color .15s,color .15s,border-color .15s;
+}
+.overview :is(.actions,.revision,.card) a:is(:hover,:focus-visible) {
+ background:#cf1821 !important;border-color:#cf1821 !important;color:#fff !important;text-decoration:none !important;
+}
+.overview a:focus-visible {outline:2px solid #12375b;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.overview a{transition:none}}

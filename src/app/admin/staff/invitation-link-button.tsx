@@ -28,7 +28,8 @@ export function InvitationLinkButton({id,email}:{id:string;email:string}){
  }
  return <>
   <button type="button" className={styles.secondary} onClick={()=>openFloatingDialog(dialog.current)}>Еднократна връзка</button>
-  <dialog ref={dialog} className={styles.dialog} onClose={close}>
+  <dialog data-admin-window-scroll="true" ref={dialog} className={styles.dialog} onClose={close}>
+   <div className="admin-window-content admin-window-form-content">
    <h2>Лична връзка за активиране</h2><p>{email}</p>
    <p>Изпратете връзката лично на получателя. Тя дава достъп до активиране на профила. При изтекъл линк генерирайте нов.</p>
    {!url&&<button type="button" className={styles.button} disabled={busy} onClick={generate}>{busy?"Генериране…":"Генерирай връзка"}</button>}
@@ -36,6 +37,7 @@ export function InvitationLinkButton({id,email}:{id:string;email:string}){
     <button type="button" className={styles.button} onClick={copy}>Копирай връзката</button></>}
    {message&&<p role="status">{message}</p>}
    <button type="button" className={styles.secondary} onClick={()=>dialog.current?.close()}>Затвори</button>
+    </div>
   </dialog>
  </>;
 }

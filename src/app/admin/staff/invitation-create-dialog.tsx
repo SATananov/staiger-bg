@@ -31,7 +31,8 @@ export function InvitationCreateDialog({email="",role=""}:{email?:string;role?:S
  function close(){if(busy)return;setUrl("");setMessage("");}
  return <>
   <button type="button" className={email?styles.secondary:styles.button} onClick={()=>openFloatingDialog(dialog.current)}>{email?"Нова покана":"+ Покани служител"}</button>
-  <dialog ref={dialog} className={styles.dialog} onCancel={e=>{if(busy)e.preventDefault();}} onClose={close}>
+  <dialog data-admin-window-scroll="true" ref={dialog} className={styles.dialog} onCancel={e=>{if(busy)e.preventDefault();}} onClose={close}>
+   <div className="admin-window-content admin-window-form-content">
    <h2>Покана за служител</h2>
    {url?<><p>Копирайте личната връзка и я изпратете на получателя по Viber или друг доверен канал. Тя се използва еднократно.</p>
     <label className={styles.field}>Връзка<input readOnly value={url} onFocus={e=>e.currentTarget.select()}/></label>
@@ -44,6 +45,7 @@ export function InvitationCreateDialog({email="",role=""}:{email?:string;role?:S
     </form>}
    {message&&<p role="status">{message}</p>}
    <button type="button" className={styles.secondary} disabled={busy} onClick={()=>dialog.current?.close()}>Затвори</button>
+    </div>
   </dialog>
  </>;
 }

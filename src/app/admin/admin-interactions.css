@@ -1,0 +1,10 @@
+/* Shared interaction feedback for the administration, including floating windows. */
+body[data-admin-ui] :is(button, a[role="button"], a[class*="navigationLink"], a[class*="headerButton"], a[class*="_link__"], a[class*="_button__"], a[class*="_Button__"], a[class*="_secondary__"], a[class*="_primary__"], a[class*="_action__"]):not(:disabled):not([aria-disabled="true"]):is(:hover, :focus-visible) {
+  background-color: #cf1821 !important;
+  border-color: #cf1821 !important;
+  color: #fff !important;
+}
+body[data-admin-ui] :is(button, a[role="button"], a[class*="navigationLink"], a[class*="headerButton"], a[class*="_link__"], a[class*="_button__"], a[class*="_Button__"], a[class*="_secondary__"], a[class*="_primary__"], a[class*="_action__"]):not(:disabled):not([aria-disabled="true"]):focus-visible {
+  outline: 2px solid #12375b;
+  outline-offset: 3px;
+}

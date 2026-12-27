@@ -1,0 +1,37 @@
+.panel {background:#fff;border:1px solid #cbd9e4;border-radius:12px;padding:14px 18px;margin:12px 0;color:#12375b}
+.panel summary {font-weight:750;cursor:pointer}
+.panel p {color:#496478}
+.form {display:grid;gap:12px}
+.form>label:not(.confirm) {display:grid;gap:5px;font-weight:650}
+.form input[type=search] {min-height:40px;border:1px solid #aebfce;border-radius:8px;padding:8px;font:inherit}
+.actions {display:flex;flex-wrap:wrap;gap:8px}
+.form button {border:1px solid #aebfce;border-radius:8px;background:#fff;color:#12375b;padding:9px 13px;font:inherit;font-weight:700;cursor:pointer;min-height:40px}
+.form button:hover:not(:disabled) {background:#cf1821;color:white;border-color:#cf1821}
+.form button:focus-visible,.form input:focus-visible {outline:2px solid #12375b;outline-offset:3px}
+.form button:disabled {opacity:.55;cursor:not-allowed}
+.list {max-height:260px;overflow:auto;border:1px solid #d5e0e9;border-radius:8px}
+.list label,.confirm {display:flex;align-items:center;gap:9px;padding:8px 10px}
+.list label+label {border-top:1px solid #e1e8ef}
+.form input[type=checkbox] {accent-color:#cf1821;flex:none}
+.form .primary {background:#12375b;color:white;justify-self:start}
+.returnRow {display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px;border-bottom:1px solid #d5e0e9}
+.returnRow>div {flex:1 1 240px}
+.returnRow p {margin:3px 0}
+.returnRow small {color:#75500c}
+.returnRow a,.returnRow button {border:1px solid #aebfce;border-radius:8px;background:#fff;color:#12375b;padding:9px 13px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.returnRow :is(a,button):is(:hover,:focus-visible) {background:#cf1821;color:#fff;border-color:#cf1821}
+.returnRow form {display:grid;gap:5px}
+
+.list label:hover{background:#edf3f7}
+.list label:focus-within{outline:2px solid #3168a4;outline-offset:-2px}
+.list label>span:last-child{min-width:0}
+.returnRow>div>span:first-child{float:left;margin-right:12px}
+
+/* Compact review summary */
+.panel:has(.returnRow){margin:12px 0;padding:14px 18px}
+.panel:has(.returnRow) h2{font-size:1.2rem;margin:0 0 5px}
+.panel:has(.returnRow)>p{font-size:.92rem;margin:0 0 8px;line-height:1.4}
+.returnRow{padding:9px 10px;gap:10px}
+.returnRow>div>span:first-child{max-width:76px}
+.returnRow form label{font-size:.88rem}
+@media(max-width:680px){.returnRow{align-items:stretch}.returnRow>a,.returnRow form{width:100%}}

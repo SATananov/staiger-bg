@@ -92,7 +92,8 @@ export function MaskEditor(props:Props){
   function undo(redo=false){const s=session.current;if(!s||drag.current)return;const from=redo?s.redo:s.undo,to=redo?s.undo:s.redo;const previous=from.pop();if(!previous)return;pushMaskHistory(to,s.mask);s.mask=previous;updateHistory(s);repaint();}
   function reset(){const s=session.current;if(!s||drag.current)return;pushMaskHistory(s.undo,s.mask);s.redo=[];s.mask=s.baseline.slice();updateHistory(s);repaint();}
   function apply(){const s=session.current;if(!s||drag.current)return;try{props.onApply(encodeMask(s));}catch{setError("Корекцията е прекалено голяма или не може да бъде подготвена. Оригиналът е запазен.");}}
-  return <dialog ref={dialog} className={styles.maskDialog} aria-label="Ръчна корекция на AI маската" onCancel={e=>{e.preventDefault();close();}}>
+  return <dialog data-admin-window-scroll="true" ref={dialog} className={styles.maskDialog} aria-label="Ръчна корекция на AI маската" onCancel={e=>{e.preventDefault();close();}}>
+   <div className="admin-window-content admin-window-form-content">
     <header className={styles.maskHeader}><div><h2>Ръчна корекция на AI маската</h2><p>Само оригинални пиксели · временен преглед</p></div><button type="button" className={styles.secondary} onClick={close}>Затвори</button></header>
     {error&&<p role="alert" className={styles.error}>{error}</p>}{!ready&&!error&&<p role="status">Зарежда се оригиналната AI маска…</p>}
     <div className={styles.maskTools}>
@@ -112,5 +113,6 @@ export function MaskEditor(props:Props){
     <div ref={viewport} className={styles.maskViewport} hidden={!ready}><canvas ref={canvas} className={styles.maskCanvas} aria-label="Платно за корекция на маската" style={{width:`${zoom*100}%`,aspectRatio:`${dimensions.width}/${dimensions.height}`,background:backgrounds[props.preset],cursor:pan||view==="original"?"grab":"crosshair"}} onPointerEnter={showCursor} onPointerLeave={hideCursor} onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}/><span ref={cursor} aria-hidden="true" className={styles.maskBrushCursor}/></div>
     <p className={styles.hint}>Червеният изглед показва премахнатите пиксели. Студийният изглед тук е локален, без лого и сянка; „Приложи“ създава точен сървърен преглед. Корекциите не се записват в хранилището.</p>
     <footer className={styles.maskTools}><button type="button" className={styles.primary} disabled={!ready} onClick={apply}>Приложи към прегледа</button><button type="button" className={styles.secondary} onClick={close}>Откажи</button></footer>
+    </div>
   </dialog>;
 }

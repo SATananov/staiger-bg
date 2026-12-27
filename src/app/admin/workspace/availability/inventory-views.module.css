@@ -12,3 +12,7 @@
 .table thead { color:#082d58; background:#edf2f7; }
 .table small { display:block; font-weight:400; color:#526579; }
 .table a { color:#07518c; font-weight:700; }
+
+.tabs a:hover {background:#e6eef7;color:#12375b}
+.tabs a[aria-current="page"]:hover {background:#082d58;color:#fff}
+.table a:hover,.table a:focus-visible {color:#b41422;text-decoration:underline}

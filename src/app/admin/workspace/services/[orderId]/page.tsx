@@ -34,15 +34,15 @@ export default async function ServiceDetail({params,searchParams}:{params:Promis
  const transitions=o.state==="draft"?[["plan","Планирай"],["cancel","Откажи"]]:o.state==="planned"?[["start","Започни работа"],["cancel","Откажи"]]:o.state==="in_progress"?[["complete","Приключи обслужването"]]:[];
  return <AdminFrame signedIn staff={staff}><div className={ui.page+" "+layout.page}>
   <Link className={layout.back} href={SERVICE_PATH}>← Към сервиза</Link>
-  <header className={ui.header}><div><h1>{numberLabel(o.number)}</h1><p>{modes[o.mode]} · {o.customer_name}</p></div>
+  <header className={ui.header}><div><p className={ui.eyebrow}>Сервизно досие</p><h1>{numberLabel(o.number)}</h1><p>{o.machine_name} · {o.machine_code||"Без код"} · {modes[o.mode]}</p></div>
    <div className={ui.actions}>
     {reply.data&&<Link className={ui.primary} href={SERVICE_PATH+"/"+o.id+"?reply=compose#client-reply"}>Отговор до клиента</Link>}
     <span className={ui.badge+" "+(o.state==="completed"?ui.done:ui.active)}>{states[o.state]}</span>
     <Link className={ui.primary} href={SERVICE_PATH+"/"+o.id+"/work-sheet"} target="_blank">
-  Работен лист / PDF
+  Работен лист за екипа
 </Link>
 
-    <Link className={ui.secondary} href={SERVICE_PATH+"/"+o.id+"/print"} target="_blank">Отчет / PDF</Link>
+    <Link className={ui.secondary} href={SERVICE_PATH+"/"+o.id+"/print"} target="_blank">Отчет PDF</Link>
     {o.listing_id&&<Link className={ui.secondary}
  href={SERVICE_PATH+"/machine-history/"+o.listing_id}>
  Сервизна история
@@ -60,6 +60,10 @@ export default async function ServiceDetail({params,searchParams}:{params:Promis
   {reply.error&&<Feedback>Формата за отговор временно не е достъпна. Проверете миграцията.</Feedback>}
   {reply.data&&<ServiceRequestReply orderId={o.id} number={numberLabel(o.number)}
    context={reply.data as ReplyContext} open={!!query.reply}/>}
+  <section className={ui.guide}>
+   <strong>{o.state==="draft"?"Следващо действие · Планиране":o.state==="planned"?"Следващо действие · Започване":o.state==="in_progress"?"Следващо действие · Отчет":"Обслужването е затворено"}</strong>
+   <span>{o.state==="draft"?"Проверете периода и дейностите, след което планирайте обслужването.":o.state==="planned"?"Проверете екипа и започнете работата, когато машината е приета.":o.state==="in_progress"?"Отбележете проверките и запазете отчета преди приключване.":"Данните са само за преглед. Отчетът и историята остават достъпни."}</span>
+  </section>
   <form action={serviceAction} className={ui.stack}>
    {hidden("save")}
    <details className={ui.card} open={!reply.data&&o.state!=="in_progress"}><summary>1. Заявка и организация</summary><div className={ui.grid}>
@@ -78,7 +82,7 @@ export default async function ServiceDetail({params,searchParams}:{params:Promis
    </div></details>
    {!locked&&<div className={ui.actions}><button className={ui.primary}>Запази данните</button></div>}
   </form>
-  {!!transitions.length&&<section className={ui.card}><h2>Следващо действие</h2><p>Първо запазете промените. Приключването заключва отчета.</p><div className={ui.actions}>
+  {!!transitions.length&&<section className={ui.card}><h2>Следващо действие</h2><p>Запазете промените по-горе преди смяна на статуса. Приключването заключва отчета.</p><div className={ui.actions}>
    {transitions.filter(([action])=>!(action==="cancel"&&o.return_reservation_id)).map(([action,label])=><form action={serviceAction} key={action}>{hidden(action)}{action==="complete"&&o.ownership==="internal"&&<label><input type="checkbox" name="ready" value="true" required/> Потвърждавам техническата готовност</label>}<button className={action==="cancel"?ui.danger:ui.primary}>{label}</button></form>)}</div></section>}
   <details className={ui.card}><summary>История на обслужването</summary>{(o.events??[]).map((e,i)=><p key={i}>{eventNames[e.action]??e.action} · {new Intl.DateTimeFormat("bg-BG",{timeZone:"Europe/Sofia",dateStyle:"short",timeStyle:"short"}).format(new Date(e.at))}</p>)}</details>
  </div></AdminFrame>;

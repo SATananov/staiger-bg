@@ -1,0 +1,6 @@
+.header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 16px;color:#12375b}
+.header h1{font-size:clamp(1.7rem,2.4vw,2.4rem);line-height:1.15;margin:0 0 6px}
+.header p{margin:0;color:#496478;line-height:1.45}
+.link{display:inline-flex;align-items:center;min-height:42px;border:1px solid #aebfce;background:white;color:#12375b;border-radius:8px;padding:8px 14px;text-decoration:none;font-weight:700}
+.link:hover,.link:focus-visible{background:#e2edf5;border-color:#547d99}
+.link:focus-visible{outline:2px solid #2269a2;outline-offset:3px}

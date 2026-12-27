@@ -30,10 +30,10 @@ test("F082-02 partial dimensions are rejected and both blank controls preserve s
 test("F082-03 dossier displays required, completed and missing specification completeness", () => {
   assert.match(page, /phase082_machine_specification_completeness/);
   assert.match(migration, /NULLIF\(btrim\(s\.text_value\),''\) IS NOT NULL/);
-  assert.match(form, /Задължителни \{completeness\.completed_required_count\} от \{completeness\.required_count\} попълнени/);
-  assert.match(form, /Липсват \{completeness\.missing_required\.length\}/);
+  assert.match(form, /Попълнени задължителни характеристики[\s\S]*?\{completeness\.completed_required_count\} \/ \{completeness\.required_count\}/);
+  assert.match(form, /Липсващи[\s\S]*?\{completeness\.missing_required\.length\}/);
   assert.match(form, /Пълнотата на задължителните спецификации временно не е достъпна/);
-  assert.match(form, /Черновата може да се запише/);
+  assert.match(form, /Промените се записват като чернова/);
 });
 
 test("F082-04 published category translation and description failures are accurately explained", () => {

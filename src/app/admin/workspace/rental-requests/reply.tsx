@@ -76,7 +76,8 @@ export function RentalReply({listMode=false,autoOpen=false,id,listingId,number,n
  }
  return <>
   <button ref={trigger} type="button" className={ui.primary} onClick={listMode?()=>openFloatingDialog(dialog.current):newReply}>{listMode?"Отговор":"Нов отговор"}</button>
-  <dialog data-rental-window-id={id} data-rental-window-kind="reply" onClose={resetReplyFromDraft} ref={dialog} className={ui.dialog} aria-labelledby={"rental-reply-title-"+id}>
+  <dialog data-admin-window-scroll="true" data-rental-window-id={id} data-rental-window-kind="reply" onClose={resetReplyFromDraft} ref={dialog} className={ui.dialog} aria-labelledby={"rental-reply-title-"+id}>
+   <div className="admin-window-content admin-window-form-content">
    <div className={ui.dialogHead}><h2 id={"rental-reply-title-"+id}>Отговор до клиента · {number}</h2>
     <button type="button" className={ui.secondary} onClick={()=>dialog.current?.close()}>Затвори</button></div>
    <div className={ui.dialogBody}>
@@ -115,6 +116,7 @@ export function RentalReply({listMode=false,autoOpen=false,id,listingId,number,n
    </div>
     <p>За Viber поставете копирания текст в чата. Изпратете съобщението в избраното приложение.</p>
    </div>
+    </div>
   </dialog>
  </>;
 }

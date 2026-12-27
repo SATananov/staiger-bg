@@ -27,6 +27,16 @@ function styles() {
       flex:0 0 auto;width:100%!important;margin:0!important;box-sizing:border-box;border-radius:10px 10px 0 0}
     dialog[data-admin-window-scroll="true"] > .admin-window-content{
       flex:1 1 auto;min-height:0;overflow:auto}
+    dialog.admin-floating[data-admin-window-scroll="true"][open]{
+      display:flex!important;flex-direction:column;overflow:hidden;padding:0!important}
+    dialog.admin-floating[data-admin-window-scroll="true"] > .admin-floating-toolbar{
+      position:relative;top:auto;flex-shrink:0}
+    dialog.admin-floating[data-admin-window-scroll="true"] > .admin-window-content{
+      min-width:0;box-sizing:border-box;overflow:auto;overscroll-behavior:contain}
+    dialog.admin-floating > .admin-window-form-content{
+      padding:clamp(12px,2vw,24px)}
+    .admin-floating-toolbar button:hover,.admin-floating-toolbar button:focus-visible{
+      background:#c71926!important;color:white!important;border-color:#c71926!important}
     .admin-floating-edge{position:absolute;z-index:3;touch-action:none}
     .admin-floating-dock{position:fixed;bottom:8px;left:8px;right:8px;display:flex;
       flex-wrap:wrap;gap:6px;z-index:9999;pointer-events:none}
@@ -102,9 +112,11 @@ export function openFloatingDialog(dialog: HTMLDialogElement | null) {
   let recordId: string | null = null;
   const place = (x:number,y:number,w:number,h:number) => {
     const width=Math.min(Math.max(280,w),window.innerWidth-12);
-    const height=Math.min(Math.max(180,h),window.innerHeight-12);
+    const dockHeight=Math.max(52,document.querySelector('[aria-label="Минимизирани прозорци"]')?.getBoundingClientRect().height??0);
+    const usableHeight=Math.max(1,window.innerHeight-dockHeight);
+    const height=Math.min(Math.max(180,h),Math.max(1,usableHeight-12));
     Object.assign(dialog.style,{left:Math.max(6,Math.min(x,window.innerWidth-width-6))+"px",
-      top:Math.max(6,Math.min(y,window.innerHeight-height-6))+"px",width:width+"px",height:height+"px"});
+      top:Math.max(6,Math.min(y,usableHeight-height-6))+"px",width:width+"px",height:height+"px"});
   };
   const rect=()=>dialog.getBoundingClientRect();
   const restore=()=>{
