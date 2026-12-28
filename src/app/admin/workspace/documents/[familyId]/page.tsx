@@ -1,3 +1,4 @@
+import {requireDocumentAccess} from "@/app/admin/staff/document-access-check";
 import Link from "next/link";
 import {requireStaffPage} from "@/lib/admin/access";
 import {AdminFrame,adminStyles as styles} from "@/app/admin/admin-ui";
@@ -20,7 +21,7 @@ const labels=["Технически лист","Технически чертеж
 const locales=["bg-BG","en-GB","el-GR","sr-Latn-RS"];
 const selectPageSize=25;
 export default async function DocumentDetailPage({params,searchParams}:Props){
- const staff=await requireStaffPage("admin:read");const {familyId}=await params;const query=await searchParams;
+ const staff=await requireStaffPage("admin:read"); await requireDocumentAccess(staff);const {familyId}=await params;const query=await searchParams;
  const machineQ=(query.machineQ??"").slice(0,80),listingQ=(query.listingQ??"").slice(0,80);
  const machinePage=Math.max(1,Math.min(100000,Number(query.machinePage)||1)),listingPage=Math.max(1,Math.min(100000,Number(query.listingPage)||1));
  const [detailResult,categoryResult,manufacturerResult,recoveryResult]=await Promise.all([

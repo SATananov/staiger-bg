@@ -1,3 +1,4 @@
+import {requireMachineAccess} from "@/app/admin/staff/machine-access-check";
 import {translatedNames} from "@/data/categories";
 import type {Locale} from "@/config/locales";
 const contentLocales:Record<Locale,string>={bg:"bg-BG",en:"en-GB",el:"el-GR",sr:"sr-Latn-RS"};
@@ -37,6 +38,7 @@ export default async function MachinesPage({ searchParams }: { searchParams: Pro
   const contentLocale=contentLocales[adminLocale];
   const trLabels=(text:string)=>text.split(" · ").map(tr).join(" · ");
   const staff = await requireStaffPage("admin:read");
+ await requireMachineAccess(staff);
   const s = await searchParams;
   const layout = s.layout === "cards" ? "cards" : "table";
   const pageSize = resolveCataloguePageSize(s.size);

@@ -1,3 +1,4 @@
+import {documentAllowed} from "@/app/admin/staff/document-access-check";
 import {randomUUID} from "node:crypto";
 import {NextResponse,type NextRequest} from "next/server";
 import {requireRequestAccess} from "@/lib/admin/access";
@@ -8,6 +9,7 @@ const noStore={"Cache-Control":"private, no-store, max-age=0",Vary:"Cookie"};con
 export async function POST(request:NextRequest){
  if(request.headers.get("origin")!==request.nextUrl.origin)return NextResponse.json({error:"forbidden"},{status:403,headers:noStore});
  const access=await requireRequestAccess("content:draft");if(!access.ok)return NextResponse.json({error:access.reason},{status:access.status,headers:noStore});
+  if(!await documentAllowed(access.context,"read") || !await documentAllowed(access.context,"upload")) return NextResponse.json({error:"forbidden"},{status:403});
  if(Number(request.headers.get("content-length")??0)>26*1024*1024)return NextResponse.json({error:"file_too_large"},{status:413,headers:noStore});
  try{const form=await request.formData();const file=form.get("file");if(!(file instanceof File)||!file.size||file.size>25*1024*1024)return NextResponse.json({error:"invalid_request"},{status:400,headers:noStore});
   let accessClass=String(form.get("accessClassification")??"internal");const familyId=String(form.get("familyId")??"");if(familyId&&!uuid.test(familyId))return NextResponse.json({error:"invalid_family"},{status:400,headers:noStore});if(familyId){const {data:family,error}=await access.context.client.from("technical_document_families").select("access_classification").eq("id",familyId).maybeSingle();if(error||!family)return NextResponse.json({error:"document_not_found"},{status:404,headers:noStore});accessClass=family.access_classification;}const isOwner=access.context.roles.includes("owner");if(!["internal","owner_only","public_intended"].includes(accessClass)||(accessClass==="owner_only"&&!isOwner)||(!familyId&&accessClass==="public_intended"&&!isOwner))return NextResponse.json({error:"forbidden"},{status:403,headers:noStore});

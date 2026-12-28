@@ -1,4 +1,5 @@
 "use server";
+import {pagesAllowed,requirePagesAccess} from "@/app/admin/staff/pages-access-check";
 import {redirect} from "next/navigation";
 import {revalidatePath} from "next/cache";
 import {requireStaffPage} from "@/lib/admin/access";
@@ -9,6 +10,8 @@ export async function sitePageAction(form:FormData):Promise<void> {
  const requestedAction=String(form.get("action")??"");
  const action=requestedAction==="load-approved"?"save":requestedAction;
  const staff=await requireStaffPage(action==="publish"?"content:publish":"content:draft");
+ await requirePagesAccess(staff);
+ if(!await pagesAllowed(staff,action==="publish"?"publish":"edit"))redirect("/admin/denied");
  const slug=String(form.get("slug")??"");
  if(!isPageSlug(slug))redirect("/admin/workspace/pages");
  const finish=(result:string):never=>redirect("/admin/workspace/pages/"+slug+"?result="+result);

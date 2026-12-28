@@ -1,3 +1,4 @@
+import {requireMachineAccess} from "@/app/admin/staff/machine-access-check";
 import {AdminOption} from "@/lib/admin/admin-option";
 import {AdminText} from "@/lib/admin/admin-locale-context";
 import Link from "next/link";
@@ -8,6 +9,7 @@ import { saveMachineDossier } from "../actions";
 
 export default async function NewMachinePage() {
   const staff=await requireStaffPage("content:draft");
+ await requireMachineAccess(staff,"create");
   const [{data:categories,error:categoryError},{data:manufacturers,error:manufacturerError},{data:labels}]=await Promise.all([
     staff.client.from("categories").select("id,slug").is("deleted_at",null).eq("is_active",true).order("sort_order").limit(500),
     staff.client.from("manufacturers").select("id,name").order("name").limit(500),

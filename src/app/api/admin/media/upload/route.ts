@@ -1,3 +1,4 @@
+import {machineAllowed} from "@/app/admin/staff/machine-access-check";
 import { NextResponse, type NextRequest } from "next/server";
 import { requireRequestAccess } from "@/lib/admin/access";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
@@ -32,6 +33,7 @@ export async function POST(request: NextRequest) {
     const file = form.get("file");
     const entityType = String(form.get("entityType") ?? "");
     const entityId = String(form.get("entityId") ?? "");
+    if(entityType==="machine" && (!await machineAllowed(access.context,"read") || !await machineAllowed(access.context,"media"))) return NextResponse.json({error:"Access denied"},{status:403});
     if (!(file instanceof File) || file.size < 1 || file.size > (entityType === "machine" ? 20 : 25) * 1024 * 1024 || !kindByEntity[entityType] || !UUID.test(entityId)) {
       return NextResponse.json({ error: "invalid_media_request" }, { status: 400, headers: responseHeaders });
     }

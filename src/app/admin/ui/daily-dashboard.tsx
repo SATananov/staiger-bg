@@ -4,7 +4,7 @@ import {useEffect,useState} from "react";
 import {useAdminLocale} from "@/lib/admin/admin-locale-context";
 import {hasPermission,type StaffRole} from "@/lib/admin/permissions";
 import {NavIcon} from "../navigation/icons";
-import {useCalendarReminders} from "../calendar-reminders";
+import {useCalendarReminders} from "./dashboard-calendar-reminders";
 import ui from "./daily-dashboard.module.css";
 import {parseDashboardCount,type CountState} from "@/lib/admin/dashboard-count";
 
@@ -65,9 +65,9 @@ function formatEventDate(value:string,locale:string){
  return Number.isNaN(date.getTime())?value:new Intl.DateTimeFormat(locale,{day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"}).format(date);
 }
 
-export function DailyDashboard({roles}:{roles:StaffRole[]}){
+export function DailyDashboard({roles,visibility}:{roles:StaffRole[];visibility:{tasks:boolean;calendar:boolean;actions:boolean;spaces:boolean}}){
  const {locale}=useAdminLocale(),c=words[locale];
- const reminders=useCalendarReminders();
+ const reminders=useCalendarReminders(visibility.calendar);
  const manage=hasPermission(roles,"customers:manage");
  const draft=hasPermission(roles,"content:draft");
  const actions=[
@@ -88,10 +88,10 @@ export function DailyDashboard({roles}:{roles:StaffRole[]}){
   sr:["Provera vraćanja","Povratak danas","Predstojeći povratak","Predstojeća rezervacija","Kraj popravke"]
  };
  const kinds=["overdue","returnToday","returnTomorrow","reservation","repairEnd"];
- const events=manage?reminders.filter(r=>typeof r.machineId==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(r.machineId)&&kinds.includes(r.kind)):[];
+ const events=manage&&visibility.calendar?reminders.filter(r=>typeof r.machineId==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(r.machineId)&&kinds.includes(r.kind)):[];
  return <div className={ui.dashboard}>
   <header className={ui.heading}><div><p className={ui.eyebrow}>STAIGER BG</p><h1>{c.title}</h1><p>{c.lead}</p></div></header>
-  {manage&&<RequestCards/>}
+  {manage&&visibility.tasks&&<RequestCards/>}
   {(["overdue","upcoming"] as const).map(group=>{
    const rows=events.filter(r=>group==="overdue"?r.kind==="overdue":r.kind!=="overdue");
    if(!rows.length)return null;
@@ -106,11 +106,11 @@ export function DailyDashboard({roles}:{roles:StaffRole[]}){
     </div>
    </section>;
   })}
-  <section className={`${ui.section} ${ui.compact}`} aria-labelledby="daily-actions-title"><div className={ui.sectionHead}><h2 id="daily-actions-title">{c.actions}</h2></div>
+  {visibility.actions&&<section className={`${ui.section} ${ui.compact}`} aria-labelledby="daily-actions-title"><div className={ui.sectionHead}><h2 id="daily-actions-title">{c.actions}</h2></div>
    <div className={ui.actions}>{actions.map(a=><Link key={a.href} href={a.href} prefetch={false}>{a.label} <span aria-hidden="true">→</span></Link>)}</div>
-  </section>
-  <section className={`${ui.section} ${ui.compact}`} aria-labelledby="daily-spaces-title"><div className={ui.sectionHead}><h2 id="daily-spaces-title">{c.workspaces}</h2></div>
+  </section>}
+  {visibility.spaces&&<section className={`${ui.section} ${ui.compact}`} aria-labelledby="daily-spaces-title"><div className={ui.sectionHead}><h2 id="daily-spaces-title">{c.workspaces}</h2></div>
    <div className={ui.spaces}>{spaces.map(s=><Link key={s.href} href={s.href} prefetch={false}><NavIcon name={s.icon}/>{s.label}<span aria-hidden="true">→</span></Link>)}</div>
-  </section>
+  </section>}
  </div>;
 }

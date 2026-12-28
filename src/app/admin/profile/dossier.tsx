@@ -1,3 +1,14 @@
+import {SystemAccessPanel} from "../staff/system-access-panel";
+import {DashboardAccessPanel} from "../staff/dashboard-access-panel";
+import {PagesAccessPanel} from "../staff/pages-access-panel";
+import {SettingsAccessPanel} from "../staff/settings-access-panel";
+import {NotificationsAccessPanel} from "../staff/notifications-access-panel";
+import {InquiriesAccessPanel} from "../staff/inquiries-access-panel";
+import {EmailAccessPanel} from "../staff/email-access-panel";
+import {RightsWorkspace} from "../staff/rights-workspace";
+import {RegistryAccessPanel} from "../staff/registry-access-panel";
+import {DocumentAccessPanel} from "../staff/document-access-panel";
+import {MachineAccessPanel} from "../staff/machine-access-panel";
 import {CustomerAccessPanel} from "../staff/customer-access-panel";
 import {QuoteAccessPanel} from "../staff/quote-access-panel";
 import {ServiceAccessPanel} from "../staff/service-access-panel";
@@ -69,13 +80,26 @@ export async function EmployeeDossier({staff,target,params,self}:{staff:StaffCon
           </div>
         </div>}
         {tab==="rights"&&!row.is_system_admin&&<>
-          <RightsPanel row={{...row, display_name:name}} self={self}/>
-          {!self&&<SiteAccessPanel staff={staff} target={target} result={params.siteResult}/>}
-          {!self&&<RentalAccessPanel staff={staff} target={target} result={params.rentalResult}/>}
-          {!self&&<CalendarAccessPanel staff={staff} target={target} result={params.calendarResult}/>}
-          {!self&&<ServiceAccessPanel staff={staff} target={target} result={params.serviceResult}/>}
-          {!self&&<QuoteAccessPanel staff={staff} target={target} result={params.quoteResult}/>}
-          {!self&&<CustomerAccessPanel staff={staff} target={target} result={params.customerResult}/> }
+          <RightsWorkspace initial={["site","rental","calendar","service","quote","customer","machine","document","registry","email","inquiries","notifications","settings","pages","dashboard","system"].find(key=>typeof params[key+"Result"]==="string")??"general"}
+            general={<RightsPanel row={{...row, display_name:name}} self={self}/>}
+            modules={!self&&staff.roles.includes("owner")&&!row.roles.includes("owner")?[
+            {id:"site",label:"Уебсайт",content:<SiteAccessPanel staff={staff} target={target} result={params.siteResult}/>},
+            {id:"rental",label:"Запитвания за наем",content:<RentalAccessPanel staff={staff} target={target} result={params.rentalResult}/>},
+            {id:"calendar",label:"Наличност и календар",content:<CalendarAccessPanel staff={staff} target={target} result={params.calendarResult}/>},
+            {id:"service",label:"Сервизни заявки и поръчки",content:<ServiceAccessPanel staff={staff} target={target} result={params.serviceResult}/>},
+            {id:"quote",label:"Клиентски оферти и договори",content:<QuoteAccessPanel staff={staff} target={target} result={params.quoteResult}/>},
+            {id:"customer",label:"Клиенти",content:<CustomerAccessPanel staff={staff} target={target} result={params.customerResult}/>},
+            {id:"machine",label:"Машини",content:<MachineAccessPanel staff={staff} target={target} result={params.machineResult}/>},
+            {id:"document",label:"Документи",content:<DocumentAccessPanel staff={staff} target={target} result={params.documentResult}/>},
+            {id:"system",label:"Служители и системна администрация",content:<SystemAccessPanel staff={staff} target={target} result={params.systemResult}/>},
+            {id:"dashboard",label:"Табло",content:<DashboardAccessPanel staff={staff} target={target} result={params.dashboardResult}/>},
+            {id:"pages",label:"Страници и преводи",content:<PagesAccessPanel staff={staff} target={target} result={params.pagesResult}/>},
+            {id:"settings",label:"Настройки",content:<SettingsAccessPanel staff={staff} target={target} result={params.settingsResult}/>},
+            {id:"notifications",label:"Работни известия",content:<NotificationsAccessPanel staff={staff} target={target} result={params.notificationsResult}/>},
+            {id:"inquiries",label:"Клиентски запитвания",content:<InquiriesAccessPanel staff={staff} target={target} result={params.inquiriesResult}/>},
+            {id:"email",label:"Имейл център",content:<EmailAccessPanel staff={staff} target={target} result={params.emailResult}/>},
+            {id:"registry",label:"Деловодство",content:<RegistryAccessPanel staff={staff} target={target} result={params.registryResult}/>}
+            ]:[]}/>
         </>}
         {tab==="security"&&<>
           <h2>Сигурност на профила</h2><dl className={styles.dossierFacts}>

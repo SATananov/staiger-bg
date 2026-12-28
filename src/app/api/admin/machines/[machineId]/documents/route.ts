@@ -1,3 +1,4 @@
+import {documentAllowed} from "@/app/admin/staff/document-access-check";
 import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { requireRequestAccess } from "@/lib/admin/access";
@@ -13,6 +14,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (request.headers.get("origin") !== request.nextUrl.origin) return NextResponse.json({ error: "forbidden" }, { status: 403, headers: noStore });
   const access = await requireRequestAccess("content:draft");
   if (!access.ok) return NextResponse.json({ error: access.reason }, { status: access.status, headers: noStore });
+  if(!await documentAllowed(access.context,"read") || !await documentAllowed(access.context,"upload")) return NextResponse.json({error:"forbidden"},{status:403});
   const { machineId } = await params;
   if (!UUID.test(machineId)) return NextResponse.json({ error: "invalid_machine" }, { status: 400, headers: noStore });
   if (Number(request.headers.get("content-length") ?? 0) > 26 * 1024 * 1024) return NextResponse.json({ error: "file_too_large" }, { status: 413, headers: noStore });

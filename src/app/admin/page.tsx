@@ -1,3 +1,4 @@
+import {dashboardAllowed,requireDashboardAccess} from "@/app/admin/staff/dashboard-access-check";
 import {DailyDashboard} from "./ui/daily-dashboard";
 import { Suspense } from "react";
 import type { StaffContext } from "@/lib/admin/access";
@@ -87,15 +88,21 @@ export default async function AdminHomePage({ searchParams }: { searchParams: Pr
     return <AdminFrame><section className={styles.section}><StatePanel state="permission_denied" /></section></AdminFrame>;
   }
 
+  await requireDashboardAccess(access.context);
+  const [tasks,calendar,actions,spaces,catalog,activity]=await Promise.all([
+    dashboardAllowed(access.context,"tasks"),dashboardAllowed(access.context,"calendar"),
+    dashboardAllowed(access.context,"actions"),dashboardAllowed(access.context,"spaces"),
+    dashboardAllowed(access.context,"catalog"),dashboardAllowed(access.context,"activity")
+  ]);
   return <AdminFrame signedIn staff={{ email: access.context.email, roles: access.context.roles }}>
     {params.logout === "failed" && <p role="alert" className={styles.muted}><AdminText text="Излизането не беше потвърдено. Сесията може да е активна; опитайте отново чрез бутона „Изход“."/></p>}
-    <DailyDashboard roles={access.context.roles}/>
-    <details className={styles.dashboardStatistics}>
+    <DailyDashboard roles={access.context.roles} visibility={{tasks,calendar,actions,spaces}}/>
+    {(catalog||activity)&&<details className={styles.dashboardStatistics}>
       <summary><AdminText text="Подробна статистика"/></summary>
-      {hasPermission(access.context.roles, "staff:manage") && <ActivityPanel />}
-      <Suspense fallback={<section className={styles.section} aria-busy="true"><p role="status"><AdminText text="Зареждане на статистиката…"/></p></section>}>
+      {activity&&hasPermission(access.context.roles, "staff:manage") && <ActivityPanel />}
+      {catalog&&<Suspense fallback={<section className={styles.section} aria-busy="true"><p role="status"><AdminText text="Зареждане на статистиката…"/></p></section>}>
         <CatalogOverview client={access.context.client}/>
-      </Suspense>
-    </details>
+      </Suspense>}
+    </details>}
   </AdminFrame>;
 }

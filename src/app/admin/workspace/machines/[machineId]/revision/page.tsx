@@ -1,3 +1,4 @@
+import {requireMachineAccess} from "@/app/admin/staff/machine-access-check";
 import dossierUi from "../../dossier-ux.module.css";
 import Link from "next/link";
 import {notFound} from "next/navigation";
@@ -18,6 +19,7 @@ function parseRevision(raw:unknown):Revision|null {
 }
 export default async function RevisionPage({params,searchParams}:{params:Promise<{machineId:string}>;searchParams:Promise<{error?:string;saved?:string}>}){
  const staff=await requireStaffPage("content:publish");
+ await requireMachineAccess(staff,"publish");
  if(!staff.roles.some(r=>r==="owner"||r==="admin")) notFound();
  const {machineId}=await params;
  if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(machineId)) notFound();

@@ -1,0 +1,2 @@
+export const DASHBOARD_ACCESS_KEYS: readonly string[] = ["dashboard.read", "dashboard.tasks", "dashboard.calendar", "dashboard.actions", "dashboard.spaces", "dashboard.catalog", "dashboard.activity"];
+export const DASHBOARD_ACCESS_LABELS = ["Вход в таблото", "Задачи за обработка", "Календарни напомняния", "Бързи действия", "Работни области", "Статистика за каталога", "Активност на служители и посещения"];

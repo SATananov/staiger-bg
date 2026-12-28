@@ -15,7 +15,7 @@ function TextField(props:TextareaHTMLAttributes<HTMLTextAreaElement>){
  },[props.value]);
  return <textarea {...props} ref={ref} rows={2}/>;
 }
-export function TranslationEditor({initial,slug,lang,version,hasDraft,canPublish}:{initial:PageContent;slug:PageSlug;lang:PageLocale;version:number;hasDraft:boolean;canPublish:boolean}){
+export function TranslationEditor({initial,slug,lang,version,hasDraft,canPublish,canEdit}:{canEdit:boolean;initial:PageContent;slug:PageSlug;lang:PageLocale;version:number;hasDraft:boolean;canPublish:boolean}){
  const [locale,setLocale]=useState(lang);
  const [content,setContent]=useState(initial);
  const [open,setOpen]=useState<number[]>([]);
@@ -50,10 +50,11 @@ export function TranslationEditor({initial,slug,lang,version,hasDraft,canPublish
  <input type="hidden" name="lang" value={locale}/><input type="hidden" name="content" value={JSON.stringify(content)}/>
  <div className={styles.toolbar}>
  <div><strong>{names[locale]}</strong><small>Версия {version} · {dirty?"Незапазени промени":hasDraft?"Запазена чернова":"Без чернова"}</small></div>
- <div className={styles.links}><button className={styles.active} name="action" value="save">Запази чернова</button>
+ <div className={styles.links}>{canEdit&&<button className={styles.active} name="action" value="save">Запази чернова</button>}
  {canPublish&&<button className={styles.link} formNoValidate name="action" value="publish" disabled={dirty||!hasDraft}
  onClick={e=>{if(!window.confirm("Публикуване на цялата запазена страница на всички езици?"))e.preventDefault();}}>Публикувай</button>}</div>
  </div>
+ <fieldset disabled={!canEdit} style={{border:0,padding:0,margin:0,minWidth:0}}>
  <div className={styles.grid}><strong>Български · Справка</strong><strong>{names[locale]} · Редакция</strong></div>
  {(["title","lead"] as const).map(f=><div className={styles.grid} key={f}>
  <div className={styles.source}><small>{f==="title"?"Заглавие":"Въведение"}</small><p>{content.bg[f]}</p></div>
@@ -74,6 +75,7 @@ export function TranslationEditor({initial,slug,lang,version,hasDraft,canPublish
  <button type="button" className={styles.link} disabled={i===count-1} onClick={()=>setOpen([i+1])}>Следващ →</button>
  </div></div>}
  </section>)}
+ </fieldset>
  <p>Публикуването обхваща цялата страница и всички езици. Запазете промените първо.</p>
  </form></div>
 }

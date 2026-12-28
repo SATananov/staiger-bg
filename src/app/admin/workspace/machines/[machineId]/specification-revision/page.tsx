@@ -1,3 +1,4 @@
+import {requireMachineAccess} from "@/app/admin/staff/machine-access-check";
 import Link from "next/link";
 import {ConfirmSubmit} from "@/app/admin/ui/confirm-submit";
 import {requireStaffPage} from "@/lib/admin/access";
@@ -11,6 +12,7 @@ export default async function SpecificationRevisionPage({params,searchParams}:{
  params:Promise<{machineId:string}>;searchParams:Promise<{error?:string;saved?:string;discarded?:string}>
 }){
  const staff=await requireStaffPage("admin:read");
+ await requireMachineAccess(staff);
  const {machineId}=await params; const query=await searchParams;
  const allowed=staff.roles.some(r=>r==="owner"||r==="admin"||r==="editor");
  if(!allowed)return <AdminFrame signedIn staff={staff}><p><AdminText text="Нямате достъп до редакцията."/></p></AdminFrame>;

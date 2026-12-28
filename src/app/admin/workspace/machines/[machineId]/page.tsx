@@ -1,3 +1,4 @@
+import {requireMachineAccess} from "@/app/admin/staff/machine-access-check";
 import dossierUi from "../dossier-ux.module.css";
 import { DossierTabIcon } from "../dossier-tab-icon";
 import { ListingLanguageSummary, DossierEventSummary } from "../dossier-related-data";
@@ -24,6 +25,7 @@ import { chooseMachineAdminPreview, normalizedMediaRole } from "../image-selecti
 
 export default async function MachineDossierPage({ params, searchParams }: { params: Promise<{ machineId: string }>; searchParams: Promise<{ removal_error?: string; purposeSaved?: string; purposeError?: string; draftSaved?: string; draftError?: string; saved?: string; saved_media?: string; saved_specs?: string; saved_documents?: string; error?: string; transition?: string; tab?:string; returnTo?: string }> }) {
   const staff = await requireStaffPage("admin:read");
+ await requireMachineAccess(staff);
   const { machineId } = await params;
   const { removal_error, purposeSaved, purposeError, draftSaved, draftError, saved, saved_media, saved_specs, saved_documents, error, transition, tab="overview", returnTo: requestedReturnTo } = await searchParams;
   const returnTo = requestedReturnTo?.startsWith("/admin/workspace/machines?") && !requestedReturnTo.includes("\\") ? requestedReturnTo : "/admin/workspace/machines";
