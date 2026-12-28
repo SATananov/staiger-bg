@@ -16,10 +16,19 @@ test('quote editor and print use captured machine details',()=>{
  for(const [page,contract] of [['print/page.tsx','false'],['contract/page.tsx','true']]){
   const route=read(base+'[quoteId]/'+page);
   assert.match(route,/const q=parseQuote\(data\)/);
-  assert.match(route,new RegExp('<QuoteDocument quote=\\{q\\} contract=\\{'+contract+'\\}/>'));
+  assert.match(route,/const preview=\{\.\.\.q,snapshot:\{\.\.\.q\.snapshot,language\}\}/);
+  assert.match(route,/quotePreviewLanguage\(query\.lang,q\.snapshot\.language\)/);
+  assert.match(route,new RegExp('<QuoteDocument quote=\\{preview\\} contract=\\{'+contract+'\\}/>'));
  }
  const shared=read(base+'quote-document.tsx');
  assert.match(shared,/const s=q\.snapshot/);
  assert.match(shared,/fact\(m\.model,s\.machine\.model\)/);
  assert.match(shared,/fact\(m\.maker,s\.machine\.manufacturer\)/);
+});
+
+test('preview language is limited to supported locales and falls back safely',async()=>{
+ const {quotePreviewLanguage}=await import('../../src/lib/admin/quote-preview-language.ts');
+ assert.equal(quotePreviewLanguage('en-GB','bg-BG'),'en-GB');
+ assert.equal(quotePreviewLanguage('invalid','el-GR'),'el-GR');
+ assert.equal(quotePreviewLanguage(['en-GB'],'invalid'),'bg-BG');
 });

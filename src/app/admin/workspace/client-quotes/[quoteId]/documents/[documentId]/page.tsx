@@ -1,3 +1,4 @@
+import {requireQuoteAccess} from "@/app/admin/staff/quote-access-check";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {requireStaffPage} from "@/lib/admin/access";
@@ -15,6 +16,7 @@ import {DocumentPresetField} from "./document-preset-field";
 
 export default async function DocumentEditor({params,searchParams}:{params:Promise<{quoteId:string;documentId:string}>;searchParams:Promise<{error?:string;saved?:string}>}){
  const staff=await requireStaffPage("customers:manage");
+ const access=await requireQuoteAccess(staff);
  const {quoteId,documentId}=await params;if(!QUOTE_UUID.test(quoteId)||!QUOTE_UUID.test(documentId))notFound();
  const [locale,query,result,directory]=await Promise.all([getAdminLocale(),searchParams,staff.client.rpc("admin_rental_document_staff",{p_action:"read",p_quote_id:quoteId,p_id:documentId,p_version:null,p_data:null}),staff.client.rpc("admin_document_staff_directory")]);
  const d=parseRentalDocument(result.data);if(result.error||!d)notFound();
@@ -53,17 +55,21 @@ export default async function DocumentEditor({params,searchParams}:{params:Promi
    {[[w.lessor,s.company.name],[w.lessee,s.customer.legal_name||s.customer.name],[w.machine,s.machine.title+" · "+s.machine.code],[w.prepared,q.terms.prepared_name||"—"]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
   </dl></section>
   {d.state==="draft"&&<>
-   <form action={rentalDocumentAction} className={ui.editor}>
+   {access.docManage&&<form action={rentalDocumentAction} className={ui.editor}>
     {hidden("save")}
     {details.length>0&&<section className={ui.panel}><h2>{words.details}</h2><div className={ui.grid}>{details.map(field)}</div></section>}
     {conditions.length>0&&<section className={ui.panel}><h2>{words.terms}</h2>
      <div className={ui.stack}>{conditions.map(field)}</div></section>}
     <DocumentStaffFields kind={d.kind} locale={locale} directory={people} initial={initial} currentUser={staff.userId} periodStart={q.terms.start??""} periodEnd={q.terms.end??""} readOnly={!!directory.error}/>
     <div className={ui.dock}><button className={ui.primary} disabled={!!directory.error}>{w.save}</button><span>{words.preview}</span></div>
-   </form>
-   <form action={rentalDocumentAction} className={ui.panel}>{hidden("finalize")}
-    <h2>{words.finalize}</h2><p>{words.locked} {words.preview}</p><button className={ui.secondary}>{w.finalize}</button>
-   </form>
+   </form>}
+   {access.docFinalize&&<form action={rentalDocumentAction} className={ui.panel}>{hidden("finalize")}
+    <h2>{words.finalize}</h2><p>{words.locked} {words.preview}</p>
+    <p>{({bg:"Запазете редакциите преди приключване.",en:"Save your edits before finalizing.",el:"Αποθηκεύστε τις αλλαγές πριν την οριστικοποίηση.",sr:"Sačuvajte izmene pre zaključivanja."} as const)[locale]}</p>
+    <label className={ui.confirmFinalize}><input type="checkbox" name="confirm_finalize" value="yes" required/>
+     {({bg:"Потвърждавам приключването на запазения документ",en:"I confirm finalizing the saved document",el:"Επιβεβαιώνω την οριστικοποίηση του αποθηκευμένου εγγράφου",sr:"Potvrđujem zaključivanje sačuvanog dokumenta"} as const)[locale]}
+    </label><button className={ui.secondary}>{w.finalize}</button>
+   </form>}
   </>}
  </main></AdminFrame>;
 }

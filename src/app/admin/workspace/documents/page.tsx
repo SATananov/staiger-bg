@@ -1,3 +1,4 @@
+import {requireDocumentAccess} from "@/app/admin/staff/document-access-check";
 import Link from "next/link";
 import {requireStaffPage} from "@/lib/admin/access";
 import {AdminFrame,adminStyles as styles} from "@/app/admin/admin-ui";
@@ -11,7 +12,7 @@ type Row={id:string;manufacturer_name:string|null;applicable_model:string|null;c
 const kinds=["technical_datasheet","technical_drawing","manufacturer_catalog","operating_manual","service_manual","safety_instructions","certificate","inspection_document","other_technical_documentation"];
 const kindLabels=["Технически лист","Технически чертеж","Каталог на производителя","Ръководство за експлоатация","Сервизно ръководство","Инструкции за безопасност","Сертификат","Документ за проверка","Друга техническа документация"];
 export default async function DocumentsPage({searchParams}:{searchParams:Promise<Search>}){
- const staff=await requireStaffPage("admin:read");const s=await searchParams;const page=Math.max(1,Math.min(100000,Number(s.page)||1));const archived=s.archived==="1";
+ const staff=await requireStaffPage("admin:read"); await requireDocumentAccess(staff);const s=await searchParams;const page=Math.max(1,Math.min(100000,Number(s.page)||1));const archived=s.archived==="1";
  const [{data:cats,error:catError},{data:makers,error:makerError},{data:result,error},{data:recoveries,error:recoveryError}]=await Promise.all([
   staff.client.from("categories").select("id,slug").is("deleted_at",null).eq("is_active",true).order("sort_order").limit(500),
   staff.client.from("manufacturers").select("id,name").order("name").limit(500),

@@ -1,0 +1,77 @@
+.dashboard {
+ display:grid;
+ gap:22px;
+ color:#123653;
+ font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+.heading {padding:2px 0 0}
+.heading h1 {margin:3px 0 4px;font-size:clamp(1.7rem,2.4vw,2.25rem);line-height:1.15;letter-spacing:-.035em;color:#103657}
+.heading p {margin:0;color:#526b80;font-size:.95rem;line-height:1.5}
+.heading .eyebrow {color:#b72436;font-size:.69rem;letter-spacing:.13em;font-weight:750}
+.section {
+ min-width:0;background:#fff;border:1px solid #d6e0e8;
+ border-radius:14px;padding:clamp(14px,1.5vw,24px);
+ box-shadow:0 2px 7px #183d5c09;
+}
+.sectionHead {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.sectionHead h2 {margin:0;font-size:1.15rem;line-height:1.3;color:#123653}
+.refresh {border:1px solid #c5d5e1;border-radius:8px;background:#f4f8fb;color:#17446a;padding:7px 12px;font:inherit;font-size:.8rem;font-weight:650;cursor:pointer}
+.cards {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.card {
+ display:flex;align-items:center;gap:10px;min-width:0;min-height:84px;
+ border:1px solid #d4e0e9;border-radius:11px;background:#f4f8fb;
+ padding:12px;color:#143957;text-decoration:none;
+}
+.icon {display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:9px;background:#e1ebf3;color:#16486c}
+.cardBody {display:grid;gap:4px;min-width:0;flex:1}
+.cardBody strong {font-size:.87rem;line-height:1.3;overflow-wrap:anywhere}
+.cardBody small {font-size:.74rem;line-height:1.3;color:#536c80}
+.count {font-size:1.35rem;line-height:1;font-variant-numeric:tabular-nums;color:#123e63}
+.arrow {color:#a62336;font-size:1rem}
+.actions,.spaces {display:flex;flex-wrap:wrap;gap:9px}
+.actions a,.spaces a,.eventList a {
+ display:flex;align-items:center;gap:9px;text-decoration:none;color:#164366;
+ border:1px solid #cddce7;border-radius:9px;background:#f7fafc;
+ padding:10px 13px;font-size:.88rem;font-weight:650;min-height:42px;
+}
+.actions a span,.spaces a span {color:#aa2639}
+.spaces a {flex:1 1 155px}
+.spaces a span {margin-left:auto}
+.spaces svg {flex:none}
+.eventList {display:grid;gap:7px}
+.eventList a {justify-content:space-between}
+.card:hover,.actions a:hover,.spaces a:hover,.eventList a:hover,.refresh:hover {border-color:#7096b2;background:#eaf2f8}
+.dashboard :is(a,button):focus-visible {outline:3px solid #b72436;outline-offset:2px}
+@media(max-width:1250px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.dashboard{gap:14px}.cards{grid-template-columns:1fr}.card{min-height:64px}.section{border-radius:11px}.actions a{flex:1 1 auto}}
+
+.dashboard {gap:16px}
+.compact {padding:14px 18px}
+.compact .sectionHead {margin-bottom:9px}
+.compact .sectionHead h2,.eventSection .sectionHead h2 {font-size:1rem}
+.actions a,.spaces a {min-height:36px;padding:7px 10px;font-size:.82rem}
+.spaces a {flex:0 1 auto}
+.spaces a svg {width:18px;height:18px}
+.eventSection {padding:14px 18px}
+.eventSection .sectionHead {justify-content:flex-start;margin-bottom:8px;gap:8px}
+.overdue {border-left:3px solid #bd293d}
+.overdue .sectionHead h2 {color:#9e2335}
+.eventCount {font-size:.72rem;font-weight:700;border-radius:20px;padding:2px 8px;background:#e6eef5;color:#244864}
+.overdue .eventCount {background:#fbe6e9;color:#9e2335}
+.eventList {gap:0}
+.eventList .eventRow {min-height:40px;padding:6px 9px;border:0;border-bottom:1px solid #dce5ed;border-radius:0;background:transparent;gap:12px}
+.eventList .eventRow:hover {background:#edf4f9}
+.eventName {display:flex;align-items:baseline;gap:10px;flex:1;min-width:0;flex-wrap:wrap}
+.eventName strong {font-size:.85rem}
+.eventName small {color:#516c80;font-size:.78rem;font-weight:500}
+.eventRow time {font-size:.77rem;white-space:nowrap;color:#526b80;font-weight:600}
+.overdue .eventName small {color:#9e2335}
+.more summary {cursor:pointer;padding:8px;color:#17496c;font-size:.8rem}
+.more summary:focus-visible {outline:2px solid #b72436}
+@media(max-width:600px){
+ .dashboard {gap:12px}
+ .compact,.eventSection {padding:12px}
+ .eventName {display:grid;gap:2px}
+ .eventRow time {font-size:.7rem}
+ .spaces a {flex:1 1 130px}
+}

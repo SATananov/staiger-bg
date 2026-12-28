@@ -1,3 +1,4 @@
+import {requireRentalAccess} from "@/app/admin/staff/rental-access-check";
 import {RequestRowWindows} from "./request-row-windows";
 import {RequestPreview} from "./request-preview";
 import Image from "next/image";
@@ -17,6 +18,7 @@ const countryName=(v:string|undefined)=>v&&["BG","GR","RS"].includes(v)?new Intl
 const day=(v:string)=>{const a=v?.split("-");return a?.length===3?a[2]+"."+a[1]+"."+a[0]:v||"—";};
 export default async function RentalRequests({searchParams}:{searchParams:Promise<{reply?:string;id?:string;status?:string;customer?:string;customerId?:string;offset?:string;error?:string;saved?:string}>}){
  const staff=await requireStaffPage("customers:manage"),p=await searchParams;
+ const rentalAccess=await requireRentalAccess(staff);
  const status=p.status==="all"||p.status==="quoted"||p.status==="rejected"?p.status:"new";
  const offset=Math.max(0,Math.min(100000,Math.floor(Number(p.offset)||0)));
  const id=listingUuid.test(p.id??"")?p.id!:"";
@@ -28,7 +30,7 @@ export default async function RentalRequests({searchParams}:{searchParams:Promis
  const reply=r?await staff.client.rpc("admin_rental_request_reply",{p_action:"read",p_id:r.id,p_data:{}}):null;
  const draft=(reply?.data??null) as RentalReplyDraft|null;
  const query=(p.customer??r?.payload.name??"").trim().slice(0,100);
- const customers=r?.status==="new"?await staff.client.rpc("admin_v40_customer_list_names",{p_query:query,p_kind:"all",p_status:"active",p_country:"all",p_assignee:"all",p_relationship:"all",p_offset:0,p_limit:51}):null;
+ const customers=rentalAccess.manage&&r?.status==="new"?await staff.client.rpc("admin_v40_customer_list_names",{p_query:query,p_kind:"all",p_status:"active",p_country:"all",p_assignee:"all",p_relationship:"all",p_offset:0,p_limit:51}):null;
  const options=(Array.isArray(customers?.data)?customers.data:[]) as {id:string;name:string;number:number|string}[];
  const chosen=listingUuid.test(p.customerId??"")?p.customerId!:"";
  const selected=chosen&&!options.some(c=>c.id===chosen)?await staff.client.rpc("admin_v40_customer_detail",{p_id:chosen}):null;
@@ -49,7 +51,7 @@ export default async function RentalRequests({searchParams}:{searchParams:Promis
 
  return <AdminFrame signedIn staff={staff}><main className={ui.page}>
   <header className={ui.header}><div><p className={ui.eyebrow}>Бизнес дейности / Наеми</p><h1>Запитвания за наем</h1>
-   <p>Прегледайте периода, проверете наличността и подгответе оферта.</p></div>
+   <p>Изберете заявка, проверете периода в календара и подгответе отговор или оферта.</p></div>
    <Link className={ui.secondary} href="/admin/workspace/availability">Наличност и календар</Link></header>
   {reply?.error&&<Feedback>Черновата на отговора временно не е достъпна. Проверете миграцията.</Feedback>}
   {(list.error||detail.error||customers?.error)&&<Feedback>Данните временно не са достъпни. Проверете миграцията и правата.</Feedback>}
@@ -67,10 +69,10 @@ export default async function RentalRequests({searchParams}:{searchParams:Promis
     ["Контакт",[r.payload.phone,r.payload.email].filter(Boolean).join(" · ")],
     ["Място",[countryName(r.payload.country),r.payload.city,r.payload.address].filter(Boolean).join(", ")]].map(([k,v])=>
     <div key={k}><dt>{k}</dt><dd>{v||"—"}</dd></div>)}</dl>
-   <div className={ui.actions}>
-    <Link className={ui.secondary} href={"/admin/workspace/availability?listing="+encodeURIComponent(r.listing_id)+"&date="+encodeURIComponent(r.payload.start)}>Календар на машината</Link>
+   <div className={ui.actions} aria-label="Следващи действия">
+    <Link className={ui.secondary} href={"/admin/workspace/availability?listing="+encodeURIComponent(r.listing_id)+"&date="+encodeURIComponent(r.payload.start)}>Провери наличността</Link>
     {r.quote_id&&<Link className={ui.primary} href={"/admin/workspace/client-quotes/"+r.quote_id}>Отвори офертата</Link>}
-    {r.status==="new"&&<RentalReply autoOpen={p.reply==="1"} id={r.id} listingId={r.listing_id} number={rentalReference(r.number)} name={r.payload.name} code={r.listing_code}
+    {rentalAccess.reply&&r.status==="new"&&<RentalReply autoOpen={p.reply==="1"} id={r.id} listingId={r.listing_id} number={rentalReference(r.number)} name={r.payload.name} code={r.listing_code}
      requestedStart={r.payload.start} requestedEnd={r.payload.end} email={r.payload.email} phone={r.payload.phone}
      replyLanguage={asReplyLanguage(r.payload.locale)} draft={draft}/>}
    </div>
@@ -80,9 +82,9 @@ export default async function RentalRequests({searchParams}:{searchParams:Promis
     {r.payload.notes&&<p className={ui.notes}>{r.payload.notes}</p>}
     {r.rejection_reason&&<p>Причина: {r.rejection_reason}</p>}
    </details>
-   {r.status==="new"&&<>
+   {rentalAccess.manage&&r.status==="new"&&<>
     <details className={ui.disclosure} open={!!p.customer||undefined}><summary>Подготви оферта</summary>
-     <p>Офертата остава чернова и не потвърждава резервация.</p>
+     <p>Изберете клиентско досие и език. Ще се създаде чернова на оферта. Резервацията се потвърждава отделно.</p>
      <form method="get" className={ui.form}><input type="hidden" name="id" value={r.id}/><input type="hidden" name="status" value={status}/>
       <label>Търси клиент<input name="customer" defaultValue={query}/></label><button className={ui.secondary}>Търси</button></form>
      <p><Link className={ui.secondary} href={"/admin/workspace/customers/new?rentalRequest="+r.id}>Създай клиентско досие</Link></p>
@@ -98,14 +100,14 @@ export default async function RentalRequests({searchParams}:{searchParams:Promis
     </details>
    </>}
   </section></RequestPreview>}
-  <section className={ui.panel}><h2>Списък със запитвания</h2>
+  <section className={ui.panel}><h2>Списък със запитвания</h2><p className={ui.hint}>Отворете заявка, за да видите контакта, периода и действията.</p>
    {list.error?<p>Списъкът не е зареден.</p>:rows.length===0?<p>Няма запитвания по този филтър.</p>:
     <div className={ui.list}>{rows.map(x=><article className={ui.row} key={x.id}>
      <div className={ui.machine}><span className={ui.thumb}><Image src={thumb(x.listing_id)||"/images/brand/logo-master.svg"} width={84} height={58} unoptimized alt=""/></span>
       <div><strong>{x.model}</strong><small>{x.listing_code}</small></div></div>
      <div className={ui.info}><strong>{x.payload.name}</strong><small>{rentalReference(x.number)} · {day(x.payload.start)} – {day(x.payload.end)}</small></div>
      <span style={x.status==="new"&&deliveryStates[x.id]==="sent"?{background:"#e2f2eb",color:"#225940"}:x.status==="new"&&deliveryStates[x.id]==="draft"?{background:"#fff0cd",color:"#765012"}:undefined} className={ui.badge+" "+(x.status==="new"?ui.new:x.status==="rejected"?ui.rejected:ui.quoted)}>{x.status==="new"&&deliveryStates[x.id]==="sent"?"Изпратено":x.status==="new"&&deliveryStates[x.id]==="draft"?"Чернова":labels[x.status]}</span>
-     <RequestRowWindows key={x.id} row={x} status={status}/>
+     <RequestRowWindows key={x.id} row={x} status={status} canReply={rentalAccess.reply} canManage={rentalAccess.manage}/>
     </article>)}</div>}
    <nav className={ui.pagination} aria-label="Страници">{offset>0&&<Link className={ui.secondary} href={listHref(status)+"&offset="+Math.max(0,offset-100)}>← Предишни</Link>}
     {rows.length===100&&<Link className={ui.secondary} href={listHref(status)+"&offset="+(offset+100)}>Следващи →</Link>}</nav>

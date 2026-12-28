@@ -59,7 +59,7 @@ test("all modes retain shared HF11 media and original catalogue links", () => {
   assert.match(collection, /scope="col"/); assert.match(collection, /scope="row"/);
 });
 test("HF12 layout CSS is scoped and tables scroll locally on narrow screens", () => {
-  const css = source("src/app/globals.css").split("/* HF12 — public catalogue views.")[1];
+  const css = source("src/app/globals.css").split("/* HF12 — public catalogue views.")[1]?.split("/* HF13:")[0];
   assert.ok(css);
   assert.match(css, /data-catalog-view=list\]/);
   assert.match(css, /public-catalog-table-scroll\{[^}]*overflow-x:auto/);

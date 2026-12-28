@@ -1,3 +1,5 @@
+import {quotePreviewLanguages} from "@/lib/admin/quote-preview-language";
+import toolbar from "./print-toolbar.module.css";
 import Link from "next/link";
 import {QUOTE_PATH,type ClientQuote} from "@/lib/admin/client-quote";
 import {getQuoteLabels} from "@/lib/admin/quote-labels";
@@ -65,7 +67,16 @@ export function QuoteDocument({quote:q,contract}:{quote:ClientQuote;contract:boo
  const periodFacts=[fact(r.period,period),fact(r.start,date(t.start)),fact(r.end,date(t.end)),
   fact(r.hours,t.included_hours),fact(r.operator,operator),fact(r.deposit,t.deposit?money(t.deposit):undefined)];
  return <main className={styles.page}>
-  <div className={styles.tools}><Link href={QUOTE_PATH+"/"+q.id}>←</Link><PrintButton label={l.print}/><QuoteEmail email={s.customer.email} number={q.number} language={s.language} contract={contract} draft={q.state==="draft"}/></div>
+  <div className={toolbar.toolbar}><Link className={toolbar.button} aria-label={({bg:"Към офертата",en:"Back to quotation",el:"Πίσω στην προσφορά",sr:"Nazad na ponudu"} as const)[locale.slice(0,2) as "bg"|"en"|"el"|"sr"]??"Към офертата"} href={QUOTE_PATH+"/"+q.id}>{({bg:"← Към офертата",en:"← Back to quotation",el:"← Πίσω στην προσφορά",sr:"← Nazad na ponudu"} as const)[locale.slice(0,2) as "bg"|"en"|"el"|"sr"]??"← Към офертата"}</Link><PrintButton label={l.print}/><QuoteEmail key={s.language} email={s.customer.email} number={q.number} language={s.language} contract={contract} draft={q.state==="draft"}/></div>
+  <form className={toolbar.toolbar} method="get" action={QUOTE_PATH+"/"+q.id+"/"+(contract?"contract":"print")}>
+   <label>{({bg:"Език на PDF",en:"PDF language",el:"Γλώσσα PDF",sr:"Jezik PDF-a"} as const)[locale.slice(0,2) as "bg"|"en"|"el"|"sr"]??"Език на PDF"}{" "}
+    <select name="lang" defaultValue={locale} className={toolbar.button}>
+     {quotePreviewLanguages.map(language=><option key={language} value={language}>{{"bg-BG":"Български","en-GB":"English","el-GR":"Ελληνικά","sr-Latn-RS":"Srpski"}[language]}</option>)}
+    </select>
+   </label>
+   <button className={toolbar.button} type="submit">{({bg:"Преглед на езика",en:"Preview language",el:"Προεπισκόπηση γλώσσας",sr:"Pregled jezika"} as const)[locale.slice(0,2) as "bg"|"en"|"el"|"sr"]??"Преглед на езика"}</button>
+   <span>{({bg:"Свободният текст остава в оригинал.",en:"Free text remains in the original language.",el:"Το ελεύθερο κείμενο παραμένει στο πρωτότυπο.",sr:"Slobodan tekst ostaje u originalu."} as const)[locale.slice(0,2) as "bg"|"en"|"el"|"sr"]??"Свободният текст остава в оригинал."}</span>
+  </form>
   <article className={styles.sheet}>
    <header className={styles.header}>
     {/* eslint-disable-next-line @next/next/no-img-element */}

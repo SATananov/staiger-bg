@@ -1,3 +1,4 @@
+import {settingsAllowed} from "@/app/admin/staff/settings-access-check";
 import {getAdminLocale} from "@/lib/admin/admin-locale-server";
 import {translateAdmin} from "@/lib/admin/admin-translations";
 import Link from "next/link";
@@ -26,7 +27,11 @@ export default async function SettingsPage({searchParams}:{searchParams:Promise<
   const staff=await requireStaffPage("presence:touch");
   const [params,preferences]=await Promise.all([searchParams,getAdminPreferences()]);
   const manage=hasPermission(staff.roles,"staff:manage");
-  const tabs=[{key:"appearance",label:"Лични предпочитания"},{key:"security",label:"Сигурност"},...(manage?[{key:"company",label:"Фирмени данни"},{key:"activity",label:"Статистика"}]:[])];
+  const [companyRead,companyEdit,companyLogo,activityAllowed]=await Promise.all([
+    settingsAllowed(staff,"company.read"),settingsAllowed(staff,"company.edit"),
+    settingsAllowed(staff,"company.logo"),settingsAllowed(staff,"activity")
+  ]);
+  const tabs=[{key:"appearance",label:"Лични предпочитания"},{key:"security",label:"Сигурност"},...((manage&&companyRead)?[{key:"company",label:"Фирмени данни"}]:[]),...((manage&&activityAllowed)?[{key:"activity",label:"Статистика"}]:[])];
   const tab=tabs.some(t=>t.key===params.tab)?String(params.tab):"appearance";
   const companyResult=tab==="company"&&manage?await staff.client.rpc("admin_v33_company_settings"):null;
   const savedCompany=companyResult&&!companyResult.error?parseCompanyV33(companyResult.data):null;
@@ -55,20 +60,20 @@ export default async function SettingsPage({searchParams}:{searchParams:Promise<
       {tab==="security"&&<><h2>{tr("Моят профил и сигурност")}</h2><p><AccessBadge state="yes">{tr("Двустепенна защита потвърдена за текущата сесия")}</AccessBadge></p><div className={styles.staffActionGrid}><Link className={styles.secondary} href="/admin/profile?tab=security">{tr("Сигурност на профила")}</Link><Link className={styles.secondary} href="/admin/password/forgot">{tr("Смяна на паролата")}</Link></div></>}
       {tab==="company"&&manage&&(company?<><form action={saveCompany} className={styles.form}><h2>{tr("Фирмени данни")}</h2><p className={styles.muted}>{tr("Вътрешни служебни контакти. Записването не променя публичния сайт.")}</p>{company.version===0&&<p className={styles.muted}>{tr("Познатите контакти са предложени от настоящия сайт. Проверете фирменото наименование, точния адрес и регистрационните данни преди запис.")}</p>}<input type="hidden" name="version" value={company.version}/>
         <div className={styles.dossierGrid}>
-          <label className={styles.field}>{tr("Фирмено наименование")}<input name="companyName" defaultValue={company.companyName} required maxLength={160}/></label>
-          <label className={styles.field}>{tr("ЕИК")}<input name="eik" defaultValue={company.eik} inputMode="numeric" pattern="[0-9]{9}|[0-9]{13}" maxLength={13}/></label>
-          <label className={styles.field}>{tr("ДДС номер")}<input name="vatNumber" defaultValue={company.vatNumber} placeholder="BG…" maxLength={12}/></label>
-          <label className={styles.field}>{tr("МОЛ / представляващ")}<input name="representative" defaultValue={company.representative} maxLength={160}/></label>
-          <label className={styles.field}>{tr("Адрес")}<input name="address" defaultValue={company.address} maxLength={300}/></label>
-          <label className={styles.field}>{tr("Имейл")}<input name="email" type="email" defaultValue={company.email} maxLength={254}/></label>
-          <label className={styles.field}>{tr("Телефон(и)")}<input name="phone" type="tel" defaultValue={company.phone} maxLength={60}/></label>
-          <label className={styles.field}>{tr("Уебсайт")}<input name="website" defaultValue={company.website} maxLength={250}/></label>
-        </div><div className={styles.dossierSave}><PendingButton>{tr("Запази фирмените данни")}</PendingButton></div></form>
+          <label className={styles.field}>{tr("Фирмено наименование")}<input disabled={!companyEdit} name="companyName" defaultValue={company.companyName} required maxLength={160}/></label>
+          <label className={styles.field}>{tr("ЕИК")}<input disabled={!companyEdit} name="eik" defaultValue={company.eik} inputMode="numeric" pattern="[0-9]{9}|[0-9]{13}" maxLength={13}/></label>
+          <label className={styles.field}>{tr("ДДС номер")}<input disabled={!companyEdit} name="vatNumber" defaultValue={company.vatNumber} placeholder="BG…" maxLength={12}/></label>
+          <label className={styles.field}>{tr("МОЛ / представляващ")}<input disabled={!companyEdit} name="representative" defaultValue={company.representative} maxLength={160}/></label>
+          <label className={styles.field}>{tr("Адрес")}<input disabled={!companyEdit} name="address" defaultValue={company.address} maxLength={300}/></label>
+          <label className={styles.field}>{tr("Имейл")}<input disabled={!companyEdit} name="email" type="email" defaultValue={company.email} maxLength={254}/></label>
+          <label className={styles.field}>{tr("Телефон(и)")}<input disabled={!companyEdit} name="phone" type="tel" defaultValue={company.phone} maxLength={60}/></label>
+          <label className={styles.field}>{tr("Уебсайт")}<input disabled={!companyEdit} name="website" defaultValue={company.website} maxLength={250}/></label>
+        </div>{companyEdit&&<div className={styles.dossierSave}><PendingButton>{tr("Запази фирмените данни")}</PendingButton></div>}</form>
         <details className={styles.companyLogoDetails}><summary className={styles.companyLogoSummary}><span>{tr("Фирмено лого ")}<span className={styles.muted}>· {company.logoBase64?tr("Персонализирано"):tr("Оригинално")}</span></span><Image className={styles.companyLogoThumbnail} src={effectiveCompanyLogo(company)} width={140} height={50} alt={tr("Текущо фирмено лого")} unoptimized/></summary>
         <div className={styles.form}><p className={styles.muted}>{tr("Оригиналното лого се използва автоматично. Може да зададете друго лого за вътрешни документи. Публичният сайт остава непроменен.")}</p>
         <div className={styles.imagePickerPreview}><Image src={effectiveCompanyLogo(company)} width={240} height={96} alt={tr("Текущо фирмено лого")} unoptimized/></div>
-        {company.version>0?<><NormalizedImageForm key={company.version+":"+String(params.result??"")} kind="logo" action={saveCompanyLogo}><input type="hidden" name="version" value={company.version}/><input type="hidden" name="operation" value="upload"/></NormalizedImageForm>
-        {company.logoBase64&&<form action={saveCompanyLogo} className={styles.form}><input type="hidden" name="version" value={company.version}/><input type="hidden" name="operation" value="remove"/><div className={styles.dossierSave}><PendingButton secondary>{tr("Възстанови оригиналното лого")}</PendingButton></div></form>}</>:<p>{tr("Оригиналното лого е активно. За да качите друго лого, първо запазете фирмените данни.")}</p>}</div></details></>:<Feedback>{tr("Фирмените данни временно не са достъпни.")}</Feedback>)}
+        {companyLogo&&company.version>0?<><NormalizedImageForm key={company.version+":"+String(params.result??"")} kind="logo" action={saveCompanyLogo}><input type="hidden" name="version" value={company.version}/><input type="hidden" name="operation" value="upload"/></NormalizedImageForm>
+        {company.logoBase64&&<form action={saveCompanyLogo} className={styles.form}><input type="hidden" name="version" value={company.version}/><input type="hidden" name="operation" value="remove"/><div className={styles.dossierSave}><PendingButton secondary>{tr("Възстанови оригиналното лого")}</PendingButton></div></form>}</>:companyLogo&&company.version===0?<p>{tr("Оригиналното лого е активно. За да качите друго лого, първо запазете фирмените данни.")}</p>:null}</div></details></>:<Feedback>{tr("Фирмените данни временно не са достъпни.")}</Feedback>)}
       {tab==="activity"&&manage&&<><h2>{tr("Текуща активност")}</h2><LiveActivity initial={activity} visitorsEnabled={process.env.STAIGER_VISITOR_ACTIVITY==="1"}/></>}
     </section>
   </AdminFrame>;

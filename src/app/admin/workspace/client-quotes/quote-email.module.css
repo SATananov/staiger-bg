@@ -7,3 +7,8 @@
 .actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .actions button {background:#082d58;color:white;border:0;border-radius:5px;padding:9px 12px;cursor:pointer}
 @media print {.dialog {display:none!important}}
+
+.dialog select {display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:8px;border:1px solid #aebdca;border-radius:5px;font:inherit;color:inherit;background:white}
+.actions button {cursor:pointer;border:1px solid #082d58;border-radius:7px;min-height:40px}
+.actions button:hover {background:#123d60}
+.actions button:focus-visible,.dialog select:focus-visible {outline:3px solid #3279b5;outline-offset:2px}

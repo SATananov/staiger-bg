@@ -1,0 +1,18 @@
+.content { display: grid; gap: 12px; }
+.person { margin: 0; color: #526678; font-weight: 650; overflow-wrap: anywhere; }
+.form { display: grid; gap: 14px; }
+.preview {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid #d5dfe6;
+  border-radius: 10px;
+  background: #f3f6f8;
+}
+.preview p, .preview ul { margin: 0; }
+.preview ul { padding-left: 20px; }
+.preview small { color: #526678; line-height: 1.4; }
+.gain { color: #176247; }
+.loss { color: #a32230; }
+.footer { display: flex; justify-content: flex-end; }
+@media (max-width: 420px) { .footer button { width: 100%; } }

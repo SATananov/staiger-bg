@@ -32,7 +32,8 @@ export function ReusableImagePicker({ machineId, rowVersion, images, attachActio
   const statusLabel = (value: string) => ({ ready: "Готово за преглед", review: "Чака преглед", approved: "Одобрено", draft: "Чернова", in_review: "За преглед", rejected: "Отхвърлено" } as Record<string, string>)[value] ?? value;
   return <>
     <button className={styles.button} type="button" onClick={() => setOpen(true)}>Избери съществуващо изображение ({images.length})</button>
-    <dialog ref={dialog} className={styles.mediaPickerDialog} aria-labelledby="media-picker-title" onCancel={(event) => { event.preventDefault(); setOpen(false); }} onClose={() => setOpen(false)}>
+    <dialog data-admin-window-scroll="true" ref={dialog} className={styles.mediaPickerDialog} aria-labelledby="media-picker-title" onCancel={(event) => { event.preventDefault(); setOpen(false); }} onClose={() => setOpen(false)}>
+   <div className="admin-window-content admin-window-form-content">
       <header className={styles.mediaPickerHeader}><h2 id="media-picker-title">Медийна библиотека · изображения</h2><button className={styles.secondary} type="button" onClick={() => setOpen(false)} aria-label="Затвори библиотеката">Затвори</button></header>
       <div className={styles.mediaPickerToolbar}>
         <label className={styles.field}>Търсене по име<input className={styles.control} type="search" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Име на източника"/></label>
@@ -47,6 +48,7 @@ export function ReusableImagePicker({ machineId, rowVersion, images, attachActio
         </article>) : <p className={styles.mediaPickerEmpty}>Няма изображения за тези критерии.</p>}
       </div>
       <footer className={styles.mediaPickerFooter}><span>{filtered.length} изображения · страница {currentPage} от {pages}</span><div><button className={styles.secondary} type="button" disabled={currentPage <= 1} onClick={() => setPage(currentPage - 1)}>Предишна</button><button className={styles.secondary} type="button" disabled={currentPage >= pages} onClick={() => setPage(currentPage + 1)}>Следваща</button></div></footer>
-    </dialog>
+      </div>
+  </dialog>
   </>;
 }

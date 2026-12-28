@@ -12,7 +12,7 @@ import actions from "./requests.module.css";
 
 export type RequestRow={id:string;number:number;status:string;listing_id:string;listing_code:string;model:string;payload:RentalRequest};
 const day=(v:string)=>v?.split("-").reverse().join(".")||"—";
-export function RequestRowWindows({row,status,hostCommand}:{row:RequestRow;status:string;hostCommand?:{kind:"preview"|"reply";token:number}}){
+export function RequestRowWindows({row,status,hostCommand,canReply,canManage}:{row:RequestRow;status:string;canReply:boolean;canManage:boolean;hostCommand?:{kind:"preview"|"reply";token:number}}){
  const preview=useRef<HTMLDialogElement>(null),previewButton=useRef<HTMLButtonElement>(null),replyHost=useRef<HTMLDivElement>(null);
  const [loaded,setLoaded]=useState(false),[draft,setDraft]=useState<RentalReplyDraft|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[history,setHistory]=useState<Delivery[]>([]);
@@ -31,7 +31,7 @@ export function RequestRowWindows({row,status,hostCommand}:{row:RequestRow;statu
   setBusy(true);setError("");
   try{
    const result=await loadRentalWindow(row.id);
-   if(!result.ok){setError("Данните не са достъпни. Опитайте отново.");return;}
+   if(!result.ok){setError("Черновата или историята не са достъпни. Опитайте отново.");return;}
    setDraft(result.draft);setHistory(result.history);setLoaded(true);
    if(openReply)setAutoOpen(true);
   }catch{setError("Данните не са достъпни. Опитайте отново.");}
@@ -45,10 +45,10 @@ export function RequestRowWindows({row,status,hostCommand}:{row:RequestRow;statu
  return <div className={ui.actions+(hostCommand?" "+ui.hosted:"")}>
   <button ref={previewButton} type="button" className={actions.secondary} onClick={showPreview}>Преглед</button>
   <div ref={replyHost} className={ui.host}>
-   {loaded&&row.status==="new"?<RentalReply listMode autoOpen={autoOpen} id={row.id} listingId={row.listing_id}
+   {canReply&&loaded&&row.status==="new"?<RentalReply listMode autoOpen={autoOpen} id={row.id} listingId={row.listing_id}
     number={number} name={p.name} code={row.listing_code} requestedStart={p.start} requestedEnd={p.end}
     email={p.email} phone={p.phone} replyLanguage={asReplyLanguage(p.locale)} draft={draft}/>:
-    row.status==="new"&&<button type="button" className={actions.primary} disabled={busy} onClick={()=>void load(true)}>Отговор</button>}
+    canReply&&row.status==="new"&&<button type="button" className={actions.primary} disabled={busy} onClick={()=>void load(true)}>Отговор</button>}
   </div>
   <dialog data-rental-window-id={row.id} data-rental-window-kind="preview" data-admin-window-scroll="true" ref={preview} aria-label={number+" · "+p.name} className={ui.preview}>
    <div className={ui.body+" admin-window-content"}>
@@ -61,8 +61,8 @@ export function RequestRowWindows({row,status,hostCommand}:{row:RequestRow;statu
     </dl>
     <div className={ui.actions}>
      <Link className={actions.secondary} href={"/admin/workspace/availability?listing="+encodeURIComponent(row.listing_id)+"&date="+encodeURIComponent(p.start)} target="_blank" rel="noopener noreferrer">Календар ↗</Link>
-     {row.status==="new"&&<button type="button" className={actions.primary} disabled={busy} onClick={()=>void load(true)}>Отговор до клиента</button>}
-     <Link className={actions.secondary} href={"/admin/workspace/rental-requests?id="+row.id+"&status="+status}>Подготви оферта</Link>
+     {canReply&&row.status==="new"&&<button type="button" className={actions.primary} disabled={busy} onClick={()=>void load(true)}>Отговор до клиента</button>}
+     {canManage&&<Link className={actions.secondary} href={"/admin/workspace/rental-requests?id="+row.id+"&status="+status}>Подготви оферта</Link>}
     </div>
     <details><summary>Допълнителни данни</summary>
      <p>Език · {p.locale}</p><p>{[p.transport?"Транспорт":"",p.operator?"Оператор":""].filter(Boolean).join(" · ")||"Без допълнителни услуги"}</p>
@@ -73,7 +73,9 @@ export function RequestRowWindows({row,status,hostCommand}:{row:RequestRow;statu
       <strong>{h.snapshot.subject}</strong><p className={ui.message}>{h.snapshot.message}</p><small>Служител · {h.confirmed_by}</small>
      </details>)}
     </details>}
-    {error&&<p role="alert">{error}</p>}
+    {error&&<div role="alert"><p>{error}</p>
+     <button type="button" className={actions.secondary} disabled={busy} onClick={()=>void load(false)}>Опитай отново</button>
+    </div>}
    </div>
   </dialog>
   {error&&<span role="alert" className={ui.error}>{error}</span>}

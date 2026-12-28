@@ -29,5 +29,11 @@ export async function loadRentalHost(id:string,reference:string){
  }
  if(!listingUuid.test(id))return null;
  const {data,error}=await client.rpc("admin_rental_requests",{p_action:"read",p_id:id,p_data:{}});
- return error||!data?null:data as import("./request-row-windows").RequestRow;
+ if(error||!data)return null;
+ const [reply,manage]=await Promise.all([
+  client.rpc("staff_v7_rental_check",{p_key:"rentals.requests.reply"}),
+  client.rpc("staff_v7_rental_check",{p_key:"rentals.requests.manage"})
+ ]);
+ return {row:data as import("./request-row-windows").RequestRow,
+  canReply:!reply.error&&reply.data===true,canManage:!manage.error&&manage.data===true};
 }

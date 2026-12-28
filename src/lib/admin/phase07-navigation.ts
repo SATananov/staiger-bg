@@ -11,13 +11,26 @@ export type AdminNavGroup = { label: string; items: readonly AdminNavItem[] };
 
 export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
   { label: "Табло", items: [{ label: "Табло", href: "/admin", permission: "admin:read" }] },
+  { label: "Оперативни запитвания", items: [
+    { label: "Заявки за наем", href: "/admin/workspace/rental-requests", permission: "customers:manage" },
+    { label: "Наличност и календар", href: "/admin/workspace/availability", permission: "customers:manage" },
+    { label: "Сервизни заявки", href: "/admin/workspace/services/requests", permission: "customers:manage" },
+    { label: "Клиентски запитвания", href: "/admin/workspace/inquiries", permission: "customers:manage" },
+  ] },
   { label: "Машини", items: [
+    { label: "Под наем", href: "/admin/workspace/rentals", permission: "admin:read" },
     { label: "Всички машини", href: "/admin/workspace/machines", permission: "admin:read" },
     { label: "Продажба", href: "/admin/workspace/sales", permission: "admin:read" },
-    { label: "Под наем", href: "/admin/workspace/rentals", permission: "admin:read" },
     { label: "Чернови", href: "/admin/workspace/machine-drafts", permission: "content:draft" },
     { label: "Категории и спецификации", href: "/admin/workspace/categories", permission: "admin:read" },
-    { label: "Наличност и календар", href: "/admin/workspace/availability", permission: "customers:manage" },
+  ] },
+  { label: "Бизнес дейности", items: [
+    { label: "Клиентски оферти и договори", href: "/admin/workspace/client-quotes", permission: "customers:manage" },
+    { label: "Клиенти", href: "/admin/workspace/customers", permission: "customers:manage" },
+    { label: "Сервиз", href: "/admin/workspace/services", permission: "admin:read" },
+    { label: "Имейл център", href: "/admin/workspace/email-center", permission: "customers:manage" },
+    { label: "Транспорт", href: "/admin/workspace/transport", permission: "admin:read" },
+    { label: "Проекти", href: "/admin/workspace/projects", permission: "admin:read" },
   ] },
   { label: "Документи и медии", items: [
     { label: "Медиен център", href: "/admin/workspace/media", permission: "media:manage" },
@@ -25,18 +38,9 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
     { label: "Технически документи", href: "/admin/workspace/documents", permission: "admin:read" },
   ] },
   { label: "Деловодство", items: [{ label: "Служебен регистър", href: "/admin/workspace/register", permission: "registry:read" }] },
-  { label: "Бизнес дейности", items: [
-    { label: "Имейл център", href: "/admin/workspace/email-center", permission: "customers:manage" },
-    { label: "Клиенти", href: "/admin/workspace/customers", permission: "customers:manage" },
-    { label: "Клиентски оферти и договори", href: "/admin/workspace/client-quotes", permission: "customers:manage" },
-    { label: "Сервиз", href: "/admin/workspace/services", permission: "admin:read" },
-    { label: "Транспорт", href: "/admin/workspace/transport", permission: "admin:read" },
-    { label: "Проекти", href: "/admin/workspace/projects", permission: "admin:read" },
-  ] },
   { label: "Уебсайт", items: [
     { label: "Страници", href: "/admin/workspace/pages", permission: "content:draft" },
     { label: "Преводи", href: "/admin/workspace/translations", permission: "content:draft" },
-    { label: "Запитвания", href: "/admin/workspace/inquiries", permission: "admin:read" },
   ] },
   { label: "Наследен каталог", items: [
     { label: "Преглед на импорта", href: "/admin/legacy", permission: "admin:read" },

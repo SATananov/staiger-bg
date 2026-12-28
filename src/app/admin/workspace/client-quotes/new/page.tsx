@@ -1,3 +1,4 @@
+import {requireQuoteAccess} from "@/app/admin/staff/quote-access-check";
 import Link from "next/link";
 import {requireStaffPage} from "@/lib/admin/access";
 import {getAdminLocale} from "@/lib/admin/admin-locale-server";
@@ -24,6 +25,7 @@ const extra:Record<string,{en:string;el:string;sr:string}>={
 };
 export default async function NewQuote({searchParams}:{searchParams:Promise<Search>}){
  const staff=await requireStaffPage("customers:manage");
+ await requireQuoteAccess(staff,"manage");
  const locale=await getAdminLocale();
  const t=(s:string)=>locale!=="bg"&&extra[s]?extra[s][locale]:quoteUi(locale,s);
  const p=await searchParams;
@@ -90,7 +92,7 @@ export default async function NewQuote({searchParams}:{searchParams:Promise<Sear
       <QuoteMachinePicker key={initial+"|"+mq} options={machineOptions} mixedMachineIds={mixedMachineIds} canCreate={!!options.length&&!!machineOptions.length&&!customers.error&&!offers.error&&!chosen.error} selected={initial} locale={locale}/>
     </section></QuoteSection>
     <QuoteSection title={t("Документ")}><section className={styles.card}>
-     <label className={styles.field}>{t("Език на документа")}<select name="language" defaultValue="bg-BG">
+     <label className={styles.field}>{t("Език на документа")}<select name="language" defaultValue={({bg:"bg-BG",en:"en-GB",el:"el-GR",sr:"sr-Latn-RS"} as const)[locale]}>
       <option value="bg-BG">Български</option><option value="en-GB">English</option><option value="el-GR">Ελληνικά</option><option value="sr-Latn-RS">Srpski</option>
      </select></label>
     </section></QuoteSection>

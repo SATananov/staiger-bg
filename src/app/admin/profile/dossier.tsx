@@ -1,13 +1,32 @@
+import {SystemAccessPanel} from "../staff/system-access-panel";
+import {DashboardAccessPanel} from "../staff/dashboard-access-panel";
+import {PagesAccessPanel} from "../staff/pages-access-panel";
+import {SettingsAccessPanel} from "../staff/settings-access-panel";
+import {NotificationsAccessPanel} from "../staff/notifications-access-panel";
+import {InquiriesAccessPanel} from "../staff/inquiries-access-panel";
+import {EmailAccessPanel} from "../staff/email-access-panel";
+import {RightsWorkspace} from "../staff/rights-workspace";
+import {RegistryAccessPanel} from "../staff/registry-access-panel";
+import {DocumentAccessPanel} from "../staff/document-access-panel";
+import {MachineAccessPanel} from "../staff/machine-access-panel";
+import {CustomerAccessPanel} from "../staff/customer-access-panel";
+import {QuoteAccessPanel} from "../staff/quote-access-panel";
+import {ServiceAccessPanel} from "../staff/service-access-panel";
+import {CalendarAccessPanel} from "../staff/calendar-access-panel";
 import Image from "next/image";
+import {RentalAccessPanel} from "../staff/rental-access-panel";
+import {SiteAccessPanel} from "../staff/site-access-panel";
+import {RightsPanel} from "../staff/rights-panel";
+import staffList from "../staff/staff-list.module.css";
 import Link from "next/link";
 import type {StaffContext} from "@/lib/admin/access";
 import {getAdminPreferences} from "@/lib/admin/preferences-server";
 import {formatAdminDate} from "@/lib/admin/preferences-model";
-import {effectivePermission,parseDossier} from "@/lib/admin/dossier-model";
+import {parseDossier} from "@/lib/admin/dossier-model";
 import {staffRoleLabel,staffStatus} from "@/lib/admin/staff-display";
-import {ROLE_MATRIX,readPage,staffName} from "@/lib/admin/staff-workspace";
+import {readPage,staffName} from "@/lib/admin/staff-workspace";
 import {AdminFrame,Feedback,adminStyles as styles} from "../admin-ui";
-import {ProfileFields,RoleDialog,SuspensionDialog} from "../staff/staff-dialogs";
+import {ProfileFields} from "../staff/staff-dialogs";
 import {saveStaffDetails} from "../staff/workspace-actions";
 import {PendingButton} from "../staff/pending-button";
 import {NormalizedImageForm} from "../ui/normalized-image-form";
@@ -45,9 +64,9 @@ export async function EmployeeDossier({staff,target,params,self}:{staff:StaffCon
     <div className={styles.staffHeading}><div><h1>{self?"Моят профил":"Служебен профил"}</h1></div>{!self&&<Link className={styles.secondary} href="/admin/staff">← Към служители</Link>}</div>
     {result&&<Feedback ok={result[0]}>{result[1]}</Feedback>}
     <section className={styles.section}>
-      <div className={styles.dossierHeader}>
+      <div className={`${styles.dossierHeader} ${staffList.dossierHeader}`}>
         {!restricted&&dossier.avatar?<Image className={styles.dossierAvatar} src={`data:image/webp;base64,${dossier.avatar}`} width={88} height={88} alt="Профилна снимка" unoptimized/>:<div className={styles.dossierAvatarFallback} aria-hidden="true">{(staffName(row,restricted?undefined:details??undefined).trim()[0]??"?").toLocaleUpperCase("bg")}</div>}
-        <div><h2>{name}</h2>{row.email&&row.email!==name&&<p className={styles.muted}>{row.email}</p>}<p>{row.is_system_admin?"Главен администратор":row.roles.map(staffRoleLabel).join(" · ")||"Без предоставени права"} · {staffStatus(row)}</p>
+        <div><span className={staffList.caption}>Служебен профил</span><h2>{name}</h2>{row.email&&row.email!==name&&<p className={styles.muted}>{row.email}</p>}<p>{row.is_system_admin?"Главен администратор":row.roles.map(staffRoleLabel).join(" · ")||"Без предоставени права"} · {staffStatus(row)}</p>
           <span className={row.online&&!row.disabled_at?styles.staffOnline:styles.staffOffline}>{row.online&&!row.disabled_at?"Онлайн":"Офлайн"}</span>
         </div>
       </div>
@@ -61,10 +80,26 @@ export async function EmployeeDossier({staff,target,params,self}:{staff:StaffCon
           </div>
         </div>}
         {tab==="rights"&&!row.is_system_admin&&<>
-          <h2>Разрешени действия</h2>
-          <div className={styles.tableWrap}><table className={`${styles.table} ${styles.profileRightsTable}`}><thead><tr><th>Действие</th><th>Достъп</th></tr></thead><tbody>{ROLE_MATRIX.map(r=>{const access=effectivePermission(row.roles,r.permission,!!row.disabled_at);return <tr key={r.permission}><td>{r.label}</td><td><AccessBadge state={access==="Да"?"yes":access==="Не"?"no":"limited"}>{access==="Да"?"Разрешено":access==="Не"?"Забранено":access}</AccessBadge></td></tr>;})}</tbody></table></div>
-          <p className={styles.muted}>Правата се обединяват при няколко роли. Отделни действия изискват допълнителна проверка.</p>
-          {!self&&<div className={styles.staffActionGrid}><RoleDialog row={row} returnToDossier/><SuspensionDialog row={row} returnToDossier/></div>}
+          <RightsWorkspace initial={["site","rental","calendar","service","quote","customer","machine","document","registry","email","inquiries","notifications","settings","pages","dashboard","system"].find(key=>typeof params[key+"Result"]==="string")??"general"}
+            general={<RightsPanel row={{...row, display_name:name}} self={self}/>}
+            modules={!self&&staff.roles.includes("owner")&&!row.roles.includes("owner")?[
+            {id:"site",label:"Уебсайт",content:<SiteAccessPanel staff={staff} target={target} result={params.siteResult}/>},
+            {id:"rental",label:"Запитвания за наем",content:<RentalAccessPanel staff={staff} target={target} result={params.rentalResult}/>},
+            {id:"calendar",label:"Наличност и календар",content:<CalendarAccessPanel staff={staff} target={target} result={params.calendarResult}/>},
+            {id:"service",label:"Сервизни заявки и поръчки",content:<ServiceAccessPanel staff={staff} target={target} result={params.serviceResult}/>},
+            {id:"quote",label:"Клиентски оферти и договори",content:<QuoteAccessPanel staff={staff} target={target} result={params.quoteResult}/>},
+            {id:"customer",label:"Клиенти",content:<CustomerAccessPanel staff={staff} target={target} result={params.customerResult}/>},
+            {id:"machine",label:"Машини",content:<MachineAccessPanel staff={staff} target={target} result={params.machineResult}/>},
+            {id:"document",label:"Документи",content:<DocumentAccessPanel staff={staff} target={target} result={params.documentResult}/>},
+            {id:"system",label:"Служители и системна администрация",content:<SystemAccessPanel staff={staff} target={target} result={params.systemResult}/>},
+            {id:"dashboard",label:"Табло",content:<DashboardAccessPanel staff={staff} target={target} result={params.dashboardResult}/>},
+            {id:"pages",label:"Страници и преводи",content:<PagesAccessPanel staff={staff} target={target} result={params.pagesResult}/>},
+            {id:"settings",label:"Настройки",content:<SettingsAccessPanel staff={staff} target={target} result={params.settingsResult}/>},
+            {id:"notifications",label:"Работни известия",content:<NotificationsAccessPanel staff={staff} target={target} result={params.notificationsResult}/>},
+            {id:"inquiries",label:"Клиентски запитвания",content:<InquiriesAccessPanel staff={staff} target={target} result={params.inquiriesResult}/>},
+            {id:"email",label:"Имейл център",content:<EmailAccessPanel staff={staff} target={target} result={params.emailResult}/>},
+            {id:"registry",label:"Деловодство",content:<RegistryAccessPanel staff={staff} target={target} result={params.registryResult}/>}
+            ]:[]}/>
         </>}
         {tab==="security"&&<>
           <h2>Сигурност на профила</h2><dl className={styles.dossierFacts}>

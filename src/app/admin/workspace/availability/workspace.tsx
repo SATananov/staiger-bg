@@ -1,4 +1,5 @@
 "use client";
+import type {CalendarAccess} from "@/app/admin/staff/calendar-access-model";
 import {openFloatingDialog} from "@/lib/admin/floating-dialog";
 import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
@@ -6,6 +7,7 @@ import {MachineThumbnail,type MachinePreview} from "../machines/machine-thumbnai
 import visualStyles from "../machines/machine-thumbnail.module.css";
 import {saveCalendarEvent,completeCalendarEntry} from "./actions";
 import styles from "./workspace.module.css";
+import {FleetCalendarView} from "./fleet-calendar-view";
 export type CalendarMachine={preview?:MachinePreview;machine_id:string;listing_id:string|null;listing_ids:string[];code:string;title:string;status:string;ends_on:string|null;source:string};
 export type CalendarEntry={id:string;listing_id:string;code:string;status:string;starts_on:string;ends_on:string|null;source:string};
 const labels:Record<string,string>={available:"Налична",rented:"Под наем",reserved:"Резервирана",repair:"За профилактика / В сервиз",sold:"Продадена",planned:"Планирана оферта",closed:"Приключена",unknown:"Без статус"};
@@ -30,6 +32,22 @@ function weekConflicts(machine:CalendarMachine,entries:CalendarEntry[],start:str
  }
  return conflicts;
 }
+// Calendar dates are inclusive. Unknown inventory is never presented as free.
+function isPeriodCandidate(machine:CalendarMachine,entries:CalendarEntry[],start:string,end:string):boolean{
+ if(!machine.listing_id||!["available","rented","reserved","repair"].includes(machine.status))return false;
+ if(machine.status!=="available"&&(!machine.ends_on||machine.ends_on>=start))return false;
+ return !entries.some(e=>machine.listing_ids.includes(e.listing_id)&&
+  ((e.status==="rented"&&e.source==="reservation"&&e.starts_on<=end)||
+   (["reserved","rented","repair","sold"].includes(e.status)&&e.starts_on<=end&&(!e.ends_on||e.ends_on>=start))));
+}
+function validPeriodDate(value:string):boolean{
+ return /^\d{4}-\d{2}-\d{2}$/.test(value)&&value>="1900-01-01"&&value<="9990-12-31"&&
+  !Number.isNaN(Date.parse(value+"T12:00:00Z"))&&new Date(value+"T12:00:00Z").toISOString().slice(0,10)===value;
+}
+function actionLabel(status:string){
+ return status==="rented"?"Управление на наема":status==="reserved"?"Управление на резервацията":
+  status==="repair"?"Управление на сервиза":"Промени статуса";
+}
 function Badge({status}:{status:string}){return <span className={styles.badge} data-status={status}>{labels[status]??status}</span>;}
 type SuggestedPeriod={start:string;end:string;days:number};
 function suggestFreePeriod(machine:CalendarMachine,entries:CalendarEntry[],start:string,end:string):SuggestedPeriod|null{
@@ -51,7 +69,7 @@ function suggestFreePeriod(machine:CalendarMachine,entries:CalendarEntry[],start
  if(last.length!==10||last<candidate)return null;
  return {start:candidate,end:last,days};
 }
-function EditDialog({machine,today,entries,close}:{machine:CalendarMachine;today:string;entries:CalendarEntry[];close:()=>void}){
+function EditDialog({machine,today,entries,close,access}:{access:CalendarAccess;machine:CalendarMachine;today:string;entries:CalendarEntry[];close:()=>void}){
  const active=entries.filter(e=>machine.listing_ids.includes(e.listing_id)&&e.starts_on<=today&&(!e.ends_on||e.ends_on>=today)&&
   ((e.source==="reservation"&&e.status==="rented")||(e.source==="calendar"&&["rented","reserved","repair"].includes(e.status))||e.source==="maintenance"));
  const ref=useRef<HTMLDialogElement>(null);
@@ -65,10 +83,11 @@ function EditDialog({machine,today,entries,close}:{machine:CalendarMachine;today
  const suggestion=canSuggest&&datesReady?suggestFreePeriod(machine,entries,start,end):null;
  const shifted=!!suggestion&&suggestion.start!==start;
  useEffect(()=>{const dialog=ref.current;if(dialog&&!dialog.open)openFloatingDialog(dialog);},[]);
- return <dialog ref={ref} className={styles.dialog} aria-label={machine.code} onClose={close}>
+ return <dialog data-admin-window-scroll="true" ref={ref} className={styles.dialog} aria-label={machine.code} onClose={close}>
   
+   <div className="admin-window-content admin-window-form-content">
   <p>{machine.title}</p>
-  <form action={saveCalendarEvent} className={styles.form}>
+  {access.manage&&<form action={saveCalendarEvent} className={styles.form}>
    <input type="hidden" name="listing" value={machine.listing_id??""}/>
    <label>Действие<select name="status" value={status} onChange={e=>{setStatus(e.target.value);setOverride(false);}}>{actions.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></label>
    {status==="available"?<>
@@ -104,9 +123,9 @@ function EditDialog({machine,today,entries,close}:{machine:CalendarMachine;today
     (canSuggest&&(!suggestion||shifted||((status==="reserved"||status==="rented")&&!end)))}>
     Запази календарния запис
    </button>
-  </form>
-  {(active.length>0||machine.source==="override")&&<aside className={styles.dialogActions} aria-label="Текущи записи">
-  {active.length>0&&<section><h3>Приключване на текущ запис</h3>
+  </form>}
+  {((access.complete&&active.length>0)||(access.manage&&machine.source==="override"))&&<aside className={styles.dialogActions} aria-label="Текущи записи">
+  {access.complete&&active.length>0&&<section><h3>Приключване на текущ запис</h3>
    {active.map(e=><form key={e.source+e.id} action={completeCalendarEntry} className={styles.clear}>
     <input type="hidden" name="listing" value={e.listing_id}/>
     <input type="hidden" name="id" value={e.id}/>
@@ -115,13 +134,14 @@ function EditDialog({machine,today,entries,close}:{machine:CalendarMachine;today
     <button>Приключи записа</button>
    </form>)}
   </section>}
-  {machine.source==="override"&&<form action={saveCalendarEvent} className={styles.clear}>
+  {access.manage&&machine.source==="override"&&<form action={saveCalendarEvent} className={styles.clear}>
    <input type="hidden" name="listing" value={machine.listing_id??""}/><input type="hidden" name="override" value="on"/>
    <input type="hidden" name="status" value="closed"/><input type="hidden" name="start" value={today}/>
    <button>Премахни ръчния статус</button>
   </form>}
   </aside>}
- </dialog>;
+   </div>
+  </dialog>;
 }
 function UpcomingCalendarEntries({machine,entries,today}:{machine:CalendarMachine;entries:CalendarEntry[];today:string}){
  const seen=new Set<string>();
@@ -144,18 +164,22 @@ function UpcomingCalendarEntries({machine,entries,today}:{machine:CalendarMachin
   {conflict&&<small role="status" className={styles.conflict}>Застъпващи се периоди</small>}
  </div>;
 }
-export function CalendarWorkspace({machines,entries,today,initialListing="",initialDate=""}:{machines:CalendarMachine[];entries:CalendarEntry[];today:string;initialListing?:string;initialDate?:string}){
+export function CalendarWorkspace({machines,fleetMachines=machines,entries,today,initialListing="",initialDate="",access}:{access:CalendarAccess;machines:CalendarMachine[];fleetMachines?:CalendarMachine[];entries:CalendarEntry[];today:string;initialListing?:string;initialDate?:string}){
  const listing=initialListing;
- const [view,setView]=useState<"machines"|"calendar">(initialListing?"calendar":"machines");
+ const [view,setView]=useState<"visual"|"machines"|"calendar">(initialListing?"calendar":"visual");
  const [search,setSearch]=useState("");
  const [filter,setFilter]=useState("");
  const [week,setWeek]=useState(()=>monday(initialDate||today));
  const [editingId,setEditingId]=useState<string|null>(null);
  const [conflictsOnly,setConflictsOnly]=useState(false);
  const [activityOnly,setActivityOnly]=useState(false);
+ const [periodStart,setPeriodStart]=useState(today);
+ const [periodEnd,setPeriodEnd]=useState(today);
+ const [period,setPeriod]=useState<{start:string;end:string}|null>(null);
+ const [periodError,setPeriodError]=useState("");
  const editing=machines.find(m=>m.machine_id===editingId)??null;
 
- const shown=machines.filter(m=>(!listing||m.listing_ids.includes(listing)||m.listing_id===listing)&&(!filter||m.status===filter)&&[m.code,m.title].some(v=>(v??"").toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())));
+ const shown=machines.filter(m=>(!period||isPeriodCandidate(m,entries,period.start,period.end))&&(!listing||m.listing_ids.includes(listing)||m.listing_id===listing)&&(!filter||m.status===filter)&&[m.code,m.title].some(v=>(v??"").toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())));
  const days=Array.from({length:7},(_,i)=>shift(week,i));
  const conflictsByMachine=new Map(shown.map(m=>[m.machine_id,weekConflicts(m,entries,week,days[6])]));
  const conflictCount=shown.filter(m=>(conflictsByMachine.get(m.machine_id)?.length??0)>0).length;
@@ -165,23 +189,23 @@ export function CalendarWorkspace({machines,entries,today,initialListing="",init
    e.starts_on<=days[6]&&(!e.ends_on||e.ends_on>=week))));
 
  return <div className={styles.workspace}>
-  <header className={styles.heading}><div><h1>Наличност и календар</h1><p>Управление на машините, наемите и сервизните периоди.</p></div></header>
+
   {listing&&<div className={styles.calendarHeader}>
    <p role="status">Избрана машина · {machines.find(m=>m.listing_ids.includes(listing)||m.listing_id===listing)?.code||"Няма запис в календара"}</p>
-   <Link href="/admin/workspace/availability">Покажи всички машини</Link>
+   <Link className={styles.navigationLink} href={"/admin/workspace/availability?date="+(initialDate||today)}>Към визуалния календар</Link>
   </div>}
-  {!listing&&<div className={styles.stats}>{statuses.map(s=><button key={s} data-status={s} aria-pressed={filter===s} onClick={()=>setFilter(filter===s?"":s)}>
+  {!listing&&view!=="visual"&&<div className={styles.stats}>{statuses.map(s=><button key={s} data-status={s} aria-pressed={filter===s} onClick={()=>setFilter(filter===s?"":s)}>
    <strong>{machines.filter(m=>m.status===s).length}</strong><span>{labels[s]}</span></button>)}</div>}
-  <div className={styles.toolbar}>
-   <div className={styles.tabs}><button aria-pressed={view==="machines"} onClick={()=>setView("machines")}>Машини</button><button aria-pressed={view==="calendar"} onClick={()=>setView("calendar")}>Календар</button></div>
+  <div className={styles.toolbar} aria-label="Изглед и филтри">
+   <div className={styles.tabs}>{!listing&&<button type="button" aria-pressed={view==="visual"} onClick={()=>setView("visual")}>Визуален календар</button>}<button aria-pressed={view==="machines"} onClick={()=>setView("machines")}>Машини</button><button aria-pressed={view==="calendar"} onClick={()=>setView("calendar")}>Седмичен календар</button></div>
    {!listing&&<label>Търсене<input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Код или модел"/></label>}
-   <label>Статус<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="">Всички</option>{statuses.map(s=><option key={s} value={s}>{labels[s]}</option>)}</select></label>
+   {view!=="visual"&&<label>Статус<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="">Всички</option>{statuses.map(s=><option key={s} value={s}>{labels[s]}</option>)}</select></label>}
   </div>
-  {view==="machines"?<div className={styles.scroll}><table className={styles.table}>
+  {view==="visual"?<FleetCalendarView machines={fleetMachines} entries={entries} today={today} search={search} weeklyMachines={machines} initialDate={initialDate}/>:view==="machines"?<div className={styles.scroll}><table className={styles.table}>
    <thead><tr><th>Машина</th><th>Статус</th><th>До дата</th><th>Управление</th><th>Действие</th></tr></thead>
    <tbody>{shown.map(m=><tr key={m.machine_id}><th><div className={visualStyles.cell}><MachineThumbnail preview={m.preview} label={m.title} link={!!m.preview}/><div><Link href={"/admin/workspace/machines/"+m.machine_id}>{m.code}</Link><small>{m.title}</small></div></div></th>
     <td data-label="Статус"><Badge status={m.status}/><UpcomingCalendarEntries machine={m} entries={entries} today={today}/></td><td data-label="До дата">{dateText(m.status==="available"?null:m.ends_on)}{m.source==="automatic"&&<small>Изтекъл срок</small>}</td>
-    <td data-label="Управление">{m.source==="override"?"Ръчно":"Автоматично"}</td><td data-label="Действие">{m.listing_id?<button onClick={()=>setEditingId(m.machine_id)}>Промени</button>:<Link href={"/admin/workspace/machines/"+m.machine_id}>Отвори досие</Link>}</td>
+    <td data-label="Управление">{m.source==="override"?"Ръчно":"Автоматично"}</td><td data-label="Действие">{m.listing_id&&(access.manage||access.complete)?<button onClick={()=>setEditingId(m.machine_id)}>Промени статус</button>:<Link href={"/admin/workspace/machines/"+m.machine_id}>Отвори досие</Link>}</td>
    </tr>)}</tbody></table>{!shown.length&&<p>Няма машини по тези филтри.</p>}</div>:
    <section className={styles.calendar} aria-label="Седмичен календар">
     <div className={styles.calendarHeader}>
@@ -230,7 +254,7 @@ export function CalendarWorkspace({machines,entries,today,initialListing="",init
            <small>Проверете записите в съответните раздели преди промяна.</small>
           </div>)}
          </details>}
-         {m.listing_id&&<button type="button" onClick={()=>setEditingId(m.machine_id)}>Промени</button>}
+         {m.listing_id&&(access.manage||access.complete)&&<button type="button" onClick={()=>setEditingId(m.machine_id)}>Промени статус</button>}
         </div></th>
         <td><div className={styles.periodGrid}>
          <div className={styles.dayBackground} aria-hidden="true">{days.map((d,i)=><span key={d} className={styles.dayCell} data-today={d===today} data-weekend={i>4} aria-hidden="true"/>)}</div>
@@ -252,7 +276,7 @@ export function CalendarWorkspace({machines,entries,today,initialListing="",init
      {!calendarMachines.length&&<p className={styles.emptyCalendar}>Няма машини по тези филтри.</p>}
     </div>
    </section>}
-  {editing&&<EditDialog machine={editing} today={today} entries={entries} close={()=>setEditingId(null)}/>}
+  {editing&&<EditDialog access={access} machine={editing} today={today} entries={entries} close={()=>setEditingId(null)}/>}
  </div>;
 }
 

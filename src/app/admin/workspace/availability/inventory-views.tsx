@@ -1,3 +1,4 @@
+import type {CalendarAccess} from "@/app/admin/staff/calendar-access-model";
 import Link from "next/link";
 import {CalendarWorkspace,type CalendarMachine,type CalendarEntry} from "./workspace";
 import ui from "./inventory-views.module.css";
@@ -17,8 +18,8 @@ const saleLabels:Record<string,string>={sold:"Продадена",available:"З�
 const publicationLabels:Record<string,string>={draft:"Чернова",published:"Публикувана",archived:"Архивирана",approved:"Одобрена",pending:"За преглед",rejected:"Отхвърлена"};
 const label=(v:string|null)=>v?(publicationLabels[v]??v):"Без данни";
 
-export function AvailabilityInventoryViews({machines,entries,today,scope,initialListing,initialDate}:{
- machines:InventoryMachine[];entries:CalendarEntry[];today:string;scope:InventoryScope;initialListing:string;initialDate:string;
+export function AvailabilityInventoryViews({machines,entries,today,scope,initialListing,initialDate,access}:{
+ access:CalendarAccess;machines:InventoryMachine[];entries:CalendarEntry[];today:string;scope:InventoryScope;initialListing:string;initialDate:string;
 }){
  const rentalMachines=machines.flatMap(m=>{
   const l=m.listings.find(x=>x.kind==="rental"&&x.is_public);
@@ -32,7 +33,7 @@ export function AvailabilityInventoryViews({machines,entries,today,scope,initial
    {scopes.map(s=><Link key={s.id} prefetch={false} href={base+"?scope="+s.id}
     aria-current={scope===s.id?"page":undefined}>{s.label}</Link>)}
   </nav>
-  {scope==="rental"?<CalendarWorkspace key={scope+initialListing+initialDate} machines={rentalMachines} entries={entries}
+  {scope==="rental"?<CalendarWorkspace access={access} key={scope+initialListing+initialDate} machines={rentalMachines} fleetMachines={machines} entries={entries}
    today={today} initialListing={initialListing} initialDate={initialDate}/>:
    <section className={ui.panel}>
     <h1>{scope==="sale"?"Продажби":"Чернови и непубликувани"}</h1>

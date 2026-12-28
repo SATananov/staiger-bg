@@ -20,3 +20,24 @@
 .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 @media(max-width:1050px){.layout{grid-template-columns:minmax(0,1fr)}.summary{position:static}}
 @media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}.full{grid-column:auto}.summary{padding:12px}}
+
+/* ADM086 Quotation editor: keep totals and actions within reach. */
+.layout { grid-template-columns:minmax(0,1.9fr) minmax(240px,.75fr); }
+.summary { top:84px; background:#edf3f8; border-color:#bdcddd; }
+.toolbar.toolbar { position:sticky; bottom:54px; z-index:12; padding:12px 14px; box-shadow:0 3px 14px #082d5820; }
+@media(max-width:1050px) {
+  .layout { grid-template-columns:minmax(0,1fr); }
+  .summary { position:static; }
+}
+@media(max-width:560px) {
+  .toolbar.toolbar { bottom:46px; gap:8px; padding:9px; }
+  .toolbar > :is(button,a) { flex:1; }
+}
+
+/* ADM089: keep actions after the editor fields. */
+.toolbar.toolbar.toolbar {
+ position:static;
+ bottom:auto;
+ z-index:auto;
+ box-shadow:none;
+}

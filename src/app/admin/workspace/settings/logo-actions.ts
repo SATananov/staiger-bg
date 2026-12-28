@@ -1,10 +1,12 @@
 "use server";
+import {settingsAllowed} from "@/app/admin/staff/settings-access-check";
 import {redirect} from "next/navigation";
 import sharp from "sharp";
 import {requireStaffPage} from "@/lib/admin/access";
 
 export async function saveCompanyLogo(form:FormData):Promise<void>{
   const staff=await requireStaffPage("staff:manage");
+  if(!await settingsAllowed(staff,"company.read")||!await settingsAllowed(staff,"company.logo"))redirect("/admin/denied");
   const finish=(code:string):never=>redirect("/admin/workspace/settings?tab=company&result="+code);
   const version=String(form.get("version")??"");
   if(!/^\d+$/.test(version)||!Number.isSafeInteger(Number(version))||Number(version)<1||Number(version)>=2147483647)return finish("invalid");

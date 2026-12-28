@@ -12,3 +12,24 @@
 .close{padding:7px 10px;font-size:1rem}
 .go:hover,.close:hover,.row:hover{background:#dceaf4}
 .group:focus-visible,.go:focus-visible,.close:focus-visible{outline:2px solid #c92b3e;outline-offset:-2px}
+
+.tabs,.popup {font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.group {padding:6px 9px;font-size:.75rem}
+
+.group {padding:4px 8px;font-size:.73rem;border-radius:6px}
+.tabs {gap:5px;padding:1px}
+.dot {width:6px;height:6px}
+.groupName {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:230px}
+.group {cursor:pointer;border:1px solid #6b8aa3}
+.group:hover {background:#315876;color:#fff}
+.group[data-current=true]:hover {background:#d2e5f3;color:#123d60}
+@media(max-width:600px){.groupName{max-width:145px}}
+
+
+.popup {width:330px}
+.row:hover,.row:focus-within {background:#dceaf4}
+.row[data-current=true]:hover,.row[data-current=true]:focus-within {background:#d1e4f2}
+.go {min-width:0;overflow-wrap:anywhere}
+.go:hover,.close:hover {background:#cf1821;color:white}
+.go:focus-visible,.close:focus-visible {outline:2px solid #12375b;outline-offset:-3px}
+.group:hover {border-color:#cf1821}

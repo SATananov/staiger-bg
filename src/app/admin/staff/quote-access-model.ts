@@ -1,0 +1,2 @@
+export const QUOTE_ACCESS_KEYS: readonly string[] = ["quotes.read","quotes.manage","quotes.finalize","quotes.delete","quotes.documents.manage","quotes.documents.finalize","quotes.documents.delete"];
+export const QUOTE_ACCESS_LABELS = ["Преглед на оферти и документи","Създаване и редактиране на оферти","Финализиране на оферти","Изтриване на чернови","Създаване и редактиране на документи","Приключване на документи","Изтриване на документи"];

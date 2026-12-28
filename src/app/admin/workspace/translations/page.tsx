@@ -1,3 +1,4 @@
+import {pagesAllowed,requirePagesAccess} from "@/app/admin/staff/pages-access-check";
 import Link from "next/link";
 import {requireStaffPage} from "@/lib/admin/access";
 import {hasPermission} from "@/lib/admin/permissions";
@@ -9,6 +10,8 @@ import styles from "./editor.module.css";
 export const dynamic="force-dynamic";
 export default async function Translations({searchParams}:{searchParams:Promise<{page?:string;lang?:string;result?:string}>}){
  const staff=await requireStaffPage("content:draft");
+ await requirePagesAccess(staff);
+ const [canEdit,publishAllowed]=await Promise.all([pagesAllowed(staff,"edit"),pagesAllowed(staff,"publish")]);
  const q=await searchParams;
  const slug=q.page&&isPageSlug(q.page)?q.page:"about";
  const lang=pageLocales.find(l=>l===q.lang)??"en";
@@ -26,8 +29,8 @@ export default async function Translations({searchParams}:{searchParams:Promise<
  </nav>
  {q.result&&messages[q.result]&&<p role="status">{messages[q.result]}</p>}
  {error||typeof record?.version!=="number"?<p role="alert">Редакторът временно не е достъпен.</p>:
- <TranslationEditor key={slug+":"+record.version+":"+(q.result??"")} slug={slug} lang={lang} version={record.version}
+ <TranslationEditor canEdit={canEdit} key={slug+":"+record.version+":"+(q.result??"")} slug={slug} lang={lang} version={record.version}
  initial={parsePageContent(record.draft)??parsePageContent(record.published)??defaultPages[slug]}
- hasDraft={!!parsePageContent(record.draft)} canPublish={hasPermission(staff.roles,"content:publish")}/>}
+ hasDraft={!!parsePageContent(record.draft)} canPublish={publishAllowed&&hasPermission(staff.roles,"content:publish")}/>}
  </div></AdminFrame>
 }

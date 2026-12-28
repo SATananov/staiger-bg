@@ -936,3 +936,11 @@
 @media(prefers-reduced-motion:reduce) {
   .dossierSurface :is(.secondary,.button) { transition:none; }
 }
+
+/* Secondary actions share the STAIGER interaction state. */
+.workspace .secondary:not(:disabled):not([aria-disabled="true"]):is(:hover,:focus-visible) {
+ background:#cf1821 !important;border-color:#cf1821 !important;
+ color:#fff !important;text-decoration:none !important;
+}
+.workspace .secondary:not(:disabled):not([aria-disabled="true"]):is(:hover,:focus-visible) :is(span,svg) {color:inherit !important}
+.workspace .secondary:focus-visible {outline:2px solid #12375b;outline-offset:3px}

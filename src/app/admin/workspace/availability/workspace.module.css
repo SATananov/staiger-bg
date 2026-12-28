@@ -16,7 +16,7 @@
 .toolbar label:first-of-type{flex:1;min-width:160px}
 .workspace input:not([type=checkbox]),.workspace select{border:1px solid #bccbd5;border-radius:7px;padding:.65rem;background:white;color:#153653;font:inherit;min-width:0;max-width:100%;box-sizing:border-box}
 .tabs,.weekNav{display:flex;gap:.4rem;flex-wrap:wrap}
-.workspace button:not(.stats button){background:#fff;border:1px solid #bdcbd5;border-radius:7px;padding:.55rem .8rem;font-weight:600}
+.workspace button:where(:not(.stats button):not([data-fleet-control])){background:#fff;border:1px solid #bdcbd5;border-radius:7px;padding:.55rem .8rem;font-weight:600}
 .scroll{overflow:auto}
 .table{border-collapse:collapse;width:100%;text-align:left}
 .table th,.table td{padding:.8rem;border-bottom:1px solid #e1e7eb;vertical-align:middle}
@@ -407,3 +407,66 @@
   outline:2px solid #2269a2;
   outline-offset:3px;
 }
+.navigationLink {
+ display:inline-flex;align-items:center;justify-content:center;min-height:40px;
+ padding:.5rem .85rem;border:1px solid #9aabba;border-radius:8px;
+ background:#fff;color:#12375b;font-weight:700;text-decoration:none;
+}
+.workspace :is(button,a):not(:disabled):not([aria-disabled="true"]):focus-visible {
+ outline:2px solid #12375b;outline-offset:3px;
+}
+.navigationLink:hover,.navigationLink:focus-visible {
+ background:#cf1821;color:#fff;border-color:#cf1821;text-decoration:none;
+}
+.tabs button:not([aria-pressed=true]):hover,.weekNav button:hover {
+ border-color:#cf1821;color:#a41420;
+}
+@media(max-width:700px){.navigationLink{width:100%}}
+
+.periodSearch{display:grid;gap:12px;padding:18px;border:1px solid #cbd9e4;border-radius:12px;background:#fff}
+.periodSearch h2,.periodSearch p{margin:0}
+.periodSearch p{color:#496478;line-height:1.45}
+.periodSearch form{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.periodSearch label{display:grid;gap:5px;font-weight:650;color:#23455d}
+.periodSearch input{font:inherit;min-height:42px;padding:7px 10px;border:1px solid #aebfce;border-radius:8px;background:white;color:#12375b}
+.workspace .periodSearch button[type=submit]{background:#123d60;color:white;border-color:#123d60;min-height:42px}
+.workspace .periodSearch button:hover,.workspace .table td:last-child button:hover,.stats button:hover{background:#e2edf5;color:#103b5b;border-color:#547d99}
+.workspace .periodSearch button[type=submit]:hover{background:#0b2d49;color:white}
+.workspace :is(button,input,select):focus-visible{outline:2px solid #2269a2;outline-offset:3px}
+.workspace .scroll{overflow:auto}
+.workspace .table thead th{position:sticky;top:0;z-index:1;background:#e6edf3}
+@media(max-width:600px){.periodSearch form>*{width:100%;box-sizing:border-box}.periodSearch input{width:100%;box-sizing:border-box}}
+
+/* Status actions in the weekly calendar and machine list */
+.workspace .calendarMachine button:not(:disabled):is(:hover,:focus-visible),
+.workspace .table td:last-child button:not(:disabled):is(:hover,:focus-visible) {
+ background:#cf1821;color:#fff;border-color:#cf1821;
+}
+.workspace .calendarMachine button:focus-visible,
+.workspace .table td:last-child button:focus-visible {
+ outline:2px solid #12375b;outline-offset:3px;
+}
+
+/* View navigation keeps the same hover and keyboard feedback as actions. */
+.workspace .tabs button:not(:disabled):is(:hover,:focus-visible),
+.workspace .weekNav button:not(:disabled):is(:hover,:focus-visible) {
+ background:#cf1821;color:#fff;border-color:#cf1821;
+}
+.workspace .tabs button:focus-visible,
+.workspace .weekNav button:focus-visible {
+ outline:2px solid #12375b;outline-offset:3px;
+}
+
+/* The floating toolbar is outside the scrolling form. */
+@media(min-width:800px) {
+ .dialog > :global(.admin-window-content):has(> .dialogActions) {
+  display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);
+  column-gap:16px;align-content:start;
+ }
+ .dialog > :global(.admin-window-content) > p {grid-column:1 / -1}
+ .dialog > :global(.admin-window-content) > .dialogActions {
+  grid-column:2;grid-row:2;margin-top:0;
+ }
+}
+.dialog > :global(.admin-window-content) {scroll-padding:12px}
+.dialog header {position:static}

@@ -14,14 +14,17 @@ const entries=[...ADMIN_NAV_GROUPS.flatMap(g=>g.items.map(i=>({...i,group:g.labe
 function entryFor(path:string){
  return entries.find(e=>path===e.href||(e.href!=="/admin"&&path.startsWith(e.href+"/")));
 }
-function describe(path:string,query:string):Tab{
+function describe(path:string,query:string,dossierTitle?:string):Tab{
  const entry=entryFor(path),base=entry?.href??path,label=entry?.label??"Администрация";
- const params=new URLSearchParams(query),tab=params.get("tab");
- const names:Record<string,string>={gallery:"Галерия",overview:"Общ преглед",sale:"Продажба",rental:"Наем",specifications:"Характеристики",documents:"Документи",history:"История",translations:"Преводи"};
- const detail=path.startsWith("/admin/workspace/machines/")&&base!=="/admin/workspace/machines/new"&&tab&&names[tab];
+ const params=new URLSearchParams(query);
+ const dossier=/^\/admin\/workspace\/machines\/[^/]+$/.test(path)&&!path.endsWith("/new");
  const safe=new URLSearchParams();
- for(const name of ["tab","page","q","offer","status","layout","size"]){const value=params.get(name);if(value&&value.length<=100)safe.set(name,value);}
- return {base,label:detail?label+" · "+detail:label,url:path+(safe.size?"?"+safe.toString():"")};
+ for(const name of ["tab","page","q","offer","status","layout","size","returnTo","scope","listing","date"]){
+  const value=params.get(name);
+  if(value&&value.length<=1500&&(name!=="returnTo"||(value.startsWith("/admin/workspace/machines?")&&!value.includes("\\"))))safe.set(name,value);
+ }
+ const title=dossierTitle;
+ return {base:dossier?path:base,label:dossier?(title||"Машинно досие"):label,url:path+(safe.size?"?"+safe.toString():"")};
 }
 function allowed(url:string){return /^\/admin(?:\/|\?|$)/.test(url)&&!url.includes("\\")&&!url.startsWith("/admin/login")&&!url.startsWith("/admin/mfa")&&!url.startsWith("/admin/denied");}
 function read():Tab[]{try{const v:unknown=JSON.parse(sessionStorage.getItem(key)??"[]");return Array.isArray(v)?v.filter((t):t is Tab=>t&&typeof t.base==="string"&&typeof t.label==="string"&&typeof t.url==="string"&&allowed(t.url)):[];}catch{return [];}}
@@ -31,6 +34,7 @@ function groupOf(t:Tab){return entryFor(t.base)?.group??"Администрац�
 export function SectionTabs(){
  const path=usePathname(),query=useSearchParams().toString(),router=useRouter();
  const [tabs,setTabs]=useState<Tab[]>([]);
+ const [dossierTitle,setDossierTitle]=useState("");
  const [hover,setHover]=useState(""),[pinned,setPinned]=useState("");
  const [position,setPosition]=useState({left:8,bottom:60});
  const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
@@ -39,11 +43,34 @@ export function SectionTabs(){
  useEffect(()=>{
   const id=window.setTimeout(()=>{
    if(!path||!allowed(path)){try{sessionStorage.removeItem(key);}catch{}setTabs([]);return;}
-   const current=describe(path,query),previous=read();
-   const next=previous.some(t=>t.base===current.base)?previous.map(t=>t.base===current.base?current:t):[...previous,current];
+   const title=document.querySelector<HTMLElement>("[data-dossier-window-label]")?.dataset.dossierWindowLabel??"";
+   setDossierTitle(title);
+   const current=describe(path,query,title),previous=read();
+   // Keep the most recently visited section last, even when revisiting an existing tab.
+   const next=[...previous.filter(t=>t.base!==current.base),current];
    save(next);setTabs(next);setHover("");setPinned("");
   },0);
   return()=>window.clearTimeout(id);
+ },[path,query]);
+ useEffect(()=>{
+  if(!path||!/^\/admin\/workspace\/machines\/[^/]+$/.test(path)||path.endsWith("/new"))return;
+  let frame=0,last="";
+  const sync=()=>{
+   frame=0;
+   const node=document.querySelector<HTMLElement>("[data-dossier-window-label]");
+   if(!node||!path.endsWith("/"+node.dataset.dossierMachineId)||!node.dataset.dossierWindowLabel)return;
+   const title=node.dataset.dossierWindowLabel;
+   if(title===last)return;
+   last=title;setDossierTitle(title);
+   const previous=read(),current=describe(path,query,title);
+   const next=previous.map(t=>t.base===path?current:t);
+   save(next);setTabs(next);
+  };
+  const schedule=()=>{if(!frame)frame=requestAnimationFrame(sync);};
+  const observer=new MutationObserver(schedule);
+  observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["data-dossier-window-label","data-dossier-machine-id"]});
+  schedule();
+  return()=>{observer.disconnect();if(frame)cancelAnimationFrame(frame);};
  },[path,query]);
  useEffect(()=>{
   const outside=(e:PointerEvent)=>{if(e.target instanceof Node&&!popup.current?.contains(e.target)&&![...buttons.current.values()].some(b=>b.contains(e.target as Node))){setPinned("");setHover("");}};
@@ -52,7 +79,7 @@ export function SectionTabs(){
   return()=>{document.removeEventListener("pointerdown",outside);document.removeEventListener("keydown",escape);if(timer.current)clearTimeout(timer.current);};
  },[]);
  if(!path||!allowed(path))return null;
- const current=describe(path,query),active=groupOf(current);
+ const current=describe(path,query,dossierTitle),active=groupOf(current);
  const shown=tabs.some(t=>t.base===current.base)?tabs.map(t=>t.base===current.base?current:t):[...tabs,current];
  const groups=[...new Set(shown.map(groupOf))],open=pinned||hover;
  function place(group:string){
@@ -63,22 +90,22 @@ export function SectionTabs(){
  function leave(){if(timer.current)clearTimeout(timer.current);timer.current=setTimeout(()=>setHover(""),180);}
  function closeTab(base:string){
   const next=shown.filter(t=>t.base!==base);save(next);setTabs(next);setHover("");setPinned("");
-  if(base===current.base){const target=next[next.length-1]?.url??"/admin";router.push(target);}
+  if(base===current.base){const target=next[next.length-1]?.url??"/admin";router.replace(target);}
  }
  return <>
   <nav className={ui.tabs} aria-label="Административни секции">
    {groups.map(group=><button key={group} ref={node=>{if(node)buttons.current.set(group,node);else buttons.current.delete(group);}}
-    type="button" className={ui.group} data-current={group===active} aria-expanded={open===group}
+    type="button" className={ui.group} data-current={group===active} aria-label={group===active ? group+" · "+current.label : group} title={group===active ? current.label : group} aria-expanded={open===group}
     onPointerEnter={e=>{if(e.pointerType==="mouse")enter(group);}} onPointerLeave={leave}
     onClick={()=>{place(group);setHover("");setPinned(p=>p===group?"":group);}}>
-    <span className={ui.dot} aria-hidden="true"/>{group}<span aria-hidden="true">⌃</span>
+    <span className={ui.dot} aria-hidden="true"/><span className={ui.groupName}>{group===active && (current.base==="/admin/workspace/availability" || current.base!==entryFor(path)?.href) ? current.label : group}</span><span aria-hidden="true">⌃</span>
    </button>)}
   </nav>
   {open&&groups.includes(open)&&createPortal(<div ref={popup} className={ui.popup} style={{left:position.left,bottom:position.bottom}}
    onPointerEnter={()=>{if(timer.current)clearTimeout(timer.current);}} onPointerLeave={leave}>
    <strong>{open}</strong>
    {shown.filter(t=>groupOf(t)===open).map(t=><div key={t.base} className={ui.row} data-current={t.base===current.base}>
-    <button type="button" className={ui.go} aria-current={t.base===current.base?"page":undefined}
+    <button type="button" className={ui.go} title={t.label} aria-current={t.base===current.base?"page":undefined}
      onClick={()=>{setHover("");setPinned("");if(t.base!==current.base&&allowed(t.url))router.push(t.url);}}>{t.label}</button>
     <button type="button" className={ui.close} aria-label={"Затвори "+t.label} onClick={()=>closeTab(t.base)}>×</button>
    </div>)}

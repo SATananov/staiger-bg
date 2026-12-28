@@ -1,12 +1,11 @@
 "use client";
 import {openFloatingDialog} from "@/lib/admin/floating-dialog";
-import { useRef, useState, type ReactNode } from "react";
-import { staffRoleLabel } from "@/lib/admin/staff-display";
-import { eligibleRoles, resultingRoles, type RoleOperation, type StaffRow, type StaffDetails } from "@/lib/admin/staff-workspace";
+import { useRef, type ReactNode } from "react";
+import { type StaffRow, type StaffDetails } from "@/lib/admin/staff-workspace";
 import type { StaffRole } from "@/lib/admin/permissions";
 import { cancelInvitationAction } from "../actions";
 import { InvitationCreateDialog } from "./invitation-create-dialog";
-import { changeRole, changeSuspension, saveStaffDetails } from "./workspace-actions";
+import { changeSuspension, saveStaffDetails } from "./workspace-actions";
 import { PendingButton } from "./pending-button";
 import styles from "../admin.module.css";
 
@@ -14,10 +13,12 @@ function Modal({label,title,children,primary=false,onClose}:{label:string;title:
   const dialog=useRef<HTMLDialogElement>(null);
   return <>
     <button className={primary?styles.button:styles.secondary} type="button" onClick={()=>openFloatingDialog(dialog.current)}>{label}</button>
-    <dialog ref={dialog} className={styles.dialog} aria-label={title} onClose={onClose}>
+    <dialog data-admin-window-scroll="true" ref={dialog} className={styles.dialog} aria-label={title} onClose={onClose}>
+   <div className="admin-window-content admin-window-form-content">
       <div className={styles.staffDialogHeader}><h2>{title}</h2><button className={styles.secondary} type="button" aria-label="Затвори" onClick={()=>dialog.current?.close()}>×</button></div>
       {children}
-    </dialog>
+      </div>
+  </dialog>
   </>;
 }
 export function InviteDialog({email="",role=""}:{email?:string;role?:StaffRole|""}) {
@@ -45,23 +46,7 @@ export function StaffDetailsForm({row,details}:{row:StaffRow;details?:StaffDetai
     </form>
   </Modal>;
 }
-export function RoleDialog({row,returnToDossier=false}:{row:StaffRow;returnToDossier?:boolean}) {
-  const [operation,setOperation]=useState<RoleOperation>("replace");
-  const [selected,setSelected]=useState<StaffRole|"">("");
-  const options=eligibleRoles(row.roles,operation);
-  const after=selected&&options.includes(selected)?resultingRoles(row.roles,operation,selected):null;
-  const label=operation==="replace"?"Смени ролята":operation==="add"?"Добави роля":"Отнеми роля";
-  return <Modal label={returnToDossier?"Промени ролите":"Роли"} title={"Роли на "+(row.display_name||row.email||"служителя")} onClose={()=>{setOperation("replace");setSelected("");}}>
-    <form action={changeRole} className={styles.form}>
-      <ExpectedState row={row}/>{returnToDossier&&<input type="hidden" name="returnToDossier" value="true"/>}
-      <label className={styles.field}>Действие<select name="operation" value={operation} onChange={event=>{setOperation(event.target.value as RoleOperation);setSelected("");}}><option value="replace">Смени ролята</option><option value="add">Добави роля</option><option value="remove">Отнеми роля</option></select></label>
-      <label className={styles.field}>Роля<select name="role" value={selected} onChange={e=>setSelected(e.target.value as StaffRole|"")} required><option value="" disabled>Изберете роля</option>{options.map(role=><option key={role} value={role}>{staffRoleLabel(role)}</option>)}</select></label>
-      {!options.length&&<p>Няма подходящи роли за това действие.</p>}
-      <div className={styles.staffRolePreview}><span>Сега: {row.roles.map(staffRoleLabel).join(", ")||"Без предоставени права"}</span>{after&&<strong>След промяната: {after.map(staffRoleLabel).join(", ")||"Без предоставени права"}</strong>}</div>
-      <PendingButton disabled={!after}>{label}</PendingButton>
-    </form>
-  </Modal>;
-}
+export { RoleDialog } from "./role-dialog";
 export function SuspensionDialog({row,returnToDossier=false}:{row:StaffRow;returnToDossier?:boolean}) {
   const suspend=!row.disabled_at;
   return <Modal label={suspend?"Спри достъп":"Възстанови"} title={suspend?"Спиране на достъп":"Възстановяване на достъп"}>

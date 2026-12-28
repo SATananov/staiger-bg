@@ -1,3 +1,4 @@
+import {requireServiceAccess} from "@/app/admin/staff/service-access-check";
 import Link from "next/link";
 import Image from "next/image";
 import {notFound} from "next/navigation";
@@ -10,6 +11,7 @@ export default async function WorkSheet({params}:{params:Promise<{orderId:string
  const {orderId}=await params;
  if(!UUID.test(orderId))notFound();
  const staff=await requireStaffPage("customers:manage");
+ await requireServiceAccess(staff,"orders");
  const {data,error}=await staff.client.rpc("admin_service_workspace",{
   p_action:"read",p_id:orderId,p_version:null,p_data:{}
  });

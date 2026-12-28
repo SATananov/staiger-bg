@@ -1,3 +1,4 @@
+import {requireMachineAccess} from "@/app/admin/staff/machine-access-check";
 import {translatedNames} from "@/data/categories";
 import type {Locale} from "@/config/locales";
 const contentLocales:Record<Locale,string>={bg:"bg-BG",en:"en-GB",el:"el-GR",sr:"sr-Latn-RS"};
@@ -11,6 +12,8 @@ import { buildCatalogueHref, buildCataloguePageHref, buildMachineDossierHref, re
 import { machineLabel } from "./labels";
 import { chooseMachineAdminPreview, normalizedMediaRole } from "./image-selection";
 import { CataloguePhotoPreview } from "./catalogue-photo-preview";
+import {hasPermission} from "@/lib/admin/permissions";
+import ui from "./catalogue-workspace.module.css";
 
 type Search = CatalogueSearch & { archived?: string };
 type MachineRow = {
@@ -35,6 +38,7 @@ export default async function MachinesPage({ searchParams }: { searchParams: Pro
   const contentLocale=contentLocales[adminLocale];
   const trLabels=(text:string)=>text.split(" · ").map(tr).join(" · ");
   const staff = await requireStaffPage("admin:read");
+ await requireMachineAccess(staff);
   const s = await searchParams;
   const layout = s.layout === "cards" ? "cards" : "table";
   const pageSize = resolveCataloguePageSize(s.size);
@@ -162,30 +166,33 @@ export default async function MachinesPage({ searchParams }: { searchParams: Pro
   const cardsHref = buildCatalogueHref(returnSearch, { layout: "cards", page: "1" });
 
   return <AdminFrame signedIn staff={{ email: staff.email, roles: staff.roles }}>
-    <div className={styles.pageHeading}>
+    <div className={`${styles.pageHeading} ${ui.heading}`}>
       <div><p className={styles.eyebrow}>{tr("КАТАЛОГ И МАШИННИ ДОСИЕТА")}</p><h1>{archived ? tr("Архивирани машини") : tr("Всички машини")}</h1><p className={styles.muted}>{s.create === "sale" ? tr("Изберете досие за оферта за продажба.") : s.create === "rental" ? tr("Изберете досие за оферта за наем.") : tr("Намерете машина и отворете досието ѝ за работа.")}</p></div>
-      <Link className={styles.button} href="/admin/workspace/machines/new">{tr("Нова машина")}</Link>
+      {hasPermission(staff.roles,"content:draft")&&<Link className={styles.button} href="/admin/workspace/machines/new">{tr("Нова машина")}</Link>}
     </div>
-    {error ? <StatePanel state="unavailable">{tr("Списъкът с машини временно не е достъпен.")}</StatePanel> : <section className={`${styles.section} ${styles.catalogue}`}>
-      <form method="get" className={styles.catalogueFilters}>
-        <div className={styles.cataloguePrimaryFilters}>
+    {error ? <StatePanel state="unavailable">{tr("Списъкът с машини временно не е достъпен.")}</StatePanel> : <section className={`${styles.section} ${styles.catalogue} ${ui.catalogue}`}>
+      <form method="get" className={`${styles.catalogueFilters} ${ui.filters}`}>
+        <div className={`${styles.cataloguePrimaryFilters} ${ui.primary}`}>
           <label className={`${styles.field} ${styles.catalogueSearch}`}>{tr("Търсене")}<input className={styles.control} type="search" name="q" defaultValue={s.q ?? ""} placeholder={tr("Заглавие, модел или инвентарен №")} /></label>
+            <label className={styles.field}>{tr("Категория")}<select className={styles.control} name="category" defaultValue={s.category ?? ""}><option value="">{tr("Всички категории")}</option>{(categories ?? []).map((category) => <option key={category.id} value={category.id}>{categoryName.get(category.id) ?? category.slug}</option>)}</select></label>
           <label className={styles.field}>{tr("Оферта")}<select className={styles.control} name="offer" defaultValue={s.offer ?? ""}><option value="">{tr("Всички")}</option><option value="sale">{tr("Продажба")}</option><option value="rental">{tr("Наем")}</option></select></label>
           <label className={styles.field}>{tr("Преглед")}<select className={styles.control} name="state" defaultValue={s.state ?? ""}><option value="">{tr("Всички")}</option>{["draft", "in_review", "approved", "rejected"].map((value) => <option key={value} value={value}>{tr(machineLabel(value))}</option>)}</select></label>
-          <label className={styles.field}>{tr("Източник")}<select className={styles.control} name="source" defaultValue={s.source ?? ""}><option value="">{tr("Всички")}</option><option value="m09">{tr("Импортирано от стария сайт")}</option><option value="other">{tr("Друг източник")}</option></select></label>
-          <label className={styles.field}>{tr("На страница")}<select className={styles.control} name="size" defaultValue={String(pageSize)}><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></label>
         </div>
-        <nav aria-label="Бързи филтри" className={styles.catalogueFilterActions}>
-          <Link className={styles.secondary} href="/admin/workspace/machines?sort=created_at&dir=desc">Най-нови</Link>
-          <Link className={styles.secondary} href="/admin/workspace/machines?publication=draft&sort=created_at&dir=desc">Чернови</Link>
-          <Link className={styles.secondary} href="/admin/workspace/machines?publication=published&sort=created_at&dir=desc">Публикувани</Link>
-          <Link className={styles.secondary} href="/admin/workspace/machines?archived=1">Архив</Link>
-          <Link className={styles.secondary} href="/admin/workspace/machines">Всички</Link>
+        <nav aria-label={tr("Бързи филтри")} className={ui.chips}>
+          {[
+            {label:tr("Всички"),active:!s.publication&&!archived,changes:{publication:"",archived:"",page:"1"}},
+            {label:tr("Чернови"),active:s.publication==="draft"&&!archived,changes:{publication:"draft",archived:"",page:"1"}},
+            {label:tr("Публикувани"),active:s.publication==="published"&&!archived,changes:{publication:"published",archived:"",page:"1"}},
+            {label:tr("Архив"),active:archived,changes:{publication:"",archived:"1",page:"1"}},
+          ].map(item=><Link key={item.label} href={buildCatalogueHref(s,item.changes)}
+            aria-current={item.active?"page":undefined}>{item.label}</Link>)}
         </nav>
-        <details className={styles.advancedFilters} open={Boolean(s.category || s.manufacturer || s.identity || s.publication || (s.sort && s.sort!=="created_at") || s.dir==="asc")}>
+        <details className={styles.advancedFilters} open={Boolean(s.source || s.manufacturer || s.identity || s.publication || (s.sort && s.sort!=="created_at") || s.dir==="asc")}>
           <summary>{tr("Допълнителни филтри и сортиране")}</summary>
           <div className={styles.advancedFilterGrid}>
-            <label className={styles.field}>{tr("Категория")}<select className={styles.control} name="category" defaultValue={s.category ?? ""}><option value="">{tr("Всички категории")}</option>{(categories ?? []).map((category) => <option key={category.id} value={category.id}>{categoryName.get(category.id) ?? category.slug}</option>)}</select></label>
+          <label className={styles.field}>{tr("На страница")}<select className={styles.control} name="size" defaultValue={String(pageSize)}><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></label>
+
+          <label className={styles.field}>{tr("Източник")}<select className={styles.control} name="source" defaultValue={s.source ?? ""}><option value="">{tr("Всички")}</option><option value="m09">{tr("Импортирано от стария сайт")}</option><option value="other">{tr("Друг източник")}</option></select></label>
             <label className={styles.field}>{tr("Производител")}<select className={styles.control} name="manufacturer" defaultValue={s.manufacturer ?? ""}><option value="">{tr("Всички производители")}</option>{(manufacturers ?? []).map((manufacturer) => <option key={manufacturer.id} value={manufacturer.id}>{manufacturer.name}</option>)}</select></label>
             <label className={styles.field}>{tr("Идентичност")}<select className={styles.control} name="identity" defaultValue={s.identity ?? ""}><option value="">{tr("Всички")}</option>{["unverified", "provisional", "confirmed", "rejected"].map((value) => <option key={value} value={value}>{tr(machineLabel(value))}</option>)}</select></label>
             <label className={styles.field}>{tr("Публикация")}<select className={styles.control} name="publication" defaultValue={s.publication ?? ""}><option value="">{tr("Всички")}</option>{["draft", "published", "archived"].map((value) => <option key={value} value={value}>{tr(machineLabel(value))}</option>)}</select></label>
@@ -194,10 +201,12 @@ export default async function MachinesPage({ searchParams }: { searchParams: Pro
           </div>
         </details>
         <input type="hidden" name="layout" value={layout} />
-        <div className={styles.catalogueFilterActions}><Link className={styles.secondary} href={buildCatalogueHref(s, { sort: "created_at", dir: "desc", page: "1" })}>{tr("Най-нови първо")}</Link><button className={styles.button} type="submit">{tr("Приложи филтрите")}</button>{activeFilters && <Link className={styles.secondary} href={buildCatalogueHref({}, { layout, page: "1", size: String(pageSize) })}>{tr("Изчисти филтрите")}</Link>}</div>
+        {s.create&&<input type="hidden" name="create" value={s.create}/>}
+        {archived&&<input type="hidden" name="archived" value="1"/>}
+        <div className={styles.catalogueFilterActions}><Link className={styles.secondary} href={buildCatalogueHref(s, { sort: "created_at", dir: "desc", page: "1" })}>{tr("Най-нови първо")}</Link><button className={styles.button} type="submit">{tr("Приложи филтрите")}</button>{activeFilters && <Link className={styles.secondary} href={buildCatalogueHref({}, { layout, create:s.create, page: "1", size: String(pageSize) })}>{tr("Изчисти филтрите")}</Link>}</div>
       </form>
 
-      <div className={styles.catalogueResultsBar}>
+      <div className={`${styles.catalogueResultsBar} ${ui.results}`}>
         <p><strong>{total.toLocaleString(adminLocale)}</strong> {archived ? tr("архивирани досиета") : tr("машинни досиета")}{activeFilters ? tr(" по зададените критерии") : ""}</p>
         <nav className={styles.viewToggle} aria-label={tr("Изглед на каталога")}>
           <Link href={tableHref} aria-current={layout === "table" ? "page" : undefined}>{tr("Таблица")}</Link>
@@ -218,17 +227,14 @@ export default async function MachinesPage({ searchParams }: { searchParams: Pro
             <Link className={styles.secondary} href={buildMachineDossierHref(row.id, returnSearch)}>{tr("Отвори досието")}</Link>
           </div>
         </article>)}
-      </div> : <DataTable rows={rows} getRowKey={(row) => row.id} caption={tr("Каталог с машинни досиета")} emptyMessage={tr("Няма машини по зададените критерии.")} columns={[
+      </div> : <div className={ui.tableArea}><DataTable rows={rows} getRowKey={(row) => row.id} caption={tr("Каталог с машинни досиета")} emptyMessage={tr("Няма машини по зададените критерии.")} columns={[
         { key: "image", label: tr("Снимка"), render: (row) => row.image ? <span className={styles.catalogueThumbCell}><Link className={styles.catalogueThumb} href={buildMachineDossierHref(row.id, returnSearch)} aria-label={`${tr("Отвори досието за")} ${row.title}${row.imageProvisional ? " · "+tr("Временен преглед") : ""}`}><CataloguePhotoPreview compact src={`/api/admin/media/${row.image}/preview?machineId=${row.id}&variant=thumbnail`} alt={row.imageAlt}/></Link>{row.imageProvisional && <small className={styles.provisionalImageBadge}>{tr("Преглед")}</small>}</span> : <span className={styles.catalogueThumbFallback} aria-label={tr("Няма снимка")}>—</span> },
-        { key: "code", label: tr("Инвентарен №"), render: (row) => <Link className={styles.machineCodeLink} href={buildMachineDossierHref(row.id, returnSearch)}>{row.code}</Link> },
-        { key: "title", label: tr("Машина"), render: (row) => <><Link className={styles.machineTitleLink} href={buildMachineDossierHref(row.id, returnSearch)}>{row.title}</Link><small>{row.maker} · {row.model}</small></> },
+        { key: "machine", label: tr("Машина"), render: (row) => <div className={ui.machineIdentity}><Link className={styles.machineCodeLink} href={buildMachineDossierHref(row.id, returnSearch)}>{row.code}</Link><Link className={styles.machineTitleLink} href={buildMachineDossierHref(row.id, returnSearch)}>{row.title}</Link>{row.maker !== tr("Производителят не е посочен") && <small>{row.maker}</small>}</div> },
         { key: "category", label: tr("Категория"), render: (row) => row.category },
-        { key: "offer", label: tr("Продажба / наем"), render: (row) => trLabels(row.offers) },
-        { key: "availability", label: tr("Наличност"), render: (row) => trLabels(row.availability) },
-        { key: "review", label: tr("Преглед"), render: (row) => tr(row.review) },
-        { key: "publication", label: tr("Публикация"), render: (row) => tr(row.publication) },
+        { key: "offer", label: tr("Продажба / наем"), render: (row) => <div className={ui.stacked}><span>{trLabels(row.offers)}</span><small>{tr("Наличност")}: {trLabels(row.availability)}</small></div> },
+        { key: "status", label: tr("Статус"), render: (row) => <div className={ui.stacked}><StatusBadge tone={row.review==="Одобрена"?"ready":"planned"}>{tr(row.review)}</StatusBadge><StatusBadge tone={row.publication==="Публикувана"?"ready":"neutral"}>{tr(row.publication)}</StatusBadge></div> },
         { key: "action", label: tr("Действие"), render: (row) => <Link className={styles.tableAction} href={buildMachineDossierHref(row.id, returnSearch)}>{tr("Отвори досието")}</Link> },
-      ]} />}
+      ]} /></div>}
 
       <nav className={styles.cataloguePagination} aria-label={tr("Страници на каталога")}>
         <span>{tr("Страница")+" "}<strong>{page}</strong>{" "+tr("от")+" "}<strong>{totalPages}</strong></span>

@@ -51,6 +51,8 @@ export async function createInvitationLink(form:FormData):Promise<LinkResult>{
  const access=await getStaffAccess("staff:manage");
  if(!access.ok||access.context.aal!=="aal2"||!access.context.roles.includes("owner"))
   return {error:"Необходим е собственик с потвърдена двустепенна защита."};
+ const {data:inviteAllowed,error:inviteCheckError}=await access.context.client.rpc("staff_v22_staff_check",{p_key:"staff.invite"});
+ if(inviteCheckError||inviteAllowed!==true)return {error:"Invitation access denied."};
  const email=String(form.get("email")??"").trim().toLowerCase();
  const role=String(form.get("role")??"") as StaffRole;
  if(email.length>254||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!roles.has(role))
@@ -73,6 +75,8 @@ export async function generateInvitationLink(id:string):Promise<LinkResult>{
  const access=await getStaffAccess("staff:manage");
  if(!access.ok||access.context.aal!=="aal2"||!access.context.roles.includes("owner"))
   return {error:"Нямате право за това действие."};
+ const {data:inviteAllowed,error:inviteCheckError}=await access.context.client.rpc("staff_v22_staff_check",{p_key:"staff.invite"});
+ if(inviteCheckError||inviteAllowed!==true)return {error:"Invitation access denied."};
  if(!uuid.test(id))return {error:"Невалидна покана."};
  const {data,error}=await access.context.client.rpc("admin_v31_invitation_list");
  if(error||!Array.isArray(data))return {error:"Поканите са недостъпни."};

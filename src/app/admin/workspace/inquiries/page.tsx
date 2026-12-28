@@ -1,3 +1,4 @@
+import {inquiriesAllowed,requireInquiriesAccess} from "@/app/admin/staff/inquiries-access-check";
 import Link from "next/link";
 import {requireStaffPage} from "@/lib/admin/access";
 import {listingUuid} from "@/lib/rental-requests/model";
@@ -21,6 +22,8 @@ const thanks:Record<string,string>={bg:"Благодарим за запитва
 type Search={id?:string;status?:string;kind?:string;q?:string;offset?:string;result?:string};
 export default async function Inquiries({searchParams}:{searchParams:Promise<Search>}){
  const staff=await requireStaffPage("customers:manage");
+ await requireInquiriesAccess(staff);
+ const [canProcess,canReply,canSend]=await Promise.all([inquiriesAllowed(staff,"process"),inquiriesAllowed(staff,"reply"),inquiriesAllowed(staff,"send")]);
  const p=await searchParams;
  const status=p.status&&Object.hasOwn(statuses,p.status)?p.status:"all";
  const kind=p.kind&&Object.hasOwn(kinds,p.kind)?p.kind:"all";
@@ -94,22 +97,22 @@ export default async function Inquiries({searchParams}:{searchParams:Promise<Sea
  <details className={styles.accordion} open><summary>Съобщение от клиента</summary>
  <div className={styles.accordionBody}><p className={styles.message}>{row.payload.notes||"Няма допълнителен текст."}</p></div></details>
  {replyData?.error?<p role="alert">Кореспонденцията не е достъпна. Проверете миграцията и правата.</p>:<>
- {email?<details className={styles.accordion} open><summary>{draft?"Продължи черновата":"Нов отговор"}</summary>
- <div className={styles.accordionBody}><ReplyForm key={draft?draft.id+":"+draft.version:token}
+ {email&&canReply?<details className={styles.accordion} open><summary>{draft?"Продължи черновата":"Нов отговор"}</summary>
+ <div className={styles.accordionBody}><ReplyForm canSend={canSend} key={draft?draft.id+":"+draft.version:token}
  enquiry={row.id} token={token} address={email} subject={draft?.subject??subject} body={draft?.body??body}
- draft={draft?{id:draft.id,version:draft.version}:undefined}/></div></details>:<p className={styles.hint}>Няма валиден имейл за отговор.</p>}
+ draft={draft?{id:draft.id,version:draft.version}:undefined}/></div></details>:<p className={styles.hint}>Няма валиден имейл или нямате право за отговор.</p>}
  <details className={styles.accordion}><summary>Кореспонденция · {history.length}</summary>
  <div className={styles.accordionBody}>{!history.length?<p className={styles.hint}>Все още няма изпратени или чакащи отговори.</p>:
  history.map(r=><details className={styles.accordion} key={r.id}><summary>{r.subject} · {replyStatus[r.delivery_status]??r.delivery_status}</summary>
  <div className={styles.accordionBody}><p className={styles.hint}>До {r.recipient} · {date(r.updated_at)}{r.author_email?" · "+r.author_email:""}</p>
  <p className={styles.message}>{r.body}</p>{r.error_code&&<p className={styles.hint}>Код на грешката · {r.error_code}</p>}</div></details>)}</div></details>
  </>}
- <details className={styles.accordion}><summary>Статус и вътрешна бележка</summary><div className={styles.accordionBody}>
+ {canProcess&&<details className={styles.accordion}><summary>Статус и вътрешна бележка</summary><div className={styles.accordionBody}>
  <form action={saveInquiry} className={styles.edit}>
  <input type="hidden" name="id" value={row.id}/><input type="hidden" name="version" value={row.version}/>
  <label>Статус<select name="status" defaultValue={row.status}>{Object.entries(statuses).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
  <label>Вътрешна бележка<textarea name="note" maxLength={4000} rows={4} placeholder="Добавете бележка за екипа"/></label>
- <button className={styles.primary}>Запази обработката</button></form></div></details>
+ <button className={styles.primary}>Запази обработката</button></form></div></details>}
  <details className={styles.accordion}><summary>История на обработката · {row.events?.length??0}</summary>
  <div className={styles.accordionBody}>{!row.events?.length?<p className={styles.hint}>Все още няма записани действия.</p>:row.events.map(e=><article key={e.id} className={styles.event}><strong>{statuses[e.status]}</strong> · {date(e.created_at)}{e.note&&<p className={styles.message}>{e.note}</p>}</article>)}</div></details>
  </>}

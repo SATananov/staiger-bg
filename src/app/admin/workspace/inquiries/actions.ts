@@ -1,10 +1,13 @@
 "use server";
+import {inquiriesAllowed,requireInquiriesAccess} from "@/app/admin/staff/inquiries-access-check";
 import {redirect} from "next/navigation";
 import {revalidatePath} from "next/cache";
 import {requireStaffPage} from "@/lib/admin/access";
 import {listingUuid} from "@/lib/rental-requests/model";
 export async function saveInquiry(form:FormData):Promise<void>{
  const staff=await requireStaffPage("customers:manage");
+ await requireInquiriesAccess(staff);
+ if(!await inquiriesAllowed(staff,"process"))redirect("/admin/denied");
  const id=String(form.get("id")??"");
  if(!listingUuid.test(id))redirect("/admin/workspace/inquiries");
  const status=String(form.get("status")??""),note=String(form.get("note")??"").trim(),version=String(form.get("version")??"");

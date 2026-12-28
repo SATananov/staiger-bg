@@ -14,6 +14,7 @@ export async function rentalDocumentAction(form:FormData):Promise<void>{
  const path=rentalDocsPath(quoteId);
  if(!["create","save","finalize"].includes(action))redirect(path+"?error=invalid");
  if(action!=="create"&&(!QUOTE_UUID.test(id)||!Number.isSafeInteger(version)||version<1))redirect(path+"?error=invalid");
+ if(action==="finalize"&&form.get("confirm_finalize")!=="yes")redirect(path+"/"+id+"?error=invalid");
  let data:Record<string,unknown>|null=null;
  if(action==="create"){
   const kind=String(form.get("kind")??"");

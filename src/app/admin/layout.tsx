@@ -1,3 +1,4 @@
+import "./admin-interactions.css";
 import {RentalWindowHost} from "./ui/rental-window-host";
 import {WindowDock} from "./ui/window-dock";
 import { getAdminLocale } from "@/lib/admin/admin-locale-server";
@@ -11,5 +12,5 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminRootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang={await getAdminLocale()}><body>{children}<RentalWindowHost /><WindowDock /></body></html>;
+  return <html lang={await getAdminLocale()}><body data-admin-ui="">{children}<RentalWindowHost /><WindowDock /></body></html>;
 }

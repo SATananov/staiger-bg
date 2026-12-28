@@ -135,3 +135,16 @@ details[open] > .serviceSummary {
 @media (max-width: 680px) {
   .serviceFormActions > button { width: 100%; }
 }
+/* Service workspace navigation and actions */
+.eyebrow{font-size:.76rem!important;font-weight:750;letter-spacing:.09em;text-transform:uppercase;color:#a52b36!important;margin:0 0 7px!important}
+.guide{display:grid;gap:5px;padding:14px 18px;border:1px solid #cbd9e4;border-left:3px solid #235878;border-radius:12px;background:#edf3f7;color:#23455d}
+.guide span{color:#405c70;line-height:1.5}
+.primary,.secondary,.danger,.tabs a{transition:background-color .15s,border-color .15s,color .15s}
+.primary:hover,.primary:focus-visible{background:#a71926;border-color:#a71926;color:white}
+.secondary:hover,.secondary:focus-visible{background:#e2edf5;border-color:#547d99;color:#103b5b}
+.danger:hover,.danger:focus-visible{background:#f9e5e5;border-color:#a32929}
+.tabs a:hover{background:#d3e2ed;color:#123d60}
+.tabs a[aria-current=page]{background:#123d60;color:white;box-shadow:inset 0 -3px #c52432}
+.card summary:hover{color:#a71926}
+.row .actions a{white-space:normal;text-align:center}
+@media(prefers-reduced-motion:reduce){.primary,.secondary,.danger,.tabs a{transition:none}}

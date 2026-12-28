@@ -59,7 +59,7 @@ export function PublishedMachineOverview({machineId,code,model,manufacturer,cate
        {listing.publication_status==="published"&&canRevise&&
         <Link className={styles.secondary} href={base+"/revision"}>Редакция на текстовете</Link>}
       </div>
-     </>:<><p>Няма обява от този вид.</p>{canManage&&<Link className={styles.secondary} href={base+"?tab=overview"}>Към предназначението</Link>}</>}
+     </>:<><p>Няма обява от този вид.</p>{canManage&&<Link className={styles.secondary} href={base+"?tab=overview#machine-purpose"}><AdminText text="Към предназначението"/></Link>}</>}
     </article>;
    })}
   </div>

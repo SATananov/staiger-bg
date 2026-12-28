@@ -1,6 +1,10 @@
 import type { Locale } from "../../config/locales.ts";
 
 const messages: Record<string, readonly [string,string,string]> = {
+  "Оперативни запитвания": ["Incoming requests","Εισερχόμενα αιτήματα","Dolazni zahtevi"],
+  "Заявки за наем": ["Rental requests","Αιτήματα ενοικίασης","Zahtevi za najam"],
+  "Сервизни заявки": ["Service requests","Αιτήματα σέρβις","Servisni zahtevi"],
+  "Клиентски запитвания": ["Customer enquiries","Αιτήματα πελατών","Upiti klijenata"],
   "Табло": [
     "Dashboard",
     "Πίνακας",

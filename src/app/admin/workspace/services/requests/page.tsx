@@ -1,3 +1,4 @@
+import {requireServiceAccess} from "@/app/admin/staff/service-access-check";
 import Link from "next/link";
 import {requireStaffPage} from "@/lib/admin/access";
 import {AdminFrame,Feedback} from "@/app/admin/admin-ui";
@@ -15,6 +16,7 @@ const owners={sold:"Закупена от STAIGER BG",rented:"Наета от ST
 const date=(v:string)=>new Intl.DateTimeFormat("bg-BG",{timeZone:"Europe/Sofia",dateStyle:"short",timeStyle:"short"}).format(new Date(v));
 export default async function Requests({searchParams}:{searchParams:Promise<{id?:string;status?:string;offset?:string;customer?:string;machine?:string;customerId?:string;error?:string}>}){
  const staff=await requireStaffPage("customers:manage"),p=await searchParams;
+ const access=await requireServiceAccess(staff,"requests");
  const status=p.status==="all"||p.status==="converted"||p.status==="rejected"?p.status:"new";
  const offset=Math.max(0,Math.min(100000,Math.floor(Number(p.offset)||0)));
  const id=p.id&&UUID.test(p.id)?p.id:"";
@@ -56,8 +58,8 @@ export default async function Requests({searchParams}:{searchParams:Promise<{id?
    <h3>Описание</h3><p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{r.payload.description}</p>
    {r.rejection_reason&&<p>Причина · {r.rejection_reason}</p>}
    {r.service_order_id&&<Link className={ui.primary} href={SERVICE_PATH+"/"+r.service_order_id}>Отвори обслужването</Link>}
-   {r.status==="new"&&<>
-    <h3>Създай обслужване</h3>
+   {r.status==="new"&&access.requestManage&&<>
+    {access.orderManage&&<><h3>Създай обслужване</h3>
     <p>Използвайте данните от заявката за еднократно обслужване или свържете съществуващ клиент.</p>
     <p><Link className={ui.secondary} href={"/admin/workspace/customers/new?serviceRequest="+r.id}>Създай клиентско досие от заявката</Link></p>
     <form method="get" className={ui.toolbar}>
@@ -75,7 +77,7 @@ export default async function Requests({searchParams}:{searchParams:Promise<{id?
      <label className={ui.field}>Сериен или инвентарен номер за външна машина<input name="machine_code" defaultValue={r.payload.code} maxLength={100}/></label>
      <button className={ui.primary}>Създай сервизно обслужване</button>
     </form>
-    <details><summary>Откажи заявката</summary>
+    </>}<details><summary>Откажи заявката</summary>
      <form action={handleServiceRequest} className={ui.stack}>
       <input type="hidden" name="id" value={r.id}/><input type="hidden" name="action" value="reject"/>
       <label className={ui.field}>Причина *<textarea name="reason" required maxLength={1000}/></label>
