@@ -1,3 +1,4 @@
+import {requireCustomerAccess} from "@/app/admin/staff/customer-access-check";
 import {customerDisplayName,readCustomerNames} from "@/lib/admin/customer-names";
 import {countryDisplayName} from "@/lib/admin/admin-translations";
 import {referenceCountryFor} from "@/lib/admin/customer-reference";
@@ -29,6 +30,7 @@ export default async function CustomerDetailPage({params,searchParams}:{params:P
   const locale=await getAdminLocale();
   const t=(value:string)=>translateAdmin(locale,value);
   const staff=await requireStaffPage(CUSTOMER_PERMISSION);
+  const access=await requireCustomerAccess(staff);
   const [{customerId},query,preferences]=await Promise.all([params,searchParams,getAdminPreferences()]);
   const base=CUSTOMER_PATH+"/"+customerId;
   const result=CUSTOMER_UUID.test(customerId)?await staff.client.rpc("admin_v40_customer_detail",{p_id:customerId}):null;
@@ -56,10 +58,10 @@ export default async function CustomerDetailPage({params,searchParams}:{params:P
         {row.archived?<><p>{t("Клиентът е архивиран. Възстановете го, ако е необходима редакция.")}</p>
           <dl className={styles.dossierFacts}>{[[countryTaxLabels(row.country).registration,row.registration],[countryTaxLabels(row.country).vat,row.vat],[t("Представляващ"),row.representative],[t("Област / регион"),row.region],[t("Населено място"),row.city],[t("Пощенски код"),row.postal_code],[t("Адрес"),row.address],[t("Имейл"),row.email],[t("Телефон"),row.phone],[t("Отговорен служител на Щайгер БГ"),row.assignee_label],[t("Взаимоотношения"),preferenceLabel(CUSTOMER_RELATIONSHIPS,row.relationship)],[t("Език"),preferenceLabel(CUSTOMER_LANGUAGES,row.preferred_language)],[t("Валута"),preferenceLabel(CUSTOMER_CURRENCIES,row.preferred_currency)],[t("Предпочитан контакт"),preferenceLabel(CUSTOMER_CHANNELS,row.contact_channel)],["Интерес",row.interests.map(i=>preferenceLabel(CUSTOMER_INTERESTS,i)).join(", ")],[t("Бележки"),row.notes]].map(([label,value])=><div key={label ?? ""} className={styles.customerFact}><dt>{t(label ?? "")}</dt><dd>{value||"—"}</dd></div>)}</dl>
           <details className={styles.customerAccordion}><summary>Допълнителни лица за контакт при клиента · {row.contacts.length}</summary>{row.contacts.map((c,i)=><p key={i}>{c.name} · {c.position||"—"} · {c.email||"—"} · {c.phone||"—"}</p>)}</details></>
-          :assignees?.error||!Array.isArray(assignees?.data)?<Feedback>{t("Редакцията временно не е достъпна.")}</Feedback>:<CustomerForm key={row.version} customer={row} assignees={assignees.data as CustomerAssignee[]}/>}
+          :assignees?.error||!Array.isArray(assignees?.data)?<Feedback>{t("Редакцията временно не е достъпна.")}</Feedback>:<fieldset disabled={!access.edit}><CustomerForm key={row.version} customer={row} assignees={assignees.data as CustomerAssignee[]}/></fieldset>}
         <details id="customer-management" className={styles.customerAccordion} open={query.manage==="archive"||query.manage==="delete"||query.manage==="restore"}><summary>{t("Управление на записа")}</summary><div className={styles.customerContactBody}><p className={styles.muted}>{row.archived?t("Възстановяването връща клиента в активния списък."):t("Архивирането запазва данните и историята, но скрива клиента от активния списък.")}</p>
-          <ConfirmForm action={archiveCustomer} message={row.archived?t("Да възстановим ли клиента?"):t("Да архивираме ли клиента?")}><input type="hidden" name="id" value={row.id}/><input type="hidden" name="version" value={row.version}/><input type="hidden" name="archived" value={String(!row.archived)}/><PendingButton secondary>{row.archived?t("Възстанови клиента"):t("Архивирай клиента")}</PendingButton></ConfirmForm>
-          {staff.roles.includes("owner")&&<details className={styles.customerAccordion} open={query.manage==="delete"}><summary>{t("Окончателно изтриване")}</summary>
+          {access.archive&&<ConfirmForm action={archiveCustomer} message={row.archived?t("Да възстановим ли клиента?"):t("Да архивираме ли клиента?")}><input type="hidden" name="id" value={row.id}/><input type="hidden" name="version" value={row.version}/><input type="hidden" name="archived" value={String(!row.archived)}/><PendingButton secondary>{row.archived?t("Възстанови клиента"):t("Архивирай клиента")}</PendingButton></ConfirmForm>}
+          {access.remove&&staff.roles.includes("owner")&&<details className={styles.customerAccordion} open={query.manage==="delete"}><summary>{t("Окончателно изтриване")}</summary>
             <p>{t("Необратимо действие. Използвайте само когато няма зависими данни или задължение за съхранение. Одитното събитие остава.")}</p>
             <ConfirmForm action={deleteCustomer} message={t("Да изтрием ли окончателно това досие?")}>
               <input type="hidden" name="id" value={row.id}/><input type="hidden" name="version" value={row.version}/>

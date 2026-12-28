@@ -1,3 +1,4 @@
+import {requireCustomerAccess} from "@/app/admin/staff/customer-access-check";
 import {getAdminLocale} from "@/lib/admin/admin-locale-server";
 import {translateAdmin} from "@/lib/admin/admin-translations";
 import Link from "next/link";
@@ -15,6 +16,7 @@ export default async function NewCustomerPage({searchParams}:{searchParams:Promi
   const locale=await getAdminLocale();
   const t=(value:string)=>translateAdmin(locale,value);
   const staff=await requireStaffPage(CUSTOMER_PERMISSION);
+  await requireCustomerAccess(staff,"create");
   const {data,error}=await staff.client.rpc("admin_v40_customer_assignees");
   const rentalId=UUID.test(query.rentalRequest??"")?query.rentalRequest!:"";
   const requestId=rentalId||(UUID.test(query.serviceRequest??"")?query.serviceRequest!:"");

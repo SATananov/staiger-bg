@@ -1,3 +1,4 @@
+import {requireCalendarAccess} from "@/app/admin/staff/calendar-access-check";
 import Link from "next/link";
 import layout from "./availability-header.module.css";
 import workspaceStyles from "./workspace.module.css";
@@ -11,6 +12,7 @@ import {AvailabilityInventoryViews,type InventoryRow,type InventoryScope} from "
 export default async function Availability({searchParams}:{searchParams:Promise<{error?:string;saved?:string;listing?:string;date?:string;scope?:string}>}){
  const staff=await requireStaffPage("customers:manage");
  if(!staff.roles.some(r=>r==="owner"||r==="admin"))return <AdminFrame signedIn staff={staff}><Feedback>Нужни са права на администратор.</Feedback></AdminFrame>;
+ const calendarAccess=await requireCalendarAccess(staff);
  const [query,overview,entries,inventory]=await Promise.all([searchParams,staff.client.rpc("admin_calendar_overview"),
   staff.client.rpc("admin_calendar_list"),staff.client.rpc("admin_calendar_inventory_views")]);
  const machines=(overview.data??[]) as CalendarMachine[];
@@ -32,11 +34,11 @@ export default async function Availability({searchParams}:{searchParams:Promise<
   </header>}
   {query.error&&<Feedback>{query.error==="bulk"?"Груповата промяна не е записана. Проверете статуса, правата и календарните периоди на избраните машини.":query.error==="overlap"?"Периодът се застъпва с друг запис. Използвайте ръчна корекция само при необходимост.":"Проверете датите и статуса."}</Feedback>}
   {query.saved&&<Feedback ok>{query.saved==="bulk"?"Груповата промяна е запазена.":"Промяната е запазена."}</Feedback>}
-  {!overview.error&&!entries.error&&!listing&&<><ReturnReview machines={prepared} entries={(entries.data??[]) as CalendarEntry[]} today={today}/>{scope==="rental"&&<BulkAvailability machines={prepared.filter(m=>m.listings.some(l=>l.kind==="rental"&&l.is_public&&l.id===m.listing_id))}/>}</>}
+  {!overview.error&&!entries.error&&!listing&&<><ReturnReview canComplete={calendarAccess.complete} machines={prepared} entries={(entries.data??[]) as CalendarEntry[]} today={today}/>{scope==="rental"&&calendarAccess.bulk&&calendarAccess.manage&&<BulkAvailability machines={prepared.filter(m=>m.listings.some(l=>l.kind==="rental"&&l.is_public&&l.id===m.listing_id))}/>}</>}
   {(overview.error||entries.error)?<Feedback>Календарът временно не е достъпен.</Feedback>:
    inventory.error?<><Feedback>Новите изгледи изискват миграцията за календара. Показан е досегашният изглед.</Feedback>
-    <CalendarWorkspace machines={prepared} entries={(entries.data??[]) as CalendarEntry[]} today={today} initialListing={listing} initialDate={date} key={JSON.stringify(query)}/></>:
-   <AvailabilityInventoryViews machines={prepared} entries={(entries.data??[]) as CalendarEntry[]} today={today}
+    <CalendarWorkspace access={calendarAccess} machines={prepared} entries={(entries.data??[]) as CalendarEntry[]} today={today} initialListing={listing} initialDate={date} key={JSON.stringify(query)}/></>:
+   <AvailabilityInventoryViews access={calendarAccess} machines={prepared} entries={(entries.data??[]) as CalendarEntry[]} today={today}
     scope={scope} initialListing={listing} initialDate={date}/>}
  </AdminFrame>;
 }

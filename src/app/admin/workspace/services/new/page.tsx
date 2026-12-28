@@ -1,3 +1,4 @@
+import {requireServiceAccess} from "@/app/admin/staff/service-access-check";
 import {ServiceCreateForm} from "../service-create-form";
 import Link from "next/link";
 import {requireStaffPage} from "@/lib/admin/access";
@@ -12,6 +13,7 @@ type Customer={id:string;name:string;number:string|number};
 type Listing={id:string;listing_code:string;kind:string};
 export default async function NewService({searchParams}:{searchParams:Promise<{customer?:string;machine?:string;error?:string}>}){
  const staff=await requireStaffPage("customers:manage");
+ await requireServiceAccess(staff,"orders","manage");
  const p=await searchParams,c=(p.customer??"").trim().slice(0,100),m=(p.machine??"").replace(/[%_,()]/g," ").trim().slice(0,80);
  const [customers,listings]=await Promise.all([
   staff.client.rpc("admin_v40_customer_list_names",{p_query:c,p_kind:"all",p_status:"active",p_country:"all",p_assignee:"all",p_relationship:"all",p_offset:0,p_limit:51}),

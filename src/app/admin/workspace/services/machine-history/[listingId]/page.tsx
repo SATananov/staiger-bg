@@ -1,3 +1,4 @@
+import {requireServiceAccess} from "@/app/admin/staff/service-access-check";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {requireStaffPage} from "@/lib/admin/access";
@@ -9,6 +10,7 @@ export default async function MachineHistory({params}:{params:Promise<{listingId
  const {listingId}=await params;
  if(!UUID.test(listingId))notFound();
  const staff=await requireStaffPage("customers:manage");
+ await requireServiceAccess(staff,"orders");
  const {data,error}=await staff.client.rpc("admin_service_machine_history",{
   p_listing_id:listingId
  });

@@ -1,3 +1,4 @@
+import {requireQuoteAccess} from "@/app/admin/staff/quote-access-check";
 import Link from "next/link";
 import {requireStaffPage} from "@/lib/admin/access";
 import {getAdminLocale} from "@/lib/admin/admin-locale-server";
@@ -8,6 +9,7 @@ import ui from "./quote-document-center.module.css";
 
 export default async function Center({searchParams}:{searchParams:Promise<{view?:string;q?:string;offset?:string}>}){
  const staff=await requireStaffPage("customers:manage");
+ const access=await requireQuoteAccess(staff);
  const [locale,params]=await Promise.all([getAdminLocale(),searchParams]);
  const view:CenterView=views.includes(params.view as CenterView)?params.view as CenterView:"all";
  const search=(params.q??"").trim().slice(0,200);
@@ -18,7 +20,7 @@ export default async function Center({searchParams}:{searchParams:Promise<{view?
  const titles={bg:["Оферти и договори","Общ преглед на офертите и свързаните документи.","Нова оферта"],en:["Quotes and agreements","Quotes and related documents.","New quotation"],el:["Προσφορές και συμβάσεις","Προσφορές και σχετικά έγγραφα.","Νέα προσφορά"],sr:["Ponude i ugovori","Ponude i povezani dokumenti.","Nova ponuda"]}[locale];
  return <AdminFrame signedIn staff={staff}><main className={ui.page}>
   <header className={ui.header}><div><h1>{titles[0]}</h1><p>{titles[1]}</p></div>
-   <Link className={ui.primary} href={QUOTE_PATH+"/new"}>{titles[2]}</Link></header>
+   {access.manage&&<Link className={ui.primary} href={QUOTE_PATH+"/new"}>{titles[2]}</Link>}</header>
   {error||!Array.isArray(result?.rows)?<Feedback>{({bg:"Центърът не е достъпен. Проверете миграцията и правата.",en:"Document center unavailable. Check migration and permissions.",el:"Το κέντρο δεν είναι διαθέσιμο.",sr:"Centar nije dostupan."})[locale]}</Feedback>:
    <QuoteDocumentCenter rows={result.rows} more={!!result.more} view={view} search={search} offset={offset} locale={locale}/>}
  </main></AdminFrame>;

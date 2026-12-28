@@ -1,3 +1,4 @@
+import {requireQuoteAccess} from "@/app/admin/staff/quote-access-check";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {requireStaffPage} from "@/lib/admin/access";
@@ -11,6 +12,7 @@ import view from "./bundle-print.module.css";
 
 export default async function BundlePrint({params,searchParams}:{params:Promise<{quoteId:string}>;searchParams:Promise<{doc?:string|string[]}>}){
  const staff=await requireStaffPage("customers:manage");
+ await requireQuoteAccess(staff);
  const {quoteId}=await params,query=await searchParams;
  if(!QUOTE_UUID.test(quoteId))notFound();
  const locale=await getAdminLocale(),w=bundleWords(locale),path=rentalDocsPath(quoteId);

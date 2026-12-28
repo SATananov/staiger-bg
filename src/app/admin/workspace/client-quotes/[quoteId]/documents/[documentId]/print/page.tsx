@@ -1,3 +1,4 @@
+import {requireQuoteAccess} from "@/app/admin/staff/quote-access-check";
 import toolbar from "@/app/admin/workspace/client-quotes/print-toolbar.module.css";
 import Link from "next/link";
 import {notFound} from "next/navigation";
@@ -15,6 +16,7 @@ import {roleLabel,type DocumentAssignment} from "@/app/admin/workspace/client-qu
 
 export default async function PrintDocument({params}:{params:Promise<{quoteId:string;documentId:string}>}){
  const staff=await requireStaffPage("customers:manage");
+ await requireQuoteAccess(staff);
  const {quoteId,documentId}=await params;if(!QUOTE_UUID.test(quoteId)||!QUOTE_UUID.test(documentId))notFound();
  const {data,error}=await staff.client.rpc("admin_rental_document_staff",{p_action:"read",p_quote_id:quoteId,p_id:documentId,p_version:null,p_data:null});
  const d=parseRentalDocument(data);if(error||!d)notFound();

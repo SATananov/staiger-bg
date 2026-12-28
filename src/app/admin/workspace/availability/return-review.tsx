@@ -4,7 +4,7 @@ import {completeCalendarEntry} from "./actions";
 import type {CalendarEntry,CalendarMachine} from "./workspace";
 import ui from "./bulk-availability.module.css";
 
-export function ReturnReview({machines,entries,today}:{machines:CalendarMachine[];entries:CalendarEntry[];today:string}){
+export function ReturnReview({machines,entries,today,canComplete}:{canComplete:boolean;machines:CalendarMachine[];entries:CalendarEntry[];today:string}){
  const byListing=new Map(machines.flatMap(m=>m.listing_ids.map(id=>[id,m] as const)));
  const overdue=entries.filter(e=>e.status==="rented"&&["reservation","calendar"].includes(e.source)&&
   e.ends_on&&e.ends_on<today&&byListing.has(e.listing_id));
@@ -19,12 +19,12 @@ export function ReturnReview({machines,entries,today}:{machines:CalendarMachine[
     <div><MachineThumbnail preview={m.preview} label={m.title}/><strong>{m.code} · {m.title}</strong><p>Край на наема {e.ends_on!.split("-").reverse().join(".")} · {days} дни след срока</p>
      <small>{days>=3?"Очаквана наличност · връщането не е потвърдено":"Изчаква потвърждение"}</small></div>
     <Link href={"/admin/workspace/availability?listing="+e.listing_id+"&date="+today}>Преглед на календара</Link>
-    <form action={completeCalendarEntry}>
+    {canComplete&&<form action={completeCalendarEntry}>
      <input type="hidden" name="listing" value={e.listing_id}/><input type="hidden" name="id" value={e.id}/>
      <input type="hidden" name="source" value={e.source}/>
      <label><input type="checkbox" name="confirm" required/> Потвърждавам връщането</label>
      <button type="submit">Приключи наема</button>
-    </form>
+    </form>}
    </article>;
   })}</div>
  </section>;

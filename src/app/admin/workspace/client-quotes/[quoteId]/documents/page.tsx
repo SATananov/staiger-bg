@@ -1,3 +1,4 @@
+import {requireQuoteAccess} from "@/app/admin/staff/quote-access-check";
 import Link from "next/link";
 import {randomUUID} from "node:crypto";
 import {requireStaffPage} from "@/lib/admin/access";
@@ -17,6 +18,7 @@ import view from "./document-center-v2.module.css";
 
 export default async function Documents({params,searchParams}:{params:Promise<{quoteId:string}>;searchParams:Promise<{error?:string;created?:string;deleted?:string}>}){
  const staff=await requireStaffPage("customers:manage");
+ const access=await requireQuoteAccess(staff);
  const {quoteId}=await params;
  if(!QUOTE_UUID.test(quoteId))return <AdminFrame signedIn staff={staff}><Link href={QUOTE_PATH}>←</Link></AdminFrame>;
  const [locale,query,list,quote]=await Promise.all([
@@ -69,7 +71,7 @@ export default async function Documents({params,searchParams}:{params:Promise<{q
     <span className={view.badge+" "+(d.state==="final"?view.final:"")}>{d.state==="draft"?w.draft:w.final}</span>
     <Link className={view.open} href={path+"/"+d.id}>{b.edit}</Link>
     <Link className={view.print} href={path+"/"+d.id+"/print"} target="_blank">{w.print}</Link>
-     {(d.state==="draft"||staff.roles.includes("owner"))&&<details className={view.more}><summary>{del.delete}</summary><div>
+     {access.docDelete&&(d.state==="draft"||staff.roles.includes("owner"))&&<details className={view.more}><summary>{del.delete}</summary><div>
       {d.state==="final"&&<details><summary>{del.final}</summary><p>{del.warning}</p>
        <ConfirmForm action={deleteRentalDocument} message={del.confirm}>
         <input type="hidden" name="quote_id" value={quoteId}/><input type="hidden" name="id" value={d.id}/>
@@ -105,7 +107,7 @@ export default async function Documents({params,searchParams}:{params:Promise<{q
    {query.error&&<Feedback>{query.error==="delete"||query.error==="conflict"?del.failed:b.failed}</Feedback>}
    {query.created&&<Feedback ok>{b.created}</Feedback>}{query.deleted&&<Feedback ok>{del.deleted}</Feedback>}
    {docs.length?existing:null}
-   {create}
+   {access.docManage&&create}
    {!docs.length&&existing}
   </main>
  </AdminFrame>;

@@ -1,3 +1,4 @@
+import {requireQuoteAccess} from "@/app/admin/staff/quote-access-check";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {requireStaffPage} from "@/lib/admin/access";
@@ -29,6 +30,7 @@ type History={parent_id?:string;parent_number?:number;child_id?:string;child_num
 
 export default async function QuoteDetail({params,searchParams}:{params:Promise<{quoteId:string}>;searchParams:Promise<{error?:string;saved?:string;calendar_error?:string;calendar_saved?:string}>}){
  const staff=await requireStaffPage("customers:manage");
+ const access=await requireQuoteAccess(staff);
  const {quoteId}=await params;if(!QUOTE_UUID.test(quoteId))notFound();
  const [query,locale,result,history,connection,requestContext]=await Promise.all([
   searchParams,getAdminLocale(),
@@ -73,8 +75,8 @@ export default async function QuoteDetail({params,searchParams}:{params:Promise<
     <Link className={ui.secondary} href={QUOTE_PATH+"/"+q.id+"/print"} target="_blank">{t("Преглед / PDF")}</Link>
     {q.state==="final"&&!history.error&&(h.child_id
       ?<Link className={ui.primary} href={QUOTE_PATH+"/"+h.child_id}>{w.next}</Link>
-      :<form action={quoteWorkspaceAction}>{hidden("revise")}<button className={ui.primary}>{w.revise}</button></form>)}
-    {q.state==="draft"&&<a className={ui.primary} href="#edit-quote">{w.edit}</a>}
+      :access.manage?<form action={quoteWorkspaceAction}>{hidden("revise")}<button className={ui.primary}>{w.revise}</button></form>:null)}
+    {access.manage&&q.state==="draft"&&<a className={ui.primary} href="#edit-quote">{w.edit}</a>}
    </div>
   </header>
   {requestInfo&&<section className={ui.card}><h2>{({bg:"Запитване от клиента",en:"Customer enquiry",el:"Αίτημα πελάτη",sr:"Upit klijenta"} as const)[locale]} · RRQ-{String(requestInfo.number).padStart(6,"0")}</h2>
@@ -117,7 +119,7 @@ export default async function QuoteDetail({params,searchParams}:{params:Promise<
     {typeof customerId==="string"&&QUOTE_UUID.test(customerId)&&<Link className={ui.secondary} href={"/admin/workspace/customers/"+customerId}>{({bg:"Отвори клиента",en:"Open customer",el:"Άνοιγμα πελάτη",sr:"Otvori klijenta"} as const)[locale]}</Link>}
     {q.state==="final"&&rental&&<Link className={ui.secondary} href={QUOTE_PATH+"/"+q.id+"/documents"}>{rentalWords(locale).title}</Link>}
 
-    {q.state==="final"&&!h.parent_id&&staff.roles.some(role=>role==="owner"||role==="admin")&&<form action={syncQuoteCalendar}>
+    {access.finalize&&q.state==="final"&&!h.parent_id&&staff.roles.some(role=>role==="owner"||role==="admin")&&<form action={syncQuoteCalendar}>
      <input type="hidden" name="id" value={q.id}/><button className={ui.secondary}>{w.calendar}</button></form>}
     <Link className={ui.link} href="/admin/workspace/availability">{({bg:"Наличност и календар",en:"Availability and calendar",el:"Διαθεσιμότητα και ημερολόγιο",sr:"Dostupnost i kalendar"} as const)[locale]}</Link>
    </div></section>
@@ -125,14 +127,14 @@ export default async function QuoteDetail({params,searchParams}:{params:Promise<
     {h.parent_id&&<Link className={ui.link} href={QUOTE_PATH+"/"+h.parent_id}>{w.previous}</Link>}
     {h.child_id&&<Link className={ui.link} href={QUOTE_PATH+"/"+h.child_id}>{w.next}</Link>}
    </div></section>}
-   {q.state==="draft"&&!history.error&&<section className={ui.card}><h2>{w.remove}</h2>
+   {access.remove&&q.state==="draft"&&!history.error&&<section className={ui.card}><h2>{w.remove}</h2>
     <form action={quoteWorkspaceAction} className={ui.maintenance}>{hidden("delete")}
      <p className={ui.note}>{w.noDelete}</p><label><input type="checkbox" name="confirm" value="yes" required/>{w.confirm}</label>
      <button className={ui.danger}>{w.remove}</button>
     </form></section>}
   </aside></div></QuoteSection>
   {q.state==="draft"&&<>
-   <section id="edit-quote" className={ui.card}><h2>{w.edit}</h2><form action={clientQuoteAction} className={ui.editor}>
+   {access.manage&&<section id="edit-quote" className={ui.card}><h2>{w.edit}</h2><form action={clientQuoteAction} className={ui.editor}>
     {hidden("save")}
     <div className={compact.layout}><div className={compact.fields}>
     <QuoteSection title={w.parties}>
@@ -154,8 +156,8 @@ export default async function QuoteDetail({params,searchParams}:{params:Promise<
      <Link className={ui.secondary} href={QUOTE_PATH+"/"+q.id+"/print"} target="_blank">{t("Преглед / PDF")}</Link>
      <span className={ui.note}>{({bg:"PDF показва последно запазените данни.",en:"PDF shows the last saved data.",el:"Το PDF δείχνει τα τελευταία αποθηκευμένα στοιχεία.",sr:"PDF prikazuje poslednje sačuvane podatke."} as const)[locale]}</span>
     </div>
-   </form></section>
-   {q.terms.net&&<form action={clientQuoteAction} className={ui.card}>{hidden("finalize")}
+   </form></section>}
+   {access.finalize&&q.terms.net&&<form action={clientQuoteAction} className={ui.card}>{hidden("finalize")}
     <h2>{({bg:"Завършване на офертата",en:"Finalize quotation",el:"Οριστικοποίηση προσφοράς",sr:"Završi ponudu"} as const)[locale]}</h2>
     <p className={ui.note}>{w.confirmFinalize} {({bg:"Използват се последно запазените условия. Запазете редакциите предварително.",en:"The last saved terms will be used. Save any edits first.",el:"Χρησιμοποιούνται οι τελευταίοι αποθηκευμένοι όροι. Αποθηκεύστε πρώτα τις αλλαγές.",sr:"Koriste se poslednji sačuvani uslovi. Prvo sačuvajte izmene."} as const)[locale]}</p>
     <label className={ui.confirmFinalize}><input type="checkbox" name="confirm_finalize" value="yes" required/>

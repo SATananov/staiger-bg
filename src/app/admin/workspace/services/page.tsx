@@ -1,3 +1,4 @@
+import {requireServiceAccess} from "@/app/admin/staff/service-access-check";
 import Link from "next/link";
 import {requireStaffPage} from "@/lib/admin/access";
 import {AdminFrame,Feedback} from "@/app/admin/admin-ui";
@@ -7,6 +8,7 @@ import ui from "./service.module.css";
 type Query={view?:string;state?:string;q?:string;day?:string;offset?:string};
 export default async function Services({searchParams}:{searchParams:Promise<Query>}){
  const staff=await requireStaffPage("customers:manage");
+ const access=await requireServiceAccess(staff,"orders");
  const p=await searchParams;
  const view=p.view==="mobile"||p.view==="workshop"||p.view==="schedule"?p.view:"all";
  const state=p.state&&Object.hasOwn(states,p.state)?p.state:"all";
@@ -20,7 +22,7 @@ export default async function Services({searchParams}:{searchParams:Promise<Quer
  return <AdminFrame signedIn staff={staff}><main className={ui.page}>
   <header className={ui.header}><div><p className={ui.eyebrow}>Сервизна дейност</p><h1>Сервиз и профилактика</h1><p>Планирайте обслужвания, следете екипа и приключвайте отчетите.</p></div>
    <div className={ui.actions}><Link className={ui.secondary} href={SERVICE_PATH+"/requests"}>Клиентски заявки</Link>
-   <Link className={ui.primary} href={SERVICE_PATH+"/new"}>+ Ново обслужване</Link></div></header>
+   {access.orderManage&&<Link className={ui.primary} href={SERVICE_PATH+"/new"}>+ Ново обслужване</Link>}</div></header>
   <nav className={ui.tabs} aria-label="Изглед на сервиза">
    {([["all","Всички обслужвания"],["workshop","Стационарен"],["mobile","Мобилен"],["schedule","График"]] as const).map(([v,label])=><Link key={v} href={href(v)} aria-current={view===v?"page":undefined}>{label}</Link>)}
   </nav>
@@ -43,7 +45,7 @@ export default async function Services({searchParams}:{searchParams:Promise<Quer
   <h2>{view==="schedule"?"Няма планирани обслужвания за деня":"Няма намерени сервизни обслужвания"}</h2>
   <p className={ui.muted}>Създайте сервизна поръчка или променете филтрите.</p>
   <div className={ui.actions}>
-    <Link className={ui.primary} href={SERVICE_PATH+"/new"}>+ Ново обслужване</Link>
+    {access.orderManage&&<Link className={ui.primary} href={SERVICE_PATH+"/new"}>+ Ново обслужване</Link>}
     <Link className={ui.secondary} href={SERVICE_PATH+"?view="+view}>Изчисти филтрите</Link>
   </div>
 </div>}

@@ -1,3 +1,4 @@
+import {requireCustomerAccess} from "@/app/admin/staff/customer-access-check";
 import ui from "./customer-directory-links.module.css";
 import {customerDisplayName,readCustomerNames} from "@/lib/admin/customer-names";
 import {referenceCountryFor} from "@/lib/admin/customer-reference";
@@ -15,6 +16,7 @@ export default async function CustomersPage({searchParams}:{searchParams:Promise
   const locale=await getAdminLocale();
   const t=(value:string)=>translateAdmin(locale,value);
   const staff=await requireStaffPage(CUSTOMER_PERMISSION);
+  const access=await requireCustomerAccess(staff);
   const [params,preferences]=await Promise.all([searchParams,getAdminPreferences()]);
   const limit=preferences.pageSize,query=internationalQuery(params,limit);
   const [{data,error},assigneeResult]=await Promise.all([
@@ -24,7 +26,7 @@ export default async function CustomersPage({searchParams}:{searchParams:Promise
   const rows=(Array.isArray(data)?data:[]) as InternationalSummary[];
   const assignees=(Array.isArray(assigneeResult.data)?assigneeResult.data:[]) as CustomerAssignee[];
   return <AdminFrame signedIn staff={staff}>
-    <div className={styles.staffHeading}><div><h1>{t("Клиенти")}</h1><p className={styles.muted}>{t("Клиентски досиета и служебни контакти.")}</p></div><Link href={CUSTOMER_PATH+"/new"} className={styles.button}>{t("+ Нов клиент")}</Link></div>
+    <div className={styles.staffHeading}><div><h1>{t("Клиенти")}</h1><p className={styles.muted}>{t("Клиентски досиета и служебни контакти.")}</p></div>{access.create&&<Link href={CUSTOMER_PATH+"/new"} className={styles.button}>{t("+ Нов клиент")}</Link>}</div>
     {params.result==="deleted"&&<Feedback ok>{t("Клиентското досие е изтрито окончателно.")}</Feedback>}
     <section className={`${styles.section} ${styles.customerDirectory}`}>
       <h2 className={styles.customerFilterHeading}>{t("Търсене")}</h2>
@@ -50,7 +52,7 @@ export default async function CustomersPage({searchParams}:{searchParams:Promise
           <details className={styles.customerActionMenu}>
             <summary aria-label={t("Допълнителни действия")+" · "+row.name}>⋯</summary>
             <div>
-              <Link href={CUSTOMER_PATH+"/"+row.id+"?manage="+(row.archived?"restore":"archive")+"#customer-management"}>{row.archived?t("Възстанови"):t("Архивирай")}</Link>
+              {access.archive&&<Link href={CUSTOMER_PATH+"/"+row.id+"?manage="+(row.archived?"restore":"archive")+"#customer-management"}>{row.archived?t("Възстанови"):t("Архивирай")}</Link>}
               {staff.roles.includes("owner")&&<Link className={styles.customerDeleteLink} href={CUSTOMER_PATH+"/"+row.id+"?manage=delete#customer-management"}>{t("Изтрий")}</Link>}
             </div>
           </details>

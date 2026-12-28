@@ -1,5 +1,7 @@
 import {InvitationLinkButton} from "./invitation-link-button";
 import Link from "next/link";
+import staffList from "./staff-list.module.css";
+import inviteList from "./invitation-list.module.css";
 import {getAdminPreferences} from "@/lib/admin/preferences-server";
 import {formatAdminDate} from "@/lib/admin/preferences-model";
 import { requireStaffPage } from "@/lib/admin/access";
@@ -60,7 +62,7 @@ export default async function StaffManagementPage({searchParams}:{searchParams:P
   const preferences=await getAdminPreferences();
   const PAGE_SIZE=preferences.pageSize;
   const tab=tabs.some(t=>t.key===params.tab)?scalar(params.tab):"staff";
-  const q=scalar(params.q).slice(0,120),role=scalar(params.role),status=tab==="invites"?"":scalar(params.status);
+  const q=scalar(params.q).slice(0,120),role=scalar(params.role),status=scalar(params.status);
   const [staffResult,countResult,detailsResult,invitesResult]=await Promise.all([
     access.client.rpc("admin_v3_staff_list"),
     access.client.rpc("admin_v31_invitation_pending_count"),
@@ -76,7 +78,7 @@ export default async function StaffManagementPage({searchParams}:{searchParams:P
   const pending=countResult.error?"—":typeof countResult.data==="number"?countResult.data:"—";
   const failed=!!staffResult.error||!!detailsResult.error||!!invitesResult.error||!!countResult.error;
   const filtered=filterStaff(staff,details,q,role,status);
-  const filteredInvitations=invitations.filter(i=>invitationState(i)==="sent"&&(!q||i.email.toLowerCase().includes(q.toLowerCase()))&&(!role||i.requested_role===role)&&(!status||invitationState(i)===status));
+  const filteredInvitations=invitations.filter(i=>(!q||i.email.toLowerCase().includes(q.toLowerCase()))&&(!role||i.requested_role===role)&&(!status||invitationState(i)===status));
   const total=tab==="invites"?filteredInvitations.length:filtered.length;
   const page=Math.min(readPage(params.page),Math.max(1,Math.ceil(total/PAGE_SIZE)));
   const start=(page-1)*PAGE_SIZE;
@@ -103,7 +105,9 @@ export default async function StaffManagementPage({searchParams}:{searchParams:P
         <input type="hidden" name="tab" value={tab}/>
         <label className={styles.field}>Търсене<input type="search" name="q" defaultValue={q} maxLength={120} placeholder={tab==="staff"?"Име, имейл или длъжност":"Имейл"}/></label>
         <label className={styles.field}>Роля<select name="role" defaultValue={role}><option value="">Всички роли</option><RoleOptions/></select></label>
-        {tab==="staff"&&<label className={styles.field}>Състояние<select name="status" defaultValue={status}><option value="">Всички</option>{tab==="staff"?<><option value="active">Активни</option><option value="online">Онлайн</option><option value="suspended">Спрени</option><option value="unassigned">Без права</option></>:<><option value="sent">Очакват приемане</option><option value="preparing">Непотвърдени</option><option value="accepted">Приети</option><option value="expired">Изтекли</option><option value="cancelled">Отменени</option></>}</select></label>}
+        <label className={styles.field}>Състояние<select name="status" defaultValue={status}><option value="">Всички</option>
+          {tab==="staff"?<><option value="active">Активни</option><option value="online">Онлайн</option><option value="suspended">Спрени</option><option value="unassigned">Без права</option></>:<><option value="sent">Очакват приемане</option><option value="preparing">Непотвърдени</option><option value="accepted">Приети</option><option value="expired">Изтекли</option><option value="cancelled">Отменени</option></>}
+        </select></label>
         <button type="submit" className={styles.secondary}>Търси</button>
         {(q||role||status)&&<Link href={"/admin/staff?tab="+tab} className={styles.secondary}>Изчисти</Link>}
       </form>}
@@ -111,13 +115,12 @@ export default async function StaffManagementPage({searchParams}:{searchParams:P
         {filtered.length===0?<p className={styles.muted}>Няма профили за избраните критерии.</p>:<div className={styles.staffList}>
           {filtered.slice(start,start+PAGE_SIZE).map(row=>{
             const info=details.get(row.user_id);
-            return <article className={styles.staffRow} key={row.user_id}>
-              <div className={styles.staffPerson}><strong>{row.is_system_admin?staffName(row,info):<Link className={styles.dossierLink} href={`/admin/staff/${row.user_id}`}>{staffName(row,info)}</Link>}</strong>{row.email&&row.email!==staffName(row,info)&&<span>{row.email}</span>}{!row.is_system_admin&&info?.job_title&&<span>{info.job_title}</span>}</div>
-              <div className={styles.staffRoles}>{row.is_system_admin?<strong>Главен администратор</strong>:row.roles.length?row.roles.map(r=><span key={r} className={styles.staffRolePill}>{staffRoleLabel(r)}</span>):<span className={styles.muted}>Без предоставени права</span>}</div>
-              <div className={styles.staffState}><span className={row.disabled_at?styles.staffStopped:styles.staffStateBadge}>{staffStatus(row)}</span><span className={row.online&& !row.disabled_at?styles.staffOnline:styles.staffOffline}>{row.online&&!row.disabled_at?"Онлайн":"Офлайн"}</span></div>
-              {row.is_system_admin ? <strong>Защитен профил</strong> : <details className={styles.staffRowActions} key={row.user_id+revision}>
+            return <article className={staffList.row} key={row.user_id}>
+              <div className={staffList.identity}><span className={staffList.initials} aria-hidden="true">{staffName(row,info).trim().split(/\s+/).slice(0,2).map(part=>part[0]??"").join("").toLocaleUpperCase("bg")||"?"}</span><div className={staffList.person}><div className={styles.staffPerson}><strong>{row.is_system_admin?staffName(row,info):<Link className={styles.dossierLink} href={`/admin/staff/${row.user_id}`}>{staffName(row,info)}</Link>}</strong>{row.email&&row.email!==staffName(row,info)&&<span>{row.email}</span>}{!row.is_system_admin&&info?.job_title&&<span>{info.job_title}</span>}</div></div></div>
+              <div><span className={staffList.caption}>Роли</span><div className={styles.staffRoles}>{row.is_system_admin?<strong>Главен администратор</strong>:row.roles.length?row.roles.map(r=><span key={r} className={styles.staffRolePill}>{staffRoleLabel(r)}</span>):<span className={styles.muted}>Без предоставени права</span>}</div></div>
+              <div><span className={staffList.caption}>Състояние</span><div className={styles.staffState}><span className={row.disabled_at?styles.staffStopped:styles.staffStateBadge}>{staffStatus(row)}</span><span className={row.online&& !row.disabled_at?styles.staffOnline:styles.staffOffline}>{row.online&&!row.disabled_at?"Онлайн":"Офлайн"}</span></div></div>
+              {row.is_system_admin ? <strong>Защитен профил</strong> : <div className={staffList.actions}><Link className={styles.secondary} href={`/admin/staff/${row.user_id}`}>Отвори досие</Link><details className={styles.staffRowActions} key={row.user_id+revision}>
                 <summary>Действия</summary>
-                <Link className={styles.secondary} href={`/admin/staff/${row.user_id}`}>Отвори профил</Link>
                 {row.user_id===access.userId&&<p className={styles.muted}>Това е вашият текущ профил. Промяната на ролите може да ограничи достъпа ви.</p>}
                 <div className={styles.staffActionGrid}>
                   <StaffDetailsForm row={row} details={info}/>
@@ -125,27 +128,31 @@ export default async function StaffManagementPage({searchParams}:{searchParams:P
                   <SuspensionDialog row={row}/>
                 </div>
                 {info?.work_phone&&<p className={styles.muted}>Служебен телефон: {info.work_phone}</p>}
-              </details>}
+              </details></div>}
             </article>;
           })}
         </div>}
         <Pagination page={page} total={total} tab={tab} q={q} role={role} status={status} PAGE_SIZE={PAGE_SIZE}/>
       </>}
       {tab==="invites"&&<>
-        {filteredInvitations.length===0?<p className={styles.muted}>Няма покани за избраните критерии.</p>:<div className={styles.staffList}>
+        <h2>Покани за служители</h2>
+        {filteredInvitations.length===0?<p className={styles.muted}>Няма покани за избраните критерии.</p>:<div className={inviteList.list}>
           {filteredInvitations.slice(start,start+PAGE_SIZE).map(invite=>{
             const state=invitationState(invite);
-            return <article className={styles.staffInvitationRow} key={invite.invitation_id+revision}>
-              <strong className={styles.staffPerson}>{invite.email}</strong>
-              <span>{staffRoleLabel(invite.requested_role)}</span>
-              <span className={state==="accepted"?styles.staffOnline:state==="cancelled"||state==="expired"?styles.staffOffline:styles.staffStateBadge}>{INVITATION_LABELS[state]}</span>
-              <span className={styles.muted}>Изтича: {formatAdminDate(invite.expires_at,preferences)}</span>
-              {state==="sent"&&<InvitationLinkButton id={invite.invitation_id} email={invite.email}/>}
-              {(state==="sent"||state==="preparing")&&<CancelInviteDialog id={invite.invitation_id} email={invite.email}/>}
+            return <article className={inviteList.row} key={invite.invitation_id+revision}>
+              <div><span className={inviteList.caption}>Получател</span><strong className={inviteList.email}>{invite.email}</strong></div>
+              <div><span className={inviteList.caption}>Роля</span><span className={styles.staffRolePill}>{staffRoleLabel(invite.requested_role)}</span></div>
+              <div><span className={inviteList.caption}>Състояние</span><span className={`${inviteList.badge} ${state==="accepted"?inviteList.accepted:state==="sent"||state==="preparing"?inviteList.pending:inviteList.inactive}`}>{INVITATION_LABELS[state]}</span></div>
+              <div><span className={inviteList.caption}>Срок до</span><span>{formatAdminDate(invite.expires_at,preferences)}</span></div>
+              <div className={inviteList.actions}>
+                {state==="sent"&&<InvitationLinkButton id={invite.invitation_id} email={invite.email}/>}
+                {(state==="sent"||state==="preparing")&&<CancelInviteDialog id={invite.invitation_id} email={invite.email}/>}
+                {state!=="sent"&&state!=="preparing"&&<span className={styles.muted}>Няма активни действия</span>}
+              </div>
             </article>;
           })}
         </div>}
-        <p className={styles.muted}>Показват се само активните покани. Историята се запазва в базата.</p>
+        <p className={styles.muted}>Действията са достъпни според състоянието на поканата. За служебни промени вижте и „История“.</p>
         <Pagination page={page} total={total} tab={tab} q={q} role={role} status={status} PAGE_SIZE={PAGE_SIZE}/>
       </>}
       {tab==="roles"&&<>
