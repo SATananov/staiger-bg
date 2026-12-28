@@ -1,3 +1,4 @@
+import toolbar from "@/app/admin/workspace/client-quotes/print-toolbar.module.css";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {requireStaffPage} from "@/lib/admin/access";
@@ -27,7 +28,7 @@ export default async function PrintDocument({params}:{params:Promise<{quoteId:st
  const emailWords={bg:"Подготви имейл",en:"Prepare email",el:"Προετοιμασία email",sr:"Pripremi email"};
  const emailLabel=emailWords[s.language.slice(0,2) as keyof typeof emailWords]??emailWords.bg;
  const recipient=s.customer.email?.trim()??"";
- const mail=/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(recipient)
+ const mail=d.state==="final"&&/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(recipient)
   ?"mailto:"+encodeURIComponent(recipient)+"?subject="+encodeURIComponent(w.types[d.kind]+" · "+d.number):undefined;
  const logo=s.company.logo&&/^[A-Za-z0-9+/]+={0,2}$/.test(s.company.logo)?"data:image/webp;base64,"+s.company.logo:"/images/brand/logo-master.svg";
  const money=(v:string|undefined|null)=>v?Number(v).toLocaleString(s.language,{minimumFractionDigits:2,maximumFractionDigits:2})+" "+t.currency:"—";
@@ -43,7 +44,8 @@ export default async function PrintDocument({params}:{params:Promise<{quoteId:st
   ? "/api/public-catalog-media/"+machine.photo_listing_id+"/"+machine.photo_asset_id:undefined;
  const address=[s.customer.address,s.customer.postal_code,s.customer.city,s.customer.country].filter(Boolean).join(", ");
  return <main className={styles.page}>
-  <div className={styles.tools}><Link href={rentalDocsPath(quoteId)+"/"+documentId}>← {w.back}</Link><div className={styles.buttons}><PrintButton label={print}/>{mail&&<a href={mail}>{emailLabel}</a>}</div></div>
+  <div className={toolbar.toolbar}><Link className={toolbar.button} href={rentalDocsPath(quoteId)+"/"+documentId}>← {w.back}</Link><div className={styles.buttons}><PrintButton label={print}/>{mail&&<a className={toolbar.button} href={mail}>{emailLabel}</a>}</div></div>
+  {d.state==="draft"&&<p role="status">{({bg:"Чернова. Приключете документа преди подготовка на имейл.",en:"Draft. Finalize the document before preparing an email.",el:"Πρόχειρο. Οριστικοποιήστε το έγγραφο πριν την προετοιμασία email.",sr:"Nacrt. Zaključite dokument pre pripreme e-pošte."} as const)[s.language.slice(0,2) as "bg"|"en"|"el"|"sr"]??"Чернова"}</p>}
   <article className={styles.sheet}>
    <header className={styles.header}>
     {/* eslint-disable-next-line @next/next/no-img-element */}

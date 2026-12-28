@@ -1,3 +1,4 @@
+import ui from "./customer-directory-links.module.css";
 import {customerDisplayName,readCustomerNames} from "@/lib/admin/customer-names";
 import {referenceCountryFor} from "@/lib/admin/customer-reference";
 import {getAdminLocale} from "@/lib/admin/admin-locale-server";
@@ -38,7 +39,7 @@ export default async function CustomersPage({searchParams}:{searchParams:Promise
       </form>
       {assigneeResult.error&&<Feedback>{t("Списъкът с отговорни служители временно не е достъпен.")}</Feedback>}
       {error||!Array.isArray(data)?<Feedback>{t("Клиентската база временно не е достъпна. Опитайте отново.")}</Feedback>:<DataTable rows={rows.slice(0,limit)} getRowKey={row=>row.id} caption={t("Клиентска база")} emptyMessage={t("Няма клиенти за избраните критерии.")} columns={[
-        {key:"name",label:t("Клиент"),render:row=><><Link href={CUSTOMER_PATH+"/"+row.id}><strong>{customerDisplayName(row.name,readCustomerNames(row),locale)}</strong></Link>{customerDisplayName(row.name,readCustomerNames(row),locale)!==row.name&&<small>{row.name}</small>}<small>КЛ-{row.number.padStart(6,"0")}</small>{row.relationship&&<small>{t(preferenceLabel(CUSTOMER_RELATIONSHIPS,row.relationship))}</small>}</>},
+        {key:"name",label:t("Клиент"),render:row=><><Link className={ui.customerLink} href={CUSTOMER_PATH+"/"+row.id}><strong>{customerDisplayName(row.name,readCustomerNames(row),locale)}</strong></Link>{customerDisplayName(row.name,readCustomerNames(row),locale)!==row.name&&<small>{row.name}</small>}<small>КЛ-{row.number.padStart(6,"0")}</small>{row.relationship&&<small>{t(preferenceLabel(CUSTOMER_RELATIONSHIPS,row.relationship))}</small>}</>},
         {key:"kind",label:t("Вид / рег. номер"),render:row=><>{row.kind==="company"?t("Фирма"):t("Физическо лице")}{row.registration&&<small>{row.registration}</small>}</>},
         {key:"contact",label:t("Контакти"),render:row=><>{row.phone||"—"}{row.email&&<small>{row.email}</small>}</>},
         {key:"location",label:t("Местоположение"),render:row=><>{row.city||"—"}<small>{countryDisplayName(locale,referenceCountryFor(row.country)?.code??"",canonicalCountry(row.country))}</small></>},

@@ -1,0 +1,12 @@
+ .button {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border:1px solid #c5d0da;border-radius:9px;background:#fff;color:#123d60;font:inherit;font-weight:700;line-height:1.2;text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.button:hover {background:#e8eff6;border-color:#7893aa;color:#082d58}
+.button:active {background:#d6e3ef}
+.button:focus-visible {outline:3px solid #3279b5;outline-offset:3px}
+.primary {background:#123d60;border-color:#123d60;color:#fff}
+.primary:hover {background:#082d58;border-color:#082d58;color:#fff}
+.primary:active {background:#062341}
+.toolbar {display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px;background:#e8eff5;border:1px solid #cbd6df;border-radius:12px;margin-bottom:16px}
+@media print {.toolbar {display:none!important}}
+
+.button {box-sizing:border-box;height:44px;min-height:44px;max-height:44px;white-space:nowrap;vertical-align:middle}
+@media(max-width:480px) {.button {padding-inline:10px;font-size:13px;white-space:normal;height:auto;max-height:none;min-height:44px}}

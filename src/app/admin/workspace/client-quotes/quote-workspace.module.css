@@ -44,3 +44,32 @@
 .disclosure>summary:focus-visible{outline:3px solid #4189bc;outline-offset:2px}
 .saveDock{position:sticky;bottom:10px;z-index:2;display:flex;align-items:center;flex-wrap:wrap;gap:12px;background:#e6edf4;border:1px solid #c8d6e2;padding:12px;border-radius:12px}
 .saveDock button{width:auto}
+
+.confirmFinalize{display:flex;align-items:flex-start;gap:10px;line-height:1.45;color:#173b5b;font-weight:650}
+.confirmFinalize input{flex:none;accent-color:#123d60;margin-top:3px;width:18px;height:18px}
+.confirmFinalize:focus-within{outline:2px solid #2269a2;outline-offset:3px;border-radius:4px}
+
+/* ADM086 Compact cards inside the draft editor. */
+.editor .disclosure { border-color:#c5d3df; box-shadow:0 1px 3px #082d580a; }
+.editor .disclosure > summary { background:#f2f6fa; border-radius:12px; padding:13px 16px; }
+.editor .disclosure[open] > summary { border-radius:12px 12px 0 0; }
+.editor .disclosureBody { padding:14px 16px; }
+.editor .disclosureBody fieldset { border:0; background:transparent; padding:0; }
+.editor .saveDock { scroll-margin-bottom:130px; }
+@media(max-width:560px) {
+  .editor .disclosureBody { padding:12px; }
+}
+
+/* ADM088: quotation type */
+.quoteKind {
+ display:inline-flex;
+ align-items:center;
+ padding:6px 12px;
+ border:1px solid #b9cddd;
+ border-radius:8px;
+ background:#e9f1f8;
+ color:#123d60;
+ font-size:1.05rem;
+ line-height:1.3;
+ font-weight:750;
+}

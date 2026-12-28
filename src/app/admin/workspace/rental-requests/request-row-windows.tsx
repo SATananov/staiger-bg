@@ -31,7 +31,7 @@ export function RequestRowWindows({row,status,hostCommand}:{row:RequestRow;statu
   setBusy(true);setError("");
   try{
    const result=await loadRentalWindow(row.id);
-   if(!result.ok){setError("Данните не са достъпни. Опитайте отново.");return;}
+   if(!result.ok){setError("Черновата или историята не са достъпни. Опитайте отново.");return;}
    setDraft(result.draft);setHistory(result.history);setLoaded(true);
    if(openReply)setAutoOpen(true);
   }catch{setError("Данните не са достъпни. Опитайте отново.");}
@@ -73,7 +73,9 @@ export function RequestRowWindows({row,status,hostCommand}:{row:RequestRow;statu
       <strong>{h.snapshot.subject}</strong><p className={ui.message}>{h.snapshot.message}</p><small>Служител · {h.confirmed_by}</small>
      </details>)}
     </details>}
-    {error&&<p role="alert">{error}</p>}
+    {error&&<div role="alert"><p>{error}</p>
+     <button type="button" className={actions.secondary} disabled={busy} onClick={()=>void load(false)}>Опитай отново</button>
+    </div>}
    </div>
   </dialog>
   {error&&<span role="alert" className={ui.error}>{error}</span>}

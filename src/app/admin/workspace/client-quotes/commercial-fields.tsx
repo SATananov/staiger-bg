@@ -49,13 +49,21 @@ export function CommercialFields({terms,country,rental,locale}:{terms:QuoteTerms
  const effectiveQty=automatic?(billed===null?"":String(billed)):qty;
  const result=estimateQuoteTax(effectiveQty,rate,transport,mode,custom);
  const unitOptions=[...units] as string[];
+ // ADM087
+ const chargeLabel=locale==="bg"
+  ?(rental?(unitLabel?"Цена за "+unitLabel.toLocaleLowerCase("bg")+" без ДДС":"Цена за периода без ДДС"):"Продажна цена за единица без ДДС")
+  :w.rate;
+ const chargeHint=locale==="bg"
+  ?(rental?(unitLabel?"Ставката е за един избран период. Количеството определя броя платими периоди.":"Изберете период на наема, за да уточните за какво се отнася цената."):"Изберете единица за продажба. Общата цена е единичната цена по количеството плюс транспорта.")
+  :"";
  return <fieldset ref={fieldset} className={compact.fieldset}><legend>{w.title}</legend>
   <div className={compact.grid}>
    {rental&&<input type="hidden" name="unit" value={period}/>}
-   <label className={styles.field}>{w.rate} *<input name="rate" required inputMode="decimal" value={rate} onChange={e=>setRate(e.target.value.replace(",","."))}/></label>
+   <label className={styles.field}>{chargeLabel} *<input name="rate" required inputMode="decimal" value={rate} onChange={e=>setRate(e.target.value.replace(",","."))}/></label>
    <label className={styles.field}>{w.currency} *<select name="currency" required value={currency} onChange={e=>setCurrency(e.target.value)}>
     <option value="">—</option>{[...new Set([...currencies,...(currency?[currency]:[])])].map(c=><option key={c} value={c}>{c}</option>)}
    </select></label>
+   {chargeHint&&<p className={compact.hint+" "+compact.full}>{chargeHint}</p>}
    {!rental&&<label className={styles.field}>{w.unit}<select name="unit" defaultValue={terms.unit||""}>
     <option value="">—</option>{terms.unit&&!unitOptions.includes(terms.unit)&&<option value={terms.unit}>{terms.unit}</option>}
     {units.map((u,i)=><option value={u} key={u}>{w.units[i]}</option>)}

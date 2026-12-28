@@ -100,3 +100,9 @@
 
 /* floating-reply-header */
 .dialogHead { display:none !important; }
+
+.periodTools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.periodTools small{color:#496174;font-size:.82rem;line-height:1.4}
+.dialogFooter .primary:not(:disabled):hover,.dialogFooter .secondary:not(:disabled):hover,.periodTools .secondary:not(:disabled):hover{
+ background:#123d60;color:#fff;border-color:#123d60
+}

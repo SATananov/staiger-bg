@@ -1,11 +1,13 @@
 "use client";
+import {hasExtendedPostalCountry} from "@/lib/admin/postal-country-codes";
 import {NAME_LOCALES,readCustomerNames,type CustomerNames} from "@/lib/admin/customer-names";
 import {localeNames} from "@/config/locales";
 import {countryDisplayName} from "@/lib/admin/admin-translations";
 import {useAdminLocale} from "@/lib/admin/admin-locale-context";
 
 import Link from "next/link";
-import { useActionState, useMemo, useState } from "react";
+import dossier from "./customer-dossier.module.css";
+import { useActionState, useEffect, useMemo, useState } from "react";
 import { CUSTOMER_PATH,CUSTOMER_LIMITS,CONTACT_LIMIT,EMPTY_CONTACT,EMPTY_CUSTOMER,type CustomerAssignee,type CustomerContact } from "@/lib/admin/customer-model";
 import { CUSTOMER_COUNTRIES,CUSTOMER_LANGUAGES,CUSTOMER_CURRENCIES,CUSTOMER_RELATIONSHIPS,CUSTOMER_CHANNELS,CUSTOMER_INTERESTS,EMPTY_CUSTOMER_PREFERENCES,countryInfo,countryTaxLabels,type InternationalCustomer,type InternationalCustomerRow,type InternationalSaveState } from "@/lib/admin/customer-international";
 import {referenceCountries,referenceCountryFor,referenceSuggestions} from "@/lib/admin/customer-reference";
@@ -27,7 +29,25 @@ export function CustomerForm({customer,assignees,quoteFlow=false,quoteListing=""
   const [confirmed,setConfirmed]=useState<string|null>(null);
   const info=CUSTOMER_COUNTRIES.find(c=>c.code===country);
   const labels=countryTaxLabels(values.country);
-  const suggestions=useMemo(()=>referenceSuggestions(country,values.city,values.region,values.postal_code),[country,values.city,values.region,values.postal_code]);
+  const queryKey=JSON.stringify([country,values.city,values.region,values.postal_code]);
+  const [remote,setRemote]=useState<{key:string;data:ReturnType<typeof referenceSuggestions>}|null>(null);
+  useEffect(()=>{
+    if(!hasExtendedPostalCountry(country))return;
+    const controller=new AbortController();
+    const [code,city,region,postal]=JSON.parse(queryKey) as string[];
+    const timer=setTimeout(()=>{
+      const params=new URLSearchParams({country:code,city,region,postal});
+      fetch("/api/admin/postal-suggestions?"+params,{signal:controller.signal})
+        .then(response=>response.ok?response.json():null)
+        .then((data:ReturnType<typeof referenceSuggestions>|null)=>{
+          if(data&&!controller.signal.aborted&&Array.isArray(data.regions)&&Array.isArray(data.cities)&&Array.isArray(data.postcodes))
+            setRemote({key:queryKey,data});
+        }).catch(()=>{});
+    },220);
+    return ()=>{clearTimeout(timer);controller.abort();};
+  },[country,queryKey]);
+  const localSuggestions=useMemo(()=>referenceSuggestions(country,values.city,values.region,values.postal_code),[country,values.city,values.region,values.postal_code]);
+  const suggestions=hasExtendedPostalCountry(country)&&remote?.key===queryKey?remote.data:localSuggestions;
   const update=(key:TextField,value:string)=>{setConfirmed(null);setValues(old=>({...old,[key]:value}));};
   const changeContact=(index:number,key:keyof CustomerContact,value:string)=>{setConfirmed(null);setValues(old=>({...old,contacts:old.contacts.map((c,i)=>i===index?{...c,[key]:value}:c)}));};
   function changeCountry(choice:string){
@@ -38,6 +58,7 @@ export function CustomerForm({customer,assignees,quoteFlow=false,quoteListing=""
     const previous=referenceCountries.find(c=>c.code===country)?.dial;
     const next=selected?.dial;
     setValues(old=>({...old,country:selected?.label??"",
+      ...(old.country!==selected?.label?{region:"",city:"",postal_code:""}:{}),
       phone:!old.phone||old.phone===previous?(next??""):old.phone,
       preferred_language:languageChosen?old.preferred_language:language}));
   }
@@ -50,14 +71,14 @@ export function CustomerForm({customer,assignees,quoteFlow=false,quoteListing=""
     setValues(old=>({...old,[key]:option.value}));
   }}>{options.map(o=><option key={o.value} value={o.value}>{t(o.label)}</option>)}</select></label>;
 
-  return <form action={action} className={styles.customerForm}>
+  return <form action={action} className={styles.customerForm+" "+dossier.form}>
     <input type="hidden" name="id" value={customer?.id??""}/>
     <input type="hidden" name="version" value={customer?.version??""}/>
     {!customer&&serviceRequest&&<input type="hidden" name={rentalRequestId?"rentalRequest":"serviceRequest"} value={serviceRequest.id}/>}
     {!customer&&quoteFlow&&<><input type="hidden" name="quoteFlow" value="1"/><input type="hidden" name="quoteListing" value={quoteListing}/></>}
     {state.message&&<p className={styles.notice} role="alert">{t(state.message)}</p>}
-    <section className={styles.customerFormSection} aria-label={t("Държава на клиента")}>
-      <h2 className={styles.customerSectionHeading}>{t("01. Държава на клиента")}</h2>
+    <section className={styles.customerFormSection+" "+dossier.card} aria-label={t("Държава на клиента")}>
+      <h2 className={styles.customerSectionHeading}>{t("Държава на клиента")}</h2>
       <div className={styles.dossierGrid}>
         <label className={styles.field}>{t("Държава")}<select value={country} required onChange={e=>changeCountry(e.target.value)}>
           <option value="" disabled>{t("Изберете държава")}</option>
@@ -74,7 +95,7 @@ export function CustomerForm({customer,assignees,quoteFlow=false,quoteListing=""
         <ul>{state.duplicates.map(row=><li key={row.id}><Link href={CUSTOMER_PATH+"/"+row.id} target="_blank" rel="noopener noreferrer">{row.name} · КЛ-{row.number.padStart(6,"0")}</Link>{row.archived?t(" (архивиран)"):""}</li>)}</ul>
         <label className={styles.customerCheck}><input type="checkbox" name="duplicateConfirmation" value={state.confirmation} checked={confirmed===state.confirmation} onChange={e=>setConfirmed(e.target.checked?state.confirmation??null:null)}/>{t("Проверих записите. Това е отделен клиент.")}</label>
       </div>}
-      <h2 className={styles.customerSectionHeading}>{t("Основни данни")}</h2>
+      <div className={dossier.card}><h2 className={styles.customerSectionHeading}>{t("Основни данни")}</h2>
       <div className={styles.dossierGrid}>
         <label className={styles.field}>{t("Вид клиент")}<select name="kind" value={values.kind} onChange={event=>{
           const kind=event.target.value==="person"?"person":"company";
@@ -86,7 +107,8 @@ export function CustomerForm({customer,assignees,quoteFlow=false,quoteListing=""
           {values.assignee&&!assignees.some(a=>a.user_id===values.assignee)&&<option value={values.assignee}>{customer?.assignee_label??t("Недостъпен служител")}</option>}
           {assignees.map(a=><option key={a.user_id} value={a.user_id}>{a.label}</option>)}</select></label>
       </div>
-      <details className={styles.customerAccordion}>
+      </div>
+      <details className={styles.customerAccordion+" "+dossier.accordion}>
         <summary>{t("Изписвания по език")}</summary>
         <div className={styles.customerContactBody}>
           <p className={styles.muted}>{t("Въведете желаното изписване за всеки език. При празно поле се показва оригиналното име.")}</p>
@@ -97,7 +119,7 @@ export function CustomerForm({customer,assignees,quoteFlow=false,quoteListing=""
           </label>)}</div>
         </div>
       </details>
-      <details className={styles.customerAccordion}>
+      <details className={styles.customerAccordion+" "+dossier.accordion}>
         <summary>{t("Адрес и фирмени данни")}</summary>
 
         <div className={styles.dossierGrid}>
@@ -118,21 +140,24 @@ export function CustomerForm({customer,assignees,quoteFlow=false,quoteListing=""
             }}/>
           <CustomerCombobox label={t("Пощенски код")} name="postal_code" value={values.postal_code} maxLength={20}
             placeholder={t("Изберете или въведете")} options={suggestions.postcodes}
-            onChange={value=>update("postal_code",value)}
+            onChange={value=>{
+              setConfirmed(null);
+              setValues(old=>value===old.postal_code?old:{...old,postal_code:value,city:"",region:""});
+            }}
             hint={suggestions.postcodes.length?t("Предложения")+": "+suggestions.postcodes.length:t("Изберете населено място или въведете кода ръчно.")}/>
           {field("address",t("Улица, номер и адрес"))}
           {values.kind==="company"?<>{field("registration",labels.registration,"text",false,labels.registrationHint)}{field("vat",labels.vat,"text",false,labels.taxHint)}{field("representative",t("Представляващ (МОЛ)"))}</>:<><input type="hidden" name="registration" value=""/><input type="hidden" name="vat" value=""/><input type="hidden" name="representative" value=""/></>}
         </div>
       </details>
-      <p className={styles.muted}>{t("Адресни предложения от")} <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a> {t("и")} <a href="https://github.com/leonidasmich/greek-postal-codes" target="_blank" rel="noreferrer">Greek Postal Codes</a>{t(". Проверете точния адрес. Държави и кодове от")} <a href="https://github.com/mledoze/countries" target="_blank" rel="noreferrer">mledoze/countries</a> (ODbL).</p>
-      <section className={styles.customerFormSection} aria-label={t("Основни контакти")}>
+      <p className={styles.muted}>{t("Изберете държава и въведете пощенски код или населено място. Изберете подходящото предложение и проверете адреса.")}</p>
+      <section className={styles.customerFormSection+" "+dossier.card} aria-label={t("Основни контакти")}>
         <h2 className={styles.customerSectionHeading}>{t("Основни контакти на клиента")}</h2>
         <div className={styles.dossierGrid}>
           {field("email",t("Имейл"),"email")}
           {field("phone",t("Телефон (с международен код)"),"tel",false,countryInfo(values.country)?.phone)}
         </div>
       </section>
-      <details className={styles.customerAccordion} open={contactsOpen} onToggle={event=>setContactsOpen(event.currentTarget.open)}>
+      <details className={styles.customerAccordion+" "+dossier.accordion} open={contactsOpen} onToggle={event=>setContactsOpen(event.currentTarget.open)}>
         <summary>{t("Допълнителни лица за контакт при клиента")} · {values.contacts.length}</summary>
         <div className={styles.customerContactBody}>
           {!values.contacts.length&&<p className={styles.muted}>{t("Добавете лице за контакт, ако е необходимо.")}</p>}
@@ -148,7 +173,7 @@ export function CustomerForm({customer,assignees,quoteFlow=false,quoteListing=""
           <button type="button" className={styles.secondary} disabled={values.contacts.length>=CONTACT_LIMIT} onClick={()=>{setConfirmed(null);setContactsOpen(true);setValues(old=>({...old,contacts:[...old.contacts,{...EMPTY_CONTACT}]}));}}>{t("+ Добави лице за контакт")}</button>
         </div>
       </details>
-      <details className={styles.customerAccordion}>
+      <details className={styles.customerAccordion+" "+dossier.accordion}>
         <summary>{t("Търговски предпочитания")}</summary>
         <div className={styles.customerContactBody}>
           <div className={styles.dossierGrid}>
@@ -159,11 +184,11 @@ export function CustomerForm({customer,assignees,quoteFlow=false,quoteListing=""
           <fieldset className={styles.customerInterestGroup}><legend>{t("Интерес към")}</legend><div className={styles.customerInterestOptions}>{CUSTOMER_INTERESTS.map(item=><label key={item.value} className={styles.customerCheck}><input type="checkbox" name="interests" value={item.value} checked={values.interests.includes(item.value)} onChange={e=>{const checked=e.target.checked;setConfirmed(null);setValues(old=>({...old,interests:checked?[...old.interests,item.value]:old.interests.filter(v=>v!==item.value)}));}}/>{t(item.label)}</label>)}</div></fieldset>
         </div>
       </details>
-      <details className={styles.customerAccordion}>
+      <details className={styles.customerAccordion+" "+dossier.accordion}>
         <summary>{t("Служебни бележки")}</summary>
         <div className={styles.customerContactBody}><label className={styles.field}>{t("Бележки")}<textarea name="notes" value={values.notes} maxLength={CUSTOMER_LIMITS.notes} rows={4} onChange={event=>{setConfirmed(null);setValues(old=>({...old,notes:event.target.value}));}}/></label></div>
       </details>
-      <div className={styles.dossierSave}><button className={styles.button} type="submit" disabled={pending} aria-busy={pending}>{pending?t("Запазване…"):customer?t("Запази промените"):t("Създай клиент")}</button></div>
+      <div className={styles.dossierSave+" "+dossier.save}>{customer&&<Link className={styles.secondary} href={CUSTOMER_PATH}>{t("Отказ")}</Link>}<button className={styles.button} type="submit" disabled={pending} aria-busy={pending}>{pending?t("Запазване…"):customer?t("Запази промените"):t("Създай клиент")}</button></div>
     </fieldset>
   </form>;
 }

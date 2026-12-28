@@ -30,15 +30,19 @@ const administrativeRegions:Record<string,string[]> = {
   GR:["ΑΝΑΤΟΛΙΚΗ ΜΑΚΕΔΟΝΙΑ ΚΑΙ ΘΡΑΚΗ","ΚΕΝΤΡΙΚΗ ΜΑΚΕΔΟΝΙΑ","ΔΥΤΙΚΗ ΜΑΚΕΔΟΝΙΑ","ΗΠΕΙΡΟΣ","ΘΕΣΣΑΛΙΑ","ΙΟΝΙΑ ΝΗΣΙΑ","ΔΥΤΙΚΗ ΕΛΛΑΔΑ","ΣΤΕΡΕΑ ΕΛΛΑΔΑ","ΑΤΤΙΚΗ","ΠΕΛΟΠΟΝΝΗΣΟΣ","ΒΟΡΕΙΟ ΑΙΓΑΙΟ","ΝΟΤΙΟ ΑΙΓΑΙΟ","ΚΡΗΤΗ"],
   RS:["Београдски регион","Регион Војводине","Регион Шумадије и Западне Србије","Регион Јужне и Источне Србије","Регион Косово и Метохија"],
 };
-export function referenceSuggestions(country:string,city:string,region:string,postal:string) {
-  const data=referenceRows(country);
-  const cityKey=placeKey(country,city),regionKey=referenceKey(region),postalKey=referenceKey(postal);
+export function postalKey(country:string,value:string):string {
+  const key=referenceKey(value);
+  return country==="GR"?key.replace(/\s/g,""):key;
+}
+export function referenceSuggestions(country:string,city:string,region:string,postal:string,provided?:PostalRow[]) {
+  const data=provided??referenceRows(country);
+  const cityKey=placeKey(country,city),regionKey=referenceKey(region),postalPrefix=postalKey(country,postal);
   const useRegion=!!regionKey&&data.some(r=>!!r[2]&&referenceKey(r[2])===regionKey);
   const regions=administrativeRegions[country]??[...new Set(data.map(r=>r[2]).filter(Boolean))].sort();
   const cities=[...new Set(data.filter(r=>(!useRegion||referenceKey(r[2])===regionKey)
     &&(!cityKey||placeKey(country,r[0]).includes(cityKey)||placeKey(country,r[1]).includes(cityKey))
-    &&(!postalKey||referenceKey(r[3]).startsWith(postalKey))).map(r=>r[0]))].sort().slice(0,100);
-  const postcodes=[...new Set(data.filter(r=>!cityKey?false:
+    &&(!postalPrefix||postalKey(country,r[3]).startsWith(postalPrefix))).map(r=>r[0]))].sort().slice(0,100);
+  const postcodes=[...new Set(data.filter(r=>!cityKey?!!postalPrefix&&postalKey(country,r[3]).startsWith(postalPrefix):
     (placeKey(country,r[0])===cityKey||!!r[1]&&placeKey(country,r[1])===cityKey)
     &&(!useRegion||referenceKey(r[2])===regionKey)).map(r=>r[3]))].sort().slice(0,200);
   return {regions,cities,postcodes};

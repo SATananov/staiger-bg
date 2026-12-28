@@ -64,6 +64,22 @@ export function RentalReply({listMode=false,autoOpen=false,id,listingId,number,n
   setMessage("");setGeneratedFor("");setNotice("");
   openFloatingDialog(dialog.current);
  }
+ async function changeLanguage(next:ReplyLanguage){
+  if(isRestoringWindowFields()){setLanguage(next);return;}
+  if(next===language)return;
+  const [previousStart="",previousEnd="",previousLanguage=""]=generatedFor.split("|");
+  const previous=rentalReplyText(asReplyLanguage(previousLanguage||language),name,code,previousStart,previousEnd);
+  const defaultSubject=rentalReplyText(language,name,code,"","").subject;
+  const editedMessage=!!message.trim()&&(!generatedFor||message!==previous.message);
+  const editedSubject=subject!==previous.subject&&subject!==defaultSubject;
+  if((editedMessage||editedSubject)&&!await confirmAction("Смяната на езика ще замени редактираната тема и съобщение. Да продължим ли?"))return;
+  const validDates=!!start&&!!end&&end>=start;
+  const text=rentalReplyText(next,name,code,validDates?start:"",validDates?end:"");
+  setLanguage(next);setSubject(text.subject);
+  setMessage(validDates?text.message:"");
+  setGeneratedFor(validDates?start+"|"+end+"|"+next:"");
+  setNotice(validDates?"Текстът е обновен на избрания език.":"Изберете предложените дати, за да се генерира текстът.");
+ }
  async function generate(){
   if(!start||!end||end<start)return;
   const text=rentalReplyText(language,name,code,start,end).message;
@@ -85,10 +101,15 @@ export function RentalReply({listMode=false,autoOpen=false,id,listingId,number,n
    <p>Проверете наличността и предложете потвърдим период. Отговорът не резервира машината.</p>
    </div>
    <a className={ui.link} href={"/admin/workspace/availability?listing="+encodeURIComponent(listingId)+"&date="+encodeURIComponent(start||requestedStart)} target="_blank" rel="noopener noreferrer">Календар на тази машина ↗</a>
-   <form id="rental-reply-form" action={action} className={ui.form}>
+   <div className={ui.periodTools}>
+    <button type="button" className={ui.secondary} disabled={!requestedStart||!requestedEnd||requestedEnd<requestedStart}
+     onClick={()=>{setStart(requestedStart);setEnd(requestedEnd);}}>Използвай желания период</button>
+    <small>Попълнете предложените дати или използвайте периода от запитването.</small>
+   </div>
+   <form id={"rental-reply-form-"+id} action={action} className={ui.form}>
     <input type="hidden" name="id" value={id}/>
     <div className={ui.grid}>
-     <label>Език на отговора<select name="language" value={language} onChange={async e=>{const next=asReplyLanguage(e.target.value);if(isRestoringWindowFields()){setLanguage(next);return;}if(message&&!await confirmAction("Да сменим езика и да генерираме нов текст?"))return;setLanguage(next);setMessage("");setSubject(rentalReplyText(next,name,code,"","").subject);setGeneratedFor("");setNotice("");}}>{replyLanguages.map(code=><option key={code} value={code}>{replyLanguageNames[code]}</option>)}</select></label>
+     <label>Език на отговора<select name="language" value={language} onChange={e=>void changeLanguage(asReplyLanguage(e.target.value))}>{replyLanguages.map(code=><option key={code} value={code}>{replyLanguageNames[code]}</option>)}</select></label>
      <label>Предложено начало<input type="date" name="start" required value={start} onChange={e=>setStart(e.target.value)}/></label>
      <label>Предложен край<input type="date" name="end" required min={start||undefined} value={end} onChange={e=>setEnd(e.target.value)}/></label>
      <label>Имейл<input type="email" name="email" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label>
@@ -103,10 +124,8 @@ export function RentalReply({listMode=false,autoOpen=false,id,listingId,number,n
    {notice&&<p role="status">{notice}</p>}
    </div>
    <div className={ui.dialogFooter}>
-    <RentalDelivery id={id} hasDraft={!!draft} fields={{start,end,email,phone,subject,message,language}}
-     onDeleted={()=>{setMessage("");setGeneratedFor("");setNotice("");}}/>
     <div className={ui.actions}>
-     <button type="submit" form="rental-reply-form" className={ui.primary} disabled={!ready||pending}>Запази черновата</button>
+     <button type="submit" form={"rental-reply-form-"+id} className={ui.primary} disabled={!ready||pending}>Запази черновата</button>
      <button type="button" className={ui.secondary} disabled={!message.trim()} onClick={copy}>Копирай текста</button>
     </div>
     <div className={ui.actions}>
@@ -114,6 +133,8 @@ export function RentalReply({listMode=false,autoOpen=false,id,listingId,number,n
     {ready&&digits&&<><a className={ui.secondary} href={"https://wa.me/"+digits+"?text="+encodeURIComponent(message)} target="_blank" rel="noopener noreferrer">WhatsApp ↗</a>
      <a className={ui.secondary} onClick={()=>void copy()} href={"viber://chat?number="+encodeURIComponent("+"+digits)}>Viber</a></>}
    </div>
+    <RentalDelivery id={id} hasDraft={!!draft} fields={{start,end,email,phone,subject,message,language}}
+     onDeleted={()=>{setMessage("");setGeneratedFor("");setNotice("");}}/>
     <p>За Viber поставете копирания текст в чата. Изпратете съобщението в избраното приложение.</p>
    </div>
     </div>

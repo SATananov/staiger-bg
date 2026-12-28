@@ -90,7 +90,7 @@ export default async function NewQuote({searchParams}:{searchParams:Promise<Sear
       <QuoteMachinePicker key={initial+"|"+mq} options={machineOptions} mixedMachineIds={mixedMachineIds} canCreate={!!options.length&&!!machineOptions.length&&!customers.error&&!offers.error&&!chosen.error} selected={initial} locale={locale}/>
     </section></QuoteSection>
     <QuoteSection title={t("Документ")}><section className={styles.card}>
-     <label className={styles.field}>{t("Език на документа")}<select name="language" defaultValue="bg-BG">
+     <label className={styles.field}>{t("Език на документа")}<select name="language" defaultValue={({bg:"bg-BG",en:"en-GB",el:"el-GR",sr:"sr-Latn-RS"} as const)[locale]}>
       <option value="bg-BG">Български</option><option value="en-GB">English</option><option value="el-GR">Ελληνικά</option><option value="sr-Latn-RS">Srpski</option>
      </select></label>
     </section></QuoteSection>

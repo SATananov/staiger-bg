@@ -62,7 +62,11 @@ export default async function DocumentEditor({params,searchParams}:{params:Promi
     <div className={ui.dock}><button className={ui.primary} disabled={!!directory.error}>{w.save}</button><span>{words.preview}</span></div>
    </form>
    <form action={rentalDocumentAction} className={ui.panel}>{hidden("finalize")}
-    <h2>{words.finalize}</h2><p>{words.locked} {words.preview}</p><button className={ui.secondary}>{w.finalize}</button>
+    <h2>{words.finalize}</h2><p>{words.locked} {words.preview}</p>
+    <p>{({bg:"Запазете редакциите преди приключване.",en:"Save your edits before finalizing.",el:"Αποθηκεύστε τις αλλαγές πριν την οριστικοποίηση.",sr:"Sačuvajte izmene pre zaključivanja."} as const)[locale]}</p>
+    <label className={ui.confirmFinalize}><input type="checkbox" name="confirm_finalize" value="yes" required/>
+     {({bg:"Потвърждавам приключването на запазения документ",en:"I confirm finalizing the saved document",el:"Επιβεβαιώνω την οριστικοποίηση του αποθηκευμένου εγγράφου",sr:"Potvrđujem zaključivanje sačuvanog dokumenta"} as const)[locale]}
+    </label><button className={ui.secondary}>{w.finalize}</button>
    </form>
   </>}
  </main></AdminFrame>;

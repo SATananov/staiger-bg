@@ -27,3 +27,7 @@
 .staffRow{display:grid;gap:10px;border-top:1px solid #d5dfe6;margin-top:12px;padding-top:12px}
 .staffRow>.secondary{justify-self:start}
 .primary:disabled,.secondary:disabled{opacity:.55;cursor:not-allowed}
+
+.confirmFinalize{display:flex;align-items:flex-start;gap:10px;line-height:1.45;color:#173b5b;font-weight:650;margin:14px 0}
+.confirmFinalize input{flex:none;accent-color:#123d60;margin-top:3px;width:18px;height:18px}
+.confirmFinalize:focus-within{outline:2px solid #2269a2;outline-offset:3px;border-radius:4px}

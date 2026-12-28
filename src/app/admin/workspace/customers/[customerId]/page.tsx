@@ -15,6 +15,7 @@ import {ConfirmForm} from "../../../staff/confirm-form";
 import {PendingButton} from "../../../staff/pending-button";
 import {archiveCustomer,deleteCustomer} from "../actions";
 import {CustomerForm} from "../customer-form";
+import dossier from "../customer-dossier.module.css";
 import {CustomerQuoteLinks} from "../customer-quote-links";
 
 const feedback:Record<string,[boolean,string]>={
@@ -33,9 +34,9 @@ export default async function CustomerDetailPage({params,searchParams}:{params:P
   const result=CUSTOMER_UUID.test(customerId)?await staff.client.rpc("admin_v40_customer_detail",{p_id:customerId}):null;
   const row=result&&!result.error?internationalDetail(result.data):null;
   if(!row||row.id!==customerId)return <AdminFrame signedIn staff={staff}><h1>{t("Клиентско досие")}</h1><Feedback>{t("Досието не е достъпно.")}</Feedback><Link href={CUSTOMER_PATH}>{t("Към клиенти")}</Link></AdminFrame>;
-  const history=query.tab==="history";
+  const history=query.tab==="history",quotes=query.tab==="quotes";
   const paging=customerQuery(query,preferences.pageSize);
-  const assignees=!history&&!row.archived?await staff.client.rpc("admin_v40_customer_assignees"):null;
+  const assignees=!history&&!quotes&&!row.archived?await staff.client.rpc("admin_v40_customer_assignees"):null;
   const events=history?await staff.client.rpc("admin_v40_customer_history",{p_id:row.id,p_offset:paging.offset,p_limit:preferences.pageSize+1}):null;
   const items=(Array.isArray(events?.data)?events.data:[]) as CustomerEvent[];
   const resultMessage=typeof query.result==="string"&&Object.hasOwn(feedback,query.result)?feedback[query.result]:null;
@@ -43,10 +44,10 @@ export default async function CustomerDetailPage({params,searchParams}:{params:P
     <div className={styles.staffHeading}><h1>{t("Клиентско досие")}</h1><Link className={styles.secondary} href={CUSTOMER_PATH}>{t("← Към клиенти")}</Link></div>
     {resultMessage&&<Feedback ok={resultMessage[0]}>{t(resultMessage[1])}</Feedback>}
 
-    <section className={styles.section}>
-      <div className={styles.staffHeading}><div><h2>{customerDisplayName(row.name,readCustomerNames(result?.data),locale)}</h2>{customerDisplayName(row.name,readCustomerNames(result?.data),locale)!==row.name&&<p className={styles.muted}>{row.name}</p>}<p className={styles.muted}>КЛ-{row.number.padStart(6,"0")} · {row.kind==="company"?t("Фирма"):t("Физическо лице")} · {countryDisplayName(locale,referenceCountryFor(row.country)?.code??"",canonicalCountry(row.country))}</p></div><StatusBadge tone={row.archived?"neutral":"ready"}>{row.archived?t("Архивиран"):t("Активен")}</StatusBadge></div>
-      <nav className={styles.staffTabs} aria-label={t("Раздели на клиентското досие")}><Link href={base} aria-current={!history?"page":undefined} className={!history?styles.staffTabActive:undefined}>{t("Данни и контакти")}</Link><Link href={base+"?tab=history"} aria-current={history?"page":undefined} className={history?styles.staffTabActive:undefined}>{t("История")}</Link></nav>
-      {history?<>{events?.error||!Array.isArray(events?.data)?<Feedback>{t("Историята временно не е достъпна.")}</Feedback>:<DataTable rows={items.slice(0,preferences.pageSize)} getRowKey={item=>item.event_id} caption={t("История на клиента")} emptyMessage={t("Няма действия на тази страница.")} columns={[
+    <section className={styles.section+" "+dossier.surface}>
+      <div className={styles.staffHeading+" "+dossier.header}><div><h2>{customerDisplayName(row.name,readCustomerNames(result?.data),locale)}</h2>{customerDisplayName(row.name,readCustomerNames(result?.data),locale)!==row.name&&<p className={styles.muted}>{row.name}</p>}<p className={styles.muted}>КЛ-{row.number.padStart(6,"0")} · {row.kind==="company"?t("Фирма"):t("Физическо лице")} · {countryDisplayName(locale,referenceCountryFor(row.country)?.code??"",canonicalCountry(row.country))}</p></div><StatusBadge tone={row.archived?"neutral":"ready"}>{row.archived?t("Архивиран"):t("Активен")}</StatusBadge></div>
+      <nav className={styles.staffTabs} aria-label={t("Раздели на клиентското досие")}><Link href={base} aria-current={!history&&!quotes?"page":undefined} className={!history&&!quotes?styles.staffTabActive:undefined}>{t("Данни и контакти")}</Link><Link href={base+"?tab=history"} aria-current={history?"page":undefined} className={history?styles.staffTabActive:undefined}>{t("История")}</Link><Link href={base+"?tab=quotes"} aria-current={quotes?"page":undefined} className={quotes?styles.staffTabActive:undefined}>{t("Оферти и договори")}</Link></nav>
+      {quotes?<CustomerQuoteLinks customerId={row.id} archived={row.archived} locale={locale} client={staff.client}/>:history?<>{events?.error||!Array.isArray(events?.data)?<Feedback>{t("Историята временно не е достъпна.")}</Feedback>:<DataTable rows={items.slice(0,preferences.pageSize)} getRowKey={item=>item.event_id} caption={t("История на клиента")} emptyMessage={t("Няма действия на тази страница.")} columns={[
         {key:"date",label:t("Дата и час"),render:item=>formatAdminDate(item.occurred_at,preferences,locale)},
         {key:"actor",label:t("Извършил"),render:item=>item.actor_label},
         {key:"action",label:t("Действие"),render:item=>item.action_label}
@@ -69,9 +70,5 @@ export default async function CustomerDetailPage({params,searchParams}:{params:P
         </div></details>
       </>}
     </section>
-    <details className={styles.customerAccordion}>
-      <summary>{t("Оферти и договори")}</summary>
-      <CustomerQuoteLinks customerId={row.id} archived={row.archived} locale={locale} client={staff.client}/>
-    </details>
   </AdminFrame>;
 }

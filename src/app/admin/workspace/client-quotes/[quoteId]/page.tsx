@@ -60,7 +60,12 @@ export default async function QuoteDetail({params,searchParams}:{params:Promise<
   <nav className={ui.crumb}><Link href="/admin">{({bg:"Администрация",en:"Administration",el:"Διαχείριση",sr:"Administracija"} as const)[locale]}</Link><span>/</span><Link href={QUOTE_PATH}>{w.quote}</Link><span>/</span><span>OFF-{q.number}</span></nav>
   <header className={ui.hero}>
    <QuotePhoto src={photo} alt={machine.title||w.machine}/>
-   <div className={ui.identity}><span className={ui.eyebrow}>{l.title}</span><h1>OFF-{q.number}</h1>
+   <div className={ui.identity}><span className={ui.quoteKind}>{({
+     bg:rental?"Оферта за наем":"Оферта за продажба",
+     en:rental?"Rental quotation":"Sales quotation",
+     el:rental?"Προσφορά μίσθωσης":"Προσφορά πώλησης",
+     sr:rental?"Ponuda za zakup":"Ponuda za prodaju"
+    } as const)[locale]}</span><h1>OFF-{q.number}</h1>
     <p>{machine.title} · {machine.code}</p><p>{q.snapshot.customer.name}</p>
     <span className={ui.badge+" "+(q.state==="final"?ui.final:"")}>{q.state==="final"?w.final:w.draft}</span>
    </div>
@@ -150,7 +155,14 @@ export default async function QuoteDetail({params,searchParams}:{params:Promise<
      <span className={ui.note}>{({bg:"PDF показва последно запазените данни.",en:"PDF shows the last saved data.",el:"Το PDF δείχνει τα τελευταία αποθηκευμένα στοιχεία.",sr:"PDF prikazuje poslednje sačuvane podatke."} as const)[locale]}</span>
     </div>
    </form></section>
-   {q.terms.net&&<form action={clientQuoteAction} className={ui.card}>{hidden("finalize")}<p>{w.confirmFinalize}</p><button className={styles.secondary}>{t("Завърши офертата")}</button></form>}
+   {q.terms.net&&<form action={clientQuoteAction} className={ui.card}>{hidden("finalize")}
+    <h2>{({bg:"Завършване на офертата",en:"Finalize quotation",el:"Οριστικοποίηση προσφοράς",sr:"Završi ponudu"} as const)[locale]}</h2>
+    <p className={ui.note}>{w.confirmFinalize} {({bg:"Използват се последно запазените условия. Запазете редакциите предварително.",en:"The last saved terms will be used. Save any edits first.",el:"Χρησιμοποιούνται οι τελευταίοι αποθηκευμένοι όροι. Αποθηκεύστε πρώτα τις αλλαγές.",sr:"Koriste se poslednji sačuvani uslovi. Prvo sačuvajte izmene."} as const)[locale]}</p>
+    <label className={ui.confirmFinalize}><input type="checkbox" name="confirm_finalize" value="yes" required/>
+     {({bg:"Потвърждавам финализирането на запазената оферта",en:"I confirm finalizing the saved quotation",el:"Επιβεβαιώνω την οριστικοποίηση της αποθηκευμένης προσφοράς",sr:"Potvrđujem završavanje sačuvane ponude"} as const)[locale]}
+    </label>
+    <button className={ui.secondary}>{t("Завърши офертата")}</button>
+   </form>}
   </>}
 
  </main></AdminFrame>;
