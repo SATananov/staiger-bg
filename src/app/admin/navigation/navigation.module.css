@@ -102,3 +102,20 @@
 @media (max-width:820px) {
  .item,.group summary { min-height:44px; }
 }
+
+/* Navigation hierarchy and current location */
+.item { min-height:38px; }
+.item[aria-current="page"] { border-left-color:#e32b36; background:#ffffff20; }
+.item:hover { background:#ffffff12; }
+.group[data-current="true"] > summary { color:#fff; }
+.group { padding:3px 0; }
+.group .rows { padding-left:9px; }
+.star:hover { color:#ffdc81; }
+
+/* Current location remains visible in expanded and compact navigation. */
+.item[aria-current="page"] { background:#e4edf7; color:#082d58; border-left:4px solid #d92332; font-weight:800; }
+.item[aria-current="page"] .icon { color:#082d58; background:#c9dced; box-shadow:none; }
+.item[aria-current="page"]:hover { background:#f0f5fb; }
+.group[data-current="true"] > summary { background:#ffffff19; box-shadow:inset 3px 0 #e32b36; }
+.group[data-current="true"] > summary strong { color:#fff; font-weight:800; }
+.star[aria-pressed="true"] { color:#ffdc81; }

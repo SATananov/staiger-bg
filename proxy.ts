@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { parseStaffLocale, STAFF_LOCALE_COOKIE } from "@/lib/admin/staff-locale";
 
 export async function proxy(request: NextRequest) {
+  request.headers.set("x-staiger-admin-path", request.nextUrl.pathname);
   let response = NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -38,5 +39,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/auth/confirm"],
+  matcher: ["/admin/:path*", "/api/:path*", "/auth/confirm"],
 };

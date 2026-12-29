@@ -1,3 +1,4 @@
+import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {dashboardAllowed,requireDashboardAccess} from "@/app/admin/staff/dashboard-access-check";
 import {DailyDashboard} from "./ui/daily-dashboard";
 import { Suspense } from "react";
@@ -83,6 +84,11 @@ export default async function AdminHomePage({ searchParams }: { searchParams: Pr
     if (access.reason === "not_staff") redirect("/admin/denied");
     if (access.reason === "mfa_required") redirect(`/admin/mfa${languageQuery}`);
     if (access.reason === "unavailable") redirect("/admin/unavailable");
+    if(access.reason==="forbidden"){
+      const client=await createSupabaseServerClient();
+      const {data}=await client.rpc("staff_photo_only_current");
+      if(data===true)redirect("/admin/workspace/photo-intake");
+    }
     const registry = await getStaffAccess("registry:read");
     if (registry.ok) redirect("/admin/workspace/register");
     return <AdminFrame><section className={styles.section}><StatePanel state="permission_denied" /></section></AdminFrame>;

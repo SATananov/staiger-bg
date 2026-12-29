@@ -25,3 +25,10 @@
 .actions{justify-content:flex-start}
 .outline:focus-visible,.search button:focus-visible{outline:2px solid #b31b31;outline-offset:3px}
 @media(max-width:600px){.search button{width:100%}.photo{height:180px}}
+
+.search label{min-width:145px;flex:0 1 auto;font-size:.9rem}
+.search label:first-child{flex:1 1 230px}
+.search select{border:1px solid #bccbd8;border-radius:7px;padding:.7rem;font:inherit;background:#fff;color:#173652;min-height:42px}
+.search select:focus-visible{outline:2px solid #b31b31;outline-offset:3px}
+.search button:hover,.search .outline:hover{background:#a91c30;color:#fff}
+@media(max-width:600px){.search label{flex:1 1 100%}}

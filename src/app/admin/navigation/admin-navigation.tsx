@@ -1,9 +1,10 @@
 "use client";
 import Link from "next/link";
-import {useEffect,useMemo,useRef,useState} from "react";
+import {activeNavigationPath,shortNavigationLabel} from "@/lib/admin/navigation-location";
+import {useEffect,useRef,useState} from "react";
 import {useAdminLocale} from "@/lib/admin/admin-locale-context";
-import {visibleAdminNavigation,type AdminNavItem} from "@/lib/admin/phase07-navigation";
-import {type StaffRole} from "@/lib/admin/permissions";
+import {type AdminNavItem,type AdminNavGroup} from "@/lib/admin/phase07-navigation";
+import {NavigationPriorities} from "./priorities";
 import {NavIcon,navIconFor} from "./icons";
 import ui from "./navigation.module.css";
 
@@ -55,34 +56,31 @@ const moreDescriptions:Record<string,readonly [string,string,string,string]>={
 };
 const general:readonly [string,string,string,string]=["Отвори секцията","Open section","Άνοιγμα ενότητας","Otvori sekciju"];
 const localeIndex={bg:0,en:1,el:2,sr:3} as const;
-const quickPaths=["/admin","/admin/workspace/rental-requests","/admin/workspace/availability","/admin/workspace/services/requests","/admin/workspace/client-quotes"];
+const quickPaths=["/admin"];
 const normalize=(s:string)=>s.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
 
-export function AdminNavigation({roles,pathname,email,onToggle,onNavigate,onOpen,onClose}:{
- roles:readonly StaffRole[];pathname:string;email:string;
+export function AdminNavigation({groups,photoOnly=false,pathname,email,onToggle,onNavigate,onOpen,onClose}:{
+ groups:readonly AdminNavGroup[];photoOnly?:boolean;pathname:string;email:string;
  onToggle:()=>void;onNavigate:()=>void;onOpen:()=>void;onClose:()=>void;
 }){
  const {locale,t}=useAdminLocale(),c=copy[locale];
  const groupIcons:Record<string,string>={"Табло":"dashboard","Оперативни запитвания":"inbox","Машини":"machine","Бизнес дейности":"document","Документи и медии":"image","Деловодство":"document","Уебсайт":"globe","Наследен каталог":"archive","Системна администрация":"settings"};
- const labelFor=(label:string)=>label==="Чернови"?({bg:"Чернови",en:"Drafts",el:"Πρόχειρα",sr:"Nacrti"} as const)[locale]:t(label);
+ const labelFor=(label:string)=>label==="Чернови"?({bg:"Чернови",en:"Drafts",el:"Πρόχειρα",sr:"Nacrti"} as const)[locale]:shortNavigationLabel(label,locale,t);
  const input=useRef<HTMLInputElement>(null);
  const [query,setQuery]=useState(""),[favorites,setFavorites]=useState<string[]>([]);
  const storageKey="staiger-admin-favorites:"+email.toLowerCase();
- const groups=useMemo(()=>{
-  const base=visibleAdminNavigation(roles);
-  return base;
- },[roles]);
+
  const items=groups.flatMap(g=>g.items);
  const byPath=new Map(items.map(i=>[i.href,i]));
- const quick=quickPaths.flatMap(p=>byPath.has(p)?[byPath.get(p)!]:[]);
- const saved=favorites.flatMap(p=>byPath.has(p)&&!quickPaths.includes(p)?[byPath.get(p)!]:[]);
+ const quick=(photoOnly?["/admin/workspace/photo-intake"]:quickPaths).flatMap(p=>byPath.has(p)?[byPath.get(p)!]:[]);
+ const saved=photoOnly?[]:favorites.flatMap(p=>byPath.has(p)&&!quickPaths.includes(p)?[byPath.get(p)!]:[]);
  const description=(i:AdminNavItem)=>(descriptions[i.href]??moreDescriptions[i.href]??general)[localeIndex[locale]];
  const q=normalize(query);
  const results=q?items.filter(i=>normalize([labelFor(i.label),i.label,i.href,description(i)].join(" ")).includes(q)):[];
- const sections=groups.map(g=>({...g,items:g.items.filter(i=>i.href!=="/admin")})).filter(g=>g.items.length>0);
+ const sections=photoOnly?[]:groups.map(g=>({...g,items:g.items.filter(i=>i.href!=="/admin")})).filter(g=>g.items.length>0);
  const [accordion,setAccordion]=useState<{path:string;group:string|null}|null>(null);
- const currentGroup=sections.find(g=>g.items.some(i=>pathname===i.href||
-   (i.href!=="/admin"&&pathname.startsWith(i.href+"/"))))?.label??null;
+ const activePath=activeNavigationPath(pathname,items.map(i=>i.href));
+ const currentGroup=sections.find(g=>g.items.some(i=>i.href===activePath))?.label??null;
  const openGroup=accordion?.path===pathname?accordion.group:currentGroup;
  function toggleGroup(label:string){
   setAccordion({path:pathname,group:openGroup===label?null:label});
@@ -111,18 +109,15 @@ export function AdminNavigation({roles,pathname,email,onToggle,onNavigate,onOpen
   try{localStorage.setItem(storageKey,JSON.stringify(next));}catch{/* Optional browser preference. */}
  }
  function go(){setQuery("");onNavigate();}
- function active(path:string){
-  const matches=items.filter(i=>pathname===i.href||(i.href!=="/admin"&&pathname.startsWith(i.href+"/")));
-  return matches.sort((a,b)=>b.href.length-a.href.length)[0]?.href===path;
- }
+ function active(path:string){return activePath===path;}
  function row(i:AdminNavItem,short=false){
   const favorite=favorites.includes(i.href);
   return <div key={i.href} className={ui.row}>
-   <Link prefetch={false} href={i.href} onClick={go} aria-current={active(i.href)?"page":undefined} className={ui.item} data-short={short||undefined}>
+   <Link prefetch={false} href={i.href} onClick={go} aria-current={active(i.href)?"page":undefined} className={ui.item} title={description(i)} data-short={short||undefined}>
     <span className={ui.icon}><NavIcon name={navIconFor(i.href)}/></span>
-    <span className={ui.itemText}><strong>{labelFor(i.label)}</strong>{!short&&<small>{description(i)}</small>}</span>
+    <span className={ui.itemText}><strong>{labelFor(i.label)}</strong></span>
    </Link>
-   {!quickPaths.includes(i.href)&&<button type="button" className={ui.star} aria-pressed={favorite} aria-label={(favorite?c.remove:c.add)+": "+labelFor(i.label)} title={favorite?c.remove:c.add} onClick={()=>star(i.href)}>
+   {!photoOnly&&!quickPaths.includes(i.href)&&<button type="button" className={ui.star} aria-pressed={favorite} aria-label={(favorite?c.remove:c.add)+": "+labelFor(i.label)} title={favorite?c.remove:c.add} onClick={()=>star(i.href)}>
     <NavIcon name="star" filled={favorite}/>
    </button>}
   </div>;
@@ -135,14 +130,15 @@ export function AdminNavigation({roles,pathname,email,onToggle,onNavigate,onOpen
    </div>
    <label className={ui.search}><NavIcon name="search"/><input ref={input} value={query} onChange={e=>setQuery(e.target.value)} placeholder={c.search} aria-label={c.search}/></label>
    {q?<section className={ui.section}><h2>{c.results}</h2>{results.length?results.map(i=>row(i)):<p className={ui.empty}>{c.empty}</p>}</section>:<>
-    <section className={ui.section}><h2>{c.quick}</h2><div className={ui.rows}>{quick.map(i=>row(i,true))}</div></section>
+    {!photoOnly&&<NavigationPriorities pathname={pathname} allowedPaths={items.map(i=>i.href).join("|")}/>}
+    {quick.length>0&&<section className={ui.section}><h2>{c.quick}</h2><div className={ui.rows}>{quick.map(i=>row(i,true))}</div></section>}
     {saved.length>0&&<section className={ui.section}><h2>{c.favorites}</h2><div className={ui.rows}>{saved.map(i=>row(i,true))}</div></section>}
-    <section className={ui.section}><h2>{c.all}</h2>
+    {sections.length>0&&<section className={ui.section}><h2>{c.all}</h2>
      {sections.map(g=><details className={ui.group} key={g.label} open={openGroup===g.label} data-current={g.items.some(i=>active(i.href))||undefined}>
-      <summary onClick={e=>{e.preventDefault();toggleGroup(g.label);}}><span className={ui.icon}><NavIcon name={groupIcons[g.label]??"folder"}/></span><strong>{t(g.label)}</strong><span className={ui.chevron}><NavIcon name="chevron"/></span></summary>
+      <summary aria-label={labelFor(g.label)} onClick={e=>{e.preventDefault();toggleGroup(g.label);}}><span className={ui.icon}><NavIcon name={groupIcons[g.label]??"folder"}/></span><strong>{labelFor(g.label)}</strong><span className={ui.chevron}><NavIcon name="chevron"/></span></summary>
       <div className={ui.rows}>{g.items.map(i=>row(i))}</div>
      </details>)}
-    </section>
+    </section>}
    </>}
   </div>
   <div className={ui.rail}>

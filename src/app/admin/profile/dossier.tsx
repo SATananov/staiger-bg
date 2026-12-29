@@ -1,3 +1,4 @@
+import {PhotoOnlyPanel} from "../staff/photo-only-panel";
 import {SystemAccessPanel} from "../staff/system-access-panel";
 import {DashboardAccessPanel} from "../staff/dashboard-access-panel";
 import {PagesAccessPanel} from "../staff/pages-access-panel";
@@ -81,7 +82,8 @@ export async function EmployeeDossier({staff,target,params,self}:{staff:StaffCon
         </div>}
         {tab==="rights"&&!row.is_system_admin&&<>
           <RightsWorkspace initial={["site","rental","calendar","service","quote","customer","machine","document","registry","email","inquiries","notifications","settings","pages","dashboard","system"].find(key=>typeof params[key+"Result"]==="string")??"general"}
-            general={<RightsPanel row={{...row, display_name:name}} self={self}/>}
+            general={<><RightsPanel row={{...row, display_name:name}} self={self}/>
+              {!self&&row.roles.length===1&&row.roles[0]==="employee"&&<PhotoOnlyPanel staff={staff} target={target} result={params.photoOnlyResult}/>}</>}
             modules={!self&&staff.roles.includes("owner")&&!row.roles.includes("owner")?[
             {id:"site",label:"Уебсайт",content:<SiteAccessPanel staff={staff} target={target} result={params.siteResult}/>},
             {id:"rental",label:"Запитвания за наем",content:<RentalAccessPanel staff={staff} target={target} result={params.rentalResult}/>},

@@ -20,6 +20,8 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
   { label: "Машини", items: [
     { label: "Под наем", href: "/admin/workspace/rentals", permission: "admin:read" },
     { label: "Всички машини", href: "/admin/workspace/machines", permission: "admin:read" },
+    { label: "Галерии на машините", href: "/admin/workspace/machine-photos", permission: "content:draft" },
+    { label: "Предложения за снимки", href: "/admin/workspace/photo-intake", permission: "presence:touch" },
     { label: "Продажба", href: "/admin/workspace/sales", permission: "admin:read" },
     { label: "Чернови", href: "/admin/workspace/machine-drafts", permission: "content:draft" },
     { label: "Категории и спецификации", href: "/admin/workspace/categories", permission: "admin:read" },
@@ -105,7 +107,7 @@ export const LEGACY_VIEWS: readonly LegacyView[] = [
 export function visibleAdminNavigation(roles: readonly StaffRole[]): AdminNavGroup[] {
   return ADMIN_NAV_GROUPS.map((group) => ({
     ...group,
-    items: group.items.filter((item) => (!item.permission || hasPermission(roles, item.permission)) && (!item.ownerOnly || roles.includes("owner"))),
+    items: group.items.filter(item => !/^\/admin\/legacy(?:\/|$)/.test(item.href) /* STAIGER_HIDE_LEGACY */).filter((item) => (!item.permission || hasPermission(roles, item.permission)) && (!item.ownerOnly || roles.includes("owner"))),
   })).filter((group) => group.items.length > 0);
 }
 

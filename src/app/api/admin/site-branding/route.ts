@@ -3,7 +3,7 @@ import {readFile} from "node:fs/promises";
 import {join} from "node:path";
 import {NextResponse,type NextRequest} from "next/server";
 import sharp from "sharp";
-import {requireRequestAccess} from "@/lib/admin/access";
+import {requireRequestAccess,type StaffContext} from "@/lib/admin/access";
 import {createSupabaseServiceClient} from "@/lib/supabase/service";
 import {validBranding} from "@/lib/site-branding/branding";
 export const runtime="nodejs";
@@ -11,12 +11,18 @@ export const dynamic="force-dynamic";
 const headers={"Cache-Control":"private, no-store",Vary:"Cookie","X-Content-Type-Options":"nosniff"};
 const fail=(error:string,status=400)=>NextResponse.json({error},{status,headers});
 function sameOrigin(r:NextRequest){return r.headers.get("origin")===r.nextUrl.origin&&r.headers.get("sec-fetch-site")!=="cross-site";}
+async function brandingAllowed(staff:StaffContext, action:"read"|"edit"|"publish") {
+ const keys=action==="read"?["site.branding.read"]:["site.branding.read","site.branding."+action];
+ const results=await Promise.all(keys.map(p_key=>staff.client.rpc("staff_v6_site_check",{p_key})));
+ return results.every(({data,error})=>!error&&data===true);
+}
 const validKey=(v:unknown)=>v===null||(typeof v==="string"&&/^branding\/[0-9a-f-]{36}\.webp$/.test(v));
 export async function POST(request:NextRequest){
  if(!sameOrigin(request))return fail("forbidden",403);
  if(Number(request.headers.get("content-length")??0)>5*1024*1024)return fail("too_large",413);
  const access=await requireRequestAccess("content:draft");
  if(!access.ok)return fail("forbidden",access.status);
+ if(!await brandingAllowed(access.context,"edit"))return fail("forbidden",403);
  try{
   if(request.headers.get("content-type")?.split(";")[0]?.trim()==="application/json"){
    const body=await request.json() as {action?:string};
@@ -50,13 +56,15 @@ export async function PUT(request:NextRequest){
  const permission="content:draft";
  const access=await requireRequestAccess(permission);
  if(!access.ok)return fail("forbidden",access.status);
+ if(!await brandingAllowed(access.context,"read"))return fail("forbidden",403);
  try{
   const body=await request.json() as {action?:string;version?:number;content?:{settings:unknown;logoKey:unknown}};
   if(!["save","publish"].includes(body.action??"")||!Number.isSafeInteger(body.version)||Number(body.version)<0)return fail("invalid");
   if(body.action==="publish"){
+   if(!await brandingAllowed(access.context,"publish"))return fail("forbidden",403);
    const publish=await requireRequestAccess("content:publish");
    if(!publish.ok)return fail("forbidden",publish.status);
-  }else if(!body.content||!validBranding(body.content.settings)||!validKey(body.content.logoKey)||
+  }else if(!await brandingAllowed(access.context,"edit")||!body.content||!validBranding(body.content.settings)||!validKey(body.content.logoKey)||
    (body.content.settings.enabled&&!body.content.logoKey))return fail("invalid");
   if(body.action==="save"&&body.content?.logoKey){
    const {data,error}=await createSupabaseServiceClient().storage.from("site-showcase").download(String(body.content.logoKey));

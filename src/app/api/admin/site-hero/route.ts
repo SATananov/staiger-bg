@@ -1,7 +1,7 @@
 import {randomUUID} from "node:crypto";
 import {NextResponse,type NextRequest} from "next/server";
 import sharp from "sharp";
-import {requireRequestAccess} from "@/lib/admin/access";
+import {requireRequestAccess,type StaffContext} from "@/lib/admin/access";
 import {createSupabaseServiceClient} from "@/lib/supabase/service";
 import {heroImageKey,validHero} from "@/lib/site-content/hero-content";
 import {revalidatePath} from "next/cache";
@@ -12,9 +12,15 @@ const headers={"Cache-Control":"private, no-store",Vary:"Cookie","X-Content-Type
 const fail=(error:string,status=400)=>NextResponse.json({error},{status,headers});
 const sameOrigin=(r:NextRequest)=>r.headers.get("origin")===r.nextUrl.origin &&
  !["cross-site","none"].includes(r.headers.get("sec-fetch-site")??"");
+async function heroAllowed(staff:StaffContext, action:"read"|"edit"|"publish") {
+ const keys=action==="read"?["site.hero.read"]:["site.hero.read","site.hero."+action];
+ const results=await Promise.all(keys.map(p_key=>staff.client.rpc("staff_v6_site_check",{p_key})));
+ return results.every(({data,error})=>!error&&data===true);
+}
 export async function GET(request:NextRequest){
  const access=await requireRequestAccess("content:draft");
  if(!access.ok)return fail("forbidden",access.status);
+ if(!await heroAllowed(access.context,"read"))return fail("forbidden",403);
  const key=request.nextUrl.searchParams.get("key");
  if(!key||!heroImageKey.test(key))return fail("invalid");
  try{
@@ -27,6 +33,7 @@ export async function POST(request:NextRequest){
  if(!sameOrigin(request))return fail("forbidden",403);
  const access=await requireRequestAccess("content:draft");
  if(!access.ok)return fail("forbidden",access.status);
+ if(!await heroAllowed(access.context,"edit"))return fail("forbidden",403);
  if(Number(request.headers.get("content-length")??0)>9*1024*1024)return fail("too_large",413);
  try{
   const file=(await request.formData()).get("file");
@@ -48,6 +55,7 @@ export async function PUT(request:NextRequest){
   if(!["save","publish","restore"].includes(body.action??"")||!Number.isSafeInteger(body.version)||Number(body.version)<0)return fail("invalid");
   const access=await requireRequestAccess(body.action==="publish"||body.action==="restore"?"content:publish":"content:draft");
   if(!access.ok)return fail("forbidden",access.status);
+  if(!await heroAllowed(access.context,body.action==="save"?"edit":"publish"))return fail("forbidden",403);
   if(body.action==="save"&&!validHero(body.content))return fail("invalid");
   if(body.action==="restore"&&(!Number.isSafeInteger(body.restoreVersion)||Number(body.restoreVersion)<1))return fail("invalid");
   const {data,error}=await access.context.client.rpc("site_hero_admin",{p_action:body.action,p_version:body.version,

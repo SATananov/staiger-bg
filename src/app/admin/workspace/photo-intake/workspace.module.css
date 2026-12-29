@@ -1,0 +1,6 @@
+.panel{background:white;border:1px solid #d5dfe8;border-radius:12px;padding:1.2rem;margin:1rem 0;color:#173652}
+.form{display:grid;gap:1rem;max-width:650px}.form label{display:grid;gap:.4rem;font-weight:650}
+.form input,.form textarea{padding:.7rem;border:1px solid #bccbd8;border-radius:7px;background:white;color:#173652;font:inherit}
+.panel button{background:#123b60;color:white;border:0;border-radius:7px;padding:.6rem 1rem;margin:.25rem;cursor:pointer;font:inherit}
+.panel button:hover{background:#a91c30}.panel button:disabled{opacity:.55;cursor:default}
+.row{border-top:1px solid #d5dfe8;padding:.8rem 0}

@@ -63,6 +63,8 @@ export async function saveMachineDossier(form: FormData): Promise<void> {
     redirect(machineId ? `/admin/workspace/machines/${machineId}?error=${reason}` : `/admin/workspace/machines?error=${reason}`);
   }
   revalidatePath("/admin/workspace/machines");
+  const photoBatch=clean(form.get("photoBatch"),36);
+  if(!machineId&&uuid.test(photoBatch)) redirect(`/admin/workspace/photo-intake/review/${photoBatch}?machine=${data[0].machine_id}`);
   if (!machineId && form.get("afterSave") === "gallery") redirect(`/admin/workspace/machines/${data[0].machine_id}?saved=1&tab=gallery`);
   redirect(`/admin/workspace/machines/${data[0].machine_id}?saved=1`);
 }

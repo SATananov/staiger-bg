@@ -15,7 +15,7 @@ const labels={
  el:{catalog:"Κατάλογος",profile:"Προφίλ",myProfile:"Το προφίλ μου",security:"Ασφάλεια",logout:"Έξοδος"},
  sr:{catalog:"Pogledaj katalog",profile:"Profil",myProfile:"Moj profil",security:"Bezbednost",logout:"Odjava"}
 };
-export function HeaderTools({email,roles,isSystemAdmin,reminders}:{email:string;roles:StaffRole[];isSystemAdmin:boolean;reminders:boolean}){
+export function HeaderTools({email,roles,isSystemAdmin,photoOnly=false,reminders}:{email:string;roles:StaffRole[];isSystemAdmin:boolean;photoOnly?:boolean;reminders:boolean}){
  const {locale,t,changeLocale,saving,failed}=useAdminLocale();
  const menu=useRef<HTMLDetailsElement>(null);
  const l=labels[locale];
@@ -30,7 +30,7 @@ export function HeaderTools({email,roles,isSystemAdmin,reminders}:{email:string;
  return <div className={styles.tools}>
   {language(styles.desktopLanguage)}
   {failed&&<span role="alert">{t("Опитайте отново.")}</span>}
-  {roles.length>0&&<div className={styles.notifications}><WorkReminders showCount={reminders}/></div>}
+  {roles.length>0&&!photoOnly&&<div className={styles.notifications}><WorkReminders showCount={reminders}/></div>}
   <div className={styles.catalog}>{catalog}</div>
   <details ref={menu} className={styles.profile}>
    <summary><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>{l.profile}</span><span aria-hidden="true">▾</span></summary>
