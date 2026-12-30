@@ -58,11 +58,11 @@ export function AboutEditor({initial,version,photos,canPublish,hasDraft}:{initia
   "/api/admin/site-about-photo?slot="+s+"&variant="+(st.draft?"draft":"published")+"&v="+st.version:fallback[s];}
  const src=slot?photoSrc(slot):selected<0?"/images/about-editorial/about-diverse-hero.webp":null;
  return <div className={ui.editor}>
-  <header className={ui.bar}><div><h2>Визуален редактор · За нас</h2><small>Текстове v{version} · Снимките се публикуват отделно</small></div>
-   <div className={ui.actions}><button type="submit" form="about-text" disabled={busy}>Запази текстовете</button>
+  <header className={ui.bar}><div><h2>Редактиране на съдържанието</h2></div>
+   <div className={ui.actions}><button type="submit" form="about-text" disabled={busy}>Запази</button>
     {canPublish&&<form action={sitePageAction}><input type="hidden" name="action" value="publish"/>
      <input type="hidden" name="slug" value="about"/><input type="hidden" name="version" value={version}/>
-     <button disabled={!hasDraft||dirty||busy}>Публикувай текстовете</button></form>}
+     <button disabled={!hasDraft||dirty||busy}>Публикувай</button></form>}
    </div>
   </header>
   {message&&<p role="status">{message}</p>}

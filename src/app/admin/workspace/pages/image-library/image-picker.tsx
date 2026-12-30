@@ -43,8 +43,8 @@ export function BulgarianFileInput(props:InputHTMLAttributes<HTMLInputElement>){
   }}/>
  </span>;
 }
-export function ImagePicker({onSelect,canDelete=false,currentSrc,scope,disabled=false}:{
- onSelect?:(file:File)=>void|Promise<void>;canDelete?:boolean;currentSrc?:string|null;scope?:string;disabled?:boolean
+export function ImagePicker({onSelect,canDelete=false,currentSrc,scope,disabled=false,standalone=false}:{
+ onSelect?:(file:File)=>void|Promise<void>;canDelete?:boolean;currentSrc?:string|null;scope?:string;disabled?:boolean;standalone?:boolean
 }){
  const previewRef=useRef<HTMLDialogElement>(null);
  const [preview,setPreview]=useState<{url:string;title:string}|null>(null);
@@ -110,12 +110,13 @@ export function ImagePicker({onSelect,canDelete=false,currentSrc,scope,disabled=
   catch{setMessage("Снимката от проекта не можа да се зареди.");}
   finally{setBusy(false);}
  }
- const q=query.toLocaleLowerCase("bg");
+ const UploadContainer=standalone?"details":"div";
+ const q=query.trim().toLocaleLowerCase("bg");
  const rows=tab==="library"?assets.filter(a=>!onlyScope||!scope||a.scope===scope).map(a=>({id:a.id,title:a.title,url:assetUrl(a.id)})):
   projectImages.map(p=>({id:p,title:titleFor(p),url:p}));
- return <section className={styles.root}>
-  <button type="button" className={styles.toggle} onClick={()=>setOpen(!open)} aria-expanded={open}>
-   {open?"Затвори библиотеката":"Избери от библиотеката"}</button>
+ return <section className={standalone?`${styles.root} ${styles.standalone}`:styles.root}>
+  {!standalone&&<button type="button" className={styles.toggle} onClick={()=>setOpen(!open)} aria-expanded={open}>
+   {open?"Затвори библиотеката":"Избери от библиотеката"}</button>}
   <dialog ref={previewRef} className={styles.dialog} onClose={()=>setPreview(null)}>
    {preview&&<><strong>{preview.title}</strong>
     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -124,14 +125,31 @@ export function ImagePicker({onSelect,canDelete=false,currentSrc,scope,disabled=
    <button type="button" onClick={()=>previewRef.current?.close()}>Затвори прегледа</button>
   </dialog>
   {open&&<div className={styles.body}>
-   <p className={styles.help}>За да поставите снимка на сайта, отворете редактора на съответната страница, изберете блока и натиснете „Използвай като чернова“.</p>
+   {!standalone&&<p className={styles.help}>За да поставите снимка на сайта, отворете редактора на съответната страница, изберете блока и натиснете „Използвай като чернова“.</p>}
    <div className={styles.tabs}>
     <button type="button" aria-pressed={tab==="library"} onClick={()=>setTab("library")}>Моята библиотека</button>
     <button type="button" aria-pressed={tab==="project"} onClick={()=>setTab("project")}>Снимки от проекта</button>
    </div>
    {tab==="library"&&scope&&<label><span><input type="checkbox" checked={onlyScope} onChange={e=>setOnlyScope(e.target.checked)}/> Само варианти за този блок</span></label>}
+   <div className={standalone?styles.libraryTools:undefined}>
    <label>Търси снимка<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Име на снимка"/></label>
    {tab==="library"&&!loaded&&<p>Зареждане на библиотеката…</p>}
+   <UploadContainer className={standalone?styles.uploadDetails:undefined}>
+    {standalone&&<summary>Добави снимка</summary>}
+   <div className={styles.upload}>
+    <label>Име на снимката<input maxLength={160} value={title} onChange={e=>setTitle(e.target.value)}/></label>
+    <label>Нова снимка<BulgarianFileInput accept="image/jpeg,image/png,image/webp" onChange={e=>setFile(e.target.files?.[0]??null)}/></label>
+    <button type="button" disabled={busy||!file||!title.trim()} onClick={()=>void save(file,title)}>Запази в библиотеката</button>
+    {currentSrc&&<button type="button" disabled={busy||!title.trim()} onClick={()=>void saveCurrent()}>Запази текущата снимка в библиотеката</button>}
+    <small>JPG, PNG или WebP до 8 MB. Снимките се пазят за повторно използване.</small>
+   </div>
+   </UploadContainer>
+   </div>
+   {standalone&&<p className={styles.resultCount} role="status">
+    Намерени снимки · {rows.filter(a=>a.title.toLocaleLowerCase("bg").includes(q)).length}
+   </p>}
+   {standalone&&q&&!rows.some(a=>a.title.toLocaleLowerCase("bg").includes(q))&&
+    <p>Няма снимки с това име. Опитайте друго търсене.</p>}
    <div className={styles.grid}>{rows.filter(a=>a.title.toLocaleLowerCase("bg").includes(q)).map(a=>
     <article key={a.id} className={styles.card}>
      <button type="button" className={styles.zoom} onClick={()=>{setPreview({url:a.url,title:a.title});previewRef.current?.showModal();}}>
@@ -146,13 +164,6 @@ export function ImagePicker({onSelect,canDelete=false,currentSrc,scope,disabled=
     </div>
 </article>)}</div>
    {tab==="library"&&loaded&&!assets.length&&<p>Все още няма качени снимки.</p>}
-   <div className={styles.upload}>
-    <label>Име на снимката<input maxLength={160} value={title} onChange={e=>setTitle(e.target.value)}/></label>
-    <label>Нова снимка<BulgarianFileInput accept="image/jpeg,image/png,image/webp" onChange={e=>setFile(e.target.files?.[0]??null)}/></label>
-    <button type="button" disabled={busy||!file||!title.trim()} onClick={()=>void save(file,title)}>Запази в библиотеката</button>
-    {currentSrc&&<button type="button" disabled={busy||!title.trim()} onClick={()=>void saveCurrent()}>Запази текущата снимка в библиотеката</button>}
-    <small>JPG, PNG или WebP до 8 MB. Снимките се пазят за повторно използване.</small>
-   </div>
    {message&&<p role="status">{message}</p>}
   </div>}
  </section>;

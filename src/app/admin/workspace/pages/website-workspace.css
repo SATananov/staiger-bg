@@ -6,8 +6,7 @@
  color:var(--web-ink);
  background:linear-gradient(180deg,#edf2f6 0%,#e7edf3 100%);
 }
-.staiger-website-workspace #admin-main a[href="/admin/workspace/pages"],
-.staiger-website-workspace #admin-main a[href="/admin/workspace/pages/about"]{
+.staiger-website-workspace #admin-main a[href="/admin/workspace/pages"]{
  display:inline-flex;align-items:center;justify-content:center;gap:7px;
  width:fit-content;max-width:100%;padding:9px 14px;
  border:1px solid #aebfce;border-left:3px solid var(--web-red);
@@ -15,8 +14,7 @@
  font:inherit;font-weight:700;text-decoration:none;line-height:1.35;
  box-shadow:0 2px 6px #123b590c;
 }
-.staiger-website-workspace #admin-main a[href="/admin/workspace/pages"]:hover,
-.staiger-website-workspace #admin-main a[href="/admin/workspace/pages/about"]:hover{
+.staiger-website-workspace #admin-main a[href="/admin/workspace/pages"]:hover{
  background:var(--web-navy);color:#fff;border-color:var(--web-navy);border-left-color:var(--web-red);
 }
 .staiger-website-workspace #admin-main > h1{

@@ -2,7 +2,7 @@
 import {useEffect,useState} from "react";
 import {createPortal} from "react-dom";
 import {usePathname} from "next/navigation";
-import {sectionForPath,validBranding,type BrandingSettings} from "./branding";
+import {sectionForPath,validBranding,brandingPlacement,type BrandingSettings} from "./branding";
 
 type Frame={id:number;left:number;top:number;width:number;height:number;clip:string};
 export function PublicBranding(){
@@ -61,11 +61,7 @@ export function PublicBranding(){
  const section=sectionForPath(path);
  if(!config?.settings.enabled||!section||!config.settings.sections.includes(section)||typeof document==="undefined")return null;
  const s=config.settings;
- const placement=s.position==="center"?{left:"50%",top:"50%",transform:"translate(-50%,-50%)"}:{
-  ...(s.position.endsWith("left")?{left:s.margin+"%"}:{right:s.margin+"%"}),
-  ...(s.position.startsWith("top")?{top:s.margin+"%"}:{bottom:s.margin+"%"})
- };
- return createPortal(<div data-public-branding="" aria-hidden="true" style={{pointerEvents:"none"}}>
+ const placement=brandingPlacement(s); return createPortal(<div data-public-branding="" aria-hidden="true" style={{pointerEvents:"none"}}>
   {frames.map(f=><div key={f.id} style={{position:"fixed",pointerEvents:"none",zIndex:1,left:f.left,top:f.top,width:f.width,height:f.height,clipPath:f.clip,overflow:"hidden"}}>
    {/* eslint-disable-next-line @next/next/no-img-element */}
    <img src={"/api/site-branding/logo?v="+config.version} alt="" style={{position:"absolute",width:s.size+"%",height:"auto",maxHeight:"35%",objectFit:"contain",opacity:s.opacity/100,...placement}}/>

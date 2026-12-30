@@ -17,7 +17,7 @@ export function HeroEditor({initial,defaults,canPublish}:{initial:HeroRecord;def
  const [doc,setDoc]=useState<HeroDocument>(initial.draft??initial.published??defaults);
  const [slide,setSlide]=useState<HeroSection>("sales"),[locale,setLocale]=useState<Locale>("bg");
  const [device,setDevice]=useState<"desktop"|"mobile">("desktop");
- const [selected,setSelected]=useState<"hero"|HomeBlock>("hero");
+ const [mode,setMode]=useState<"slides"|"layout"|"history">("slides");
  const [drag,setDrag]=useState<HomeBlock|null>(null);
  const [details,setDetails]=useState<"text"|"image"|"history"|null>("text");
  const [busy,setBusy]=useState(false),[message,setMessage]=useState("");
@@ -65,91 +65,169 @@ export function HeroEditor({initial,defaults,canPublish}:{initial:HeroRecord;def
   const next=order.filter(k=>k!==key);next.splice(to,0,key);
   setDoc(old=>({...old,sectionOrder:next}));
  }
- function selectBlock(key:HomeBlock){
-  setSelected(key);
-  if(key==="sales"||key==="rentals"){setSlide(key);setDetails("text");}
- }
- function toggle(part:"text"|"image"|"history"){setDetails(old=>old===part?null:part);}
+
  return <div className={ui.editor}>
   <header className={ui.toolbar}>
-   <div><h2>Визуален редактор · Начало</h2><small>Версия {record.version} · {dirty?"Незапазени промени":"Запазено"}</small></div>
+   <div><h2>Редактиране на съдържанието</h2>{dirty&&<small>Незапазени промени</small>}</div>
    <div className={ui.controls}>
-    <button type="button" disabled={busy} onClick={()=>void action("save")}>Запази чернова</button>
-    {canPublish&&<button type="button" className={ui.primary} disabled={busy||dirty||!record.draft} onClick={()=>void action("publish")}>Публикувай</button>}
+    <button type="button" disabled={busy||!dirty}
+     onClick={()=>void action("save")}>Запази</button>
+    {canPublish&&<button type="button" className={ui.primary}
+     disabled={busy||dirty||!record.draft}
+     onClick={()=>void action("publish")}>Публикувай</button>}
    </div>
   </header>
+
+  <nav className={ui.controls} aria-label="Начална страница">
+   <button type="button" aria-pressed={mode==="slides"}
+    onClick={()=>setMode("slides")}>Слайдер</button>
+   <button type="button" aria-pressed={mode==="layout"}
+    onClick={()=>setMode("layout")}>Подредба</button>
+   {canPublish&&<button type="button" aria-pressed={mode==="history"}
+    onClick={()=>setMode("history")}>История</button>}
+  </nav>
+
   {message&&<p role="status" className={ui.message}>{message}</p>}
-  <div className={ui.workspace}>
+
+  {mode==="slides"&&<div className={ui.workspace}>
    <section className={ui.canvas}>
-    <div className={ui.canvasHead}><h3>Схема на страницата</h3>
-     <div className={ui.controls}>
-      <button type="button" aria-pressed={device==="desktop"} onClick={()=>setDevice("desktop")}>Компютър</button>
-      <button type="button" aria-pressed={device==="mobile"} onClick={()=>setDevice("mobile")}>Телефон</button>
-     </div>
-    </div>
-    <p className={ui.hint}>Изберете блок за преглед. Влачете дръжката за подредба.</p>
-    <div className={ui.paper} data-device={device}>
-     <div className={ui.nav}>STAIGER <b>BG</b><span>Публична страница</span></div>
-     <button type="button" className={ui.hero} aria-pressed={selected==="hero"} onClick={()=>setSelected("hero")}>
-      {/* The image is decorative in the schematic. */}
-      <Image src={src} width={800} height={420} alt="" unoptimized/>
-      <span><small>{copy.kicker}</small><strong>{copy.title}</strong></span>
-     </button>
-     <div className={ui.finder}>Търсачка · закрепена</div>
-     {order.map((key,i)=><div className={ui.block} key={key}
-       onDragOver={e=>{if(drag&&!busy)e.preventDefault();}}
-       onDrop={e=>{e.preventDefault();if(drag)move(drag,i);setDrag(null);}}>
-       <button type="button" className={ui.grip} draggable={!busy} aria-label={"Влачи · "+blockNames[key]}
-        onDragStart={e=>{setDrag(key);e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",key);}}
-        onDragEnd={()=>setDrag(null)}>⠿</button>
-       <button type="button" className={ui.blockSelect} aria-pressed={selected===key} onClick={()=>selectBlock(key)}>
-        <span className={ui.mini} aria-hidden="true"><i/><i/><i/></span>{blockNames[key]}
-       </button>
-       <div className={ui.arrows}>
-        <button type="button" disabled={busy||i===0} aria-label={"Нагоре · "+blockNames[key]} onClick={()=>move(key,i-1)}>↑</button>
-        <button type="button" disabled={busy||i===order.length-1} aria-label={"Надолу · "+blockNames[key]} onClick={()=>move(key,i+1)}>↓</button>
-       </div>
-     </div>)}
-    </div>
-    <button type="button" disabled={busy} onClick={()=>setDoc(old=>({...old,sectionOrder:[...HOME_BLOCKS]}))}>Върни началния ред</button>
+    <h3>Слайдове</h3>
+
+    {HERO_SECTIONS.map(s=>{
+     const image=doc.slides[s].imageKey
+      ?"/api/admin/site-hero?key="+encodeURIComponent(doc.slides[s].imageKey!)
+      :"/images/demo/slides/"+s+".webp";
+
+     return <button type="button" key={s}
+      className={ui.slideCard} aria-pressed={slide===s}
+      disabled={busy}
+      onClick={()=>{setSlide(s);setDetails("text");}}>
+      <Image src={image} alt="" width={96} height={60} unoptimized/>
+      <span>{names[s]}</span>
+     </button>;
+    })}
    </section>
-   <aside className={ui.inspector}>
-    <h3>{selected==="hero"||selected==="sales"||selected==="rentals"?"Слайдер · "+names[slide]:blockNames[selected]}</h3>
-    {selected==="hero"||selected==="sales"||selected==="rentals"?<>
-     {(selected==="sales"||selected==="rentals")&&<small>Редактирате слайда в горната част на началната страница.</small>}
-     <label>Слайд<select value={slide} onChange={e=>{setSlide(e.target.value as HeroSection);setSelected("hero");}}>{HERO_SECTIONS.map(s=><option key={s} value={s}>{names[s]}</option>)}</select></label>
-     <div className={ui.tabs}>
-      <button type="button" aria-expanded={details==="text"} onClick={()=>toggle("text")}>Текстове</button>
-      <button type="button" aria-expanded={details==="image"} onClick={()=>toggle("image")}>Снимка</button><button type="button" aria-expanded={details==="image"} onClick={()=>{setDetails("image");window.dispatchEvent(new Event("open-site-image-library"));}}>От библиотеката</button>
+
+   <section className={ui.inspector}>
+    <h3>{names[slide]}</h3>
+
+    <div className={ui.tabs}>
+     <button type="button" aria-pressed={details==="text"}
+      onClick={()=>setDetails("text")}>Текст</button>
+     <button type="button" aria-pressed={details==="image"}
+      onClick={()=>setDetails("image")}>Снимка</button>
+     <button type="button"
+      onClick={()=>{setDetails("image");window.dispatchEvent(new Event("open-site-image-library"));}}>
+      От библиотеката
+     </button>
+    </div>
+
+    <div className={ui.previewCard}>
+     <div className={ui.controls}>
+      <button type="button" aria-pressed={device==="desktop"}
+       onClick={()=>setDevice("desktop")}>Компютър</button>
+      <button type="button" aria-pressed={device==="mobile"}
+       onClick={()=>setDevice("mobile")}>Телефон</button>
      </div>
-     {details==="text"&&<div className={ui.fields}>
-      <label>Език<select value={locale} onChange={e=>setLocale(e.target.value as Locale)}>{heroLocales.map(l=><option value={l} key={l}>{langs[l]}</option>)}</select></label>
-      {(Object.keys(fields) as (keyof HeroText)[]).map(field=><label key={field}>{fields[field]}
-       {field==="description"?<textarea rows={3} maxLength={1200} value={copy[field]} onChange={e=>changeText(field,e.target.value)}/>:
-        <input maxLength={160} value={copy[field]} onChange={e=>changeText(field,e.target.value)}/>}</label>)}
-     </div>}
-     {details==="image"&&<div className={ui.fields}>
-      <Image src={src} width={600} height={300} alt="Текуща снимка" unoptimized className={ui.photo}/>
-      <ImagePicker onSelect={upload} canDelete={canPublish} currentSrc={src} scope={"home-"+slide} disabled={busy}/>
-    <label className={ui.upload}>Избери снимка<BulgarianFileInput accept="image/jpeg,image/png,image/webp" disabled={busy}
-       onChange={e=>{const f=e.target.files?.[0];if(f)void saveThenUse(f,upload,"home-"+slide);e.target.value="";}}/></label>
-      <small>JPG, PNG или WebP до 8 MB</small>
-      <label>Снимка от друг слайд<select value={current.imageKey??""} onChange={e=>imageKey(e.target.value||null)}>
-       <option value="">Примерна снимка</option>
-       {[...new Set(HERO_SECTIONS.flatMap(s=>doc.slides[s].imageKey?[doc.slides[s].imageKey!]:[]))].map(k=><option key={k} value={k}>{names[HERO_SECTIONS.find(s=>doc.slides[s].imageKey===k)!]}</option>)}
-      </select></label>
-      {current.imageKey&&<button type="button" onClick={()=>imageKey(null)}>Върни примерната снимка</button>}
-     </div>}
-    </>:<p>Този блок може да се премества в схемата. Съдържанието му се управлява в съответната секция на сайта.</p>}
-    {canPublish&&<div className={ui.history}>
-     <button type="button" aria-expanded={details==="history"} onClick={()=>toggle("history")}>История</button>
-     {details==="history"&&(!record.history.length?<p>Все още няма публикации.</p>:record.history.map(h=><div key={h.version}>
-      <small>Версия {h.version} · {new Date(h.publishedAt).toLocaleString("bg-BG")}</small>
-      <button type="button" disabled={busy||dirty} onClick={()=>void action("restore",h.version)}>Възстанови като чернова</button>
-     </div>))}
+     <div className={ui.previewImage} data-device={device}>
+      <Image src={src} alt="Преглед на слайда" width={800} height={420} unoptimized/>
+      <span><small>{copy.kicker}</small><strong>{copy.title}</strong></span>
+     </div>
+    </div>
+
+    {details==="text"&&<div className={ui.fields}>
+     <label>Език
+      <select value={locale} onChange={e=>setLocale(e.target.value as Locale)}>
+       {heroLocales.map(l=><option key={l} value={l}>{langs[l]}</option>)}
+      </select>
+     </label>
+
+     {(Object.keys(fields) as (keyof HeroText)[]).map(field=>
+      <label key={field} className={field==="primary"||field==="secondary"?ui.buttonField:undefined}>{fields[field]}
+       {field==="description"
+        ?<textarea rows={3} maxLength={1200} value={copy[field]}
+          onChange={e=>changeText(field,e.target.value)}/>
+        :<input maxLength={160} value={copy[field]}
+          onChange={e=>changeText(field,e.target.value)}/>}
+      </label>
+     )}
     </div>}
-   </aside>
-  </div>
-  <p className={ui.hint}>Схематичен преглед. Публичният сайт запазва действащата версия до публикуване.</p>
+
+    {details==="image"&&<div className={ui.fields}>
+     <label className={ui.upload}>
+      Избери снимка
+      <BulgarianFileInput accept="image/jpeg,image/png,image/webp" disabled={busy}
+       onChange={e=>{
+        const f=e.target.files?.[0];
+        if(f)void saveThenUse(f,upload,"home-"+slide);
+        e.target.value="";
+       }}/>
+     </label>
+     <small>JPG, PNG или WebP до 8 MB</small>
+     <ImagePicker onSelect={upload} canDelete={canPublish}
+      currentSrc={src} scope={"home-"+slide} disabled={busy}/>
+     <label>Снимка от друг слайд
+      <select value={current.imageKey??""}
+       onChange={e=>imageKey(e.target.value||null)}>
+       <option value="">Примерна снимка</option>
+       {[...new Set(HERO_SECTIONS.flatMap(s=>doc.slides[s].imageKey?[doc.slides[s].imageKey!]:[]))]
+        .map(k=><option key={k} value={k}>
+         {names[HERO_SECTIONS.find(s=>doc.slides[s].imageKey===k)!]}
+        </option>)}
+      </select>
+     </label>
+     {current.imageKey&&<button type="button"
+      onClick={()=>imageKey(null)}>Върни примерната снимка</button>}
+    </div>}
+   </section>
+  </div>}
+
+  {mode==="layout"&&<section className={ui.orderPanel}>
+   <h3>Подредба на страницата</h3>
+   <div className={ui.fixedOrder}><span>Слайдер и търсачка</span><small>Закрепени</small></div>
+   {order.map((key,i)=><div className={ui.block} key={key}
+    onDragOver={e=>{if(drag&&!busy)e.preventDefault();}}
+    onDrop={e=>{e.preventDefault();if(drag)move(drag,i);setDrag(null);}}>
+    <button type="button" className={ui.grip} draggable={!busy}
+     aria-label={"Влачи · "+blockNames[key]}
+     onDragStart={e=>{
+      setDrag(key);
+      e.dataTransfer.effectAllowed="move";
+      e.dataTransfer.setData("text/plain",key);
+     }}
+     onDragEnd={()=>setDrag(null)}>⠿</button>
+    <strong className={ui.blockName}>{i+1}. {blockNames[key]}</strong>
+    <div className={ui.arrows}>
+     <button type="button" disabled={busy||i===0}
+      aria-label={"Нагоре · "+blockNames[key]} onClick={()=>move(key,i-1)}>↑</button>
+     <button type="button" disabled={busy||i===order.length-1}
+      aria-label={"Надолу · "+blockNames[key]} onClick={()=>move(key,i+1)}>↓</button>
+    </div>
+   </div>)}
+   <button type="button" disabled={busy}
+    onClick={async()=>{if(await confirmAction("Да върнем ли началния ред?"))setDoc(old=>({...old,sectionOrder:[...HOME_BLOCKS]}));}}>
+    Възстанови началния ред
+   </button>
+  </section>}
+
+  {mode==="history"&&canPublish&&<section className={ui.historyPanel}>
+   <h3>История на публикациите</h3>
+
+   {!record.history.length?<p>Все още няма публикации.</p>:
+    record.history.map(h=><div className={ui.historyRow} key={h.version}>
+     <div className={ui.historyDate}>
+      <strong>{new Date(h.publishedAt).toLocaleDateString("bg-BG")}</strong>
+      <span>{new Date(h.publishedAt).toLocaleTimeString("bg-BG",{hour:"2-digit",minute:"2-digit"})}</span>
+     </div>
+
+     {h.version===record.publishedVersion&&
+      <span className={ui.liveBadge}>Текуща публикация</span>}
+
+     <button type="button" disabled={busy||dirty}
+      onClick={()=>void action("restore",h.version)}>
+      Възстанови като чернова
+     </button>
+    </div>)}
+  </section>}
  </div>;
 }

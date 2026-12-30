@@ -1,0 +1,16 @@
+.editor{display:grid;gap:14px;color:#143957;max-width:1400px}
+.toolbar,.panel{background:#fff;border:1px solid #cbd9e4;border-radius:12px;padding:16px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:3px solid #cf202e}
+.toolbar h1,.panel h1,.panel h2,.panel h3,.panel p{margin:0}
+.columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.panel,.panel label{display:grid;gap:10px;min-width:0}
+.panel label{gap:5px;font-weight:700}
+.panel input,.panel select,.panel textarea{font:inherit;border:1px solid #aebfce;border-radius:8px;padding:9px;min-width:0;width:100%;box-sizing:border-box}
+.editor button,.editor a{font:inherit;font-weight:700;border-radius:8px;padding:9px 13px;border:1px solid #aebfce;background:#123b60;color:white;cursor:pointer;text-decoration:none;width:fit-content}
+.editor button:disabled{opacity:.5;cursor:default}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.cover{width:100%;height:auto;border-radius:8px}
+@media(max-width:900px){.columns{grid-template-columns:1fr}}
+
+.backLink{display:inline-flex;align-items:center;padding:10px 16px;border:1px solid #aebfce;border-radius:8px;background:#123b60;color:white!important;font-weight:700;text-decoration:none!important}
+.backLink:hover{background:#c92030}

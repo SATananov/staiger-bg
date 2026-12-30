@@ -406,3 +406,209 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* Самостоятелна библиотека */
+.libraryHeading {
+  background: #fff;
+  border: 1px solid #c8d6e1;
+  border-top: 3px solid #cf202e;
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin: 14px 0;
+}
+.libraryHeading h1 {
+  margin: 0;
+  color: #123b60;
+  font-size: clamp(1.5rem, 2.5vw, 2.2rem);
+}
+.standalone {
+  font-size: 15px;
+}
+.standalone .body {
+  margin-top: 0;
+  padding: 16px;
+  background: #fff;
+}
+.standalone .tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.standalone .tabs button {
+  min-height: 42px;
+}
+.standalone .root label,
+.standalone label {
+  min-width: 0;
+}
+.standalone .grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px,100%),1fr));
+  gap: 14px;
+  align-items: stretch;
+  max-height: none;
+}
+.standalone .card {
+  display: grid;
+  grid-template-rows: 165px minmax(24px,auto) 1fr;
+  gap: 10px;
+  padding: 12px;
+}
+.standalone .card .zoom {
+  height: 165px;
+  background: #e4edf3;
+}
+.standalone .card .zoom img {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: contain;
+}
+.standalone .cardActions {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 7px;
+  align-content: end;
+}
+.standalone .cardActions button {
+  min-height: 40px;
+  white-space: normal;
+}
+.standalone .uploadDetails {
+  border: 1px solid #c8d6e1;
+  border-radius: 10px;
+  background: #edf3f7;
+  padding: 12px;
+  margin: 12px 0;
+}
+.standalone .uploadDetails summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #123b60;
+}
+.standalone .uploadDetails .upload {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 10px;
+  align-items: end;
+}
+.standalone .resultCount {
+  color: #506a80;
+  margin: 12px 0;
+}
+@container (max-width: 700px) {
+  .standalone .uploadDetails .upload {
+    grid-template-columns: minmax(0,1fr);
+  }
+}
+@media (max-width: 600px) {
+  .standalone .cardActions {
+    grid-template-columns: minmax(0,1fr);
+  }
+}
+/* Самостоятелна библиотека — търсене и качване */
+.standalone .tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 460px;
+  gap: 8px;
+}
+
+.standalone .tabs button {
+  min-height: 44px;
+}
+
+.standalone .libraryTools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 220px);
+  align-items: end;
+  gap: 12px;
+}
+
+.standalone .libraryTools > label {
+  margin: 0;
+  min-width: 0;
+}
+
+.standalone .libraryTools > label input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+}
+
+.standalone .libraryTools .uploadDetails {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.standalone .libraryTools summary {
+  box-sizing: border-box;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #123b59;
+  border-radius: 8px;
+  background: #123b59;
+  color: white;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.standalone .libraryTools .uploadDetails[open] {
+  grid-column: 1 / -1;
+}
+
+.standalone .libraryTools .uploadDetails[open] summary {
+  justify-content: flex-start;
+}
+
+.standalone .libraryTools .upload {
+  padding: 12px;
+  margin-top: 8px;
+  border: 1px solid #c8d6e1;
+  border-radius: 8px;
+}
+
+@container (max-width: 580px) {
+  .standalone .libraryTools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .standalone .tabs {
+    max-width: none;
+  }
+}
+/* Library final proportions */
+.standalone .libraryTools {
+  grid-template-columns: minmax(0, 500px) minmax(150px, 220px);
+  justify-content: start;
+}
+
+.standalone .card {
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+}
+
+.standalone .card .zoom {
+  height: auto;
+  background: #e4edf3;
+}
+
+.standalone .card .zoom img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 220px;
+  object-fit: contain;
+}
+
+.standalone .cardActions {
+  align-self: end;
+}
+
+@container (max-width: 580px) {
+  .standalone .libraryTools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

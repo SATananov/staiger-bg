@@ -32,3 +32,126 @@
 .editor button:focus-visible,.editor input:focus-visible,.editor select:focus-visible,.editor textarea:focus-visible{
  outline:2px solid #cf202e;outline-offset:2px;
 }
+
+
+/* About layout refinement */
+.editor {
+  min-width: 0;
+  gap: 16px;
+}
+
+.bar {
+  position: static;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.workspace {
+  grid-template-columns: minmax(240px, 30%) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.panel {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #cbd9e4;
+  border-radius: 12px;
+}
+
+.panel h3 {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+}
+
+.panel .card {
+  width: 100%;
+  min-width: 0;
+  min-height: 60px;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  text-align: left;
+}
+
+.card img,
+.card .icon {
+  width: 64px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.card span {
+  overflow-wrap: anywhere;
+}
+
+.panel .card[aria-pressed=true] {
+  background: #123b60;
+  color: #fff;
+  border-color: #123b60;
+  box-shadow: inset 3px 0 #cf202e;
+}
+
+.preview {
+  padding: 12px;
+  gap: 10px;
+  min-width: 0;
+}
+
+.preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 280px;
+  aspect-ratio: 16 / 7;
+  object-fit: cover;
+}
+
+.preview p {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.fields {
+  gap: 12px;
+}
+
+.fields input,
+.fields select,
+.fields textarea {
+  box-sizing: border-box;
+  padding: 10px 12px;
+}
+
+.fields textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+@media (max-width: 850px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bar {
+    align-items: flex-start;
+  }
+}

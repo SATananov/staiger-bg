@@ -1,3 +1,4 @@
+import { pagesAllowed, requirePagesAccess } from "@/app/admin/staff/pages-access-check";
 import {TransportEditor} from "./transport-editor";
 import {ProjectsEditor} from "./projects-editor";
 import {AboutEditor} from "./about-editor";
@@ -23,6 +24,8 @@ export default async function EditPage({params,searchParams}:{params:Promise<{sl
  const {slug}=await params;
  if(!isPageSlug(slug))notFound();
  const staff=await requireStaffPage("content:draft");
+ await requirePagesAccess(staff);
+ const canPublish = hasPermission(staff.roles,"content:publish") && await pagesAllowed(staff,"publish");
  const locale=await getAdminLocale(),t=pageLabels(locale);
  const {data,error}=await staff.client.rpc("admin_site_page",{p_action:"read",p_slug:slug,p_version:null,p_content:null});
  const record=data as {draft?:unknown;published?:unknown;version?:number}|null;
@@ -32,6 +35,33 @@ export default async function EditPage({params,searchParams}:{params:Promise<{sl
  const messages:Record<string,[boolean,string]>={saved:[true,t.saved],published:[true,t.done],conflict:[false,t.conflict],invalid:[false,t.invalid],error:[false,t.error]};
  const feedback=result&&Object.hasOwn(messages,result)?messages[result]:null;
  const available=!error&&typeof version==="number";
+ const canEditPage = await pagesAllowed(staff,"edit");
+
+ if (available && !canEditPage) {
+  return <AdminFrame signedIn staff={staff}>
+   <Link className={styles.secondary} href="/admin/workspace/pages">{t.back}</Link>
+   <h1>{pageNames[locale][slug]}</h1>
+   <section className={styles.section}>
+    <p role="status">{locale==="bg"?"Само за преглед":"Read-only"}</p>
+    {pageLocales.map(loc=><details key={loc} open={loc==="bg"} className={styles.section}>
+     <summary><strong>{languages[loc]}</strong></summary>
+     <h2>{content[loc].title}</h2>
+     <p>{content[loc].lead}</p>
+     {content[loc].sections.map((section,i)=><div key={i}>
+      <h3>{section.heading}</h3>
+      <p>{section.body}</p>
+     </div>)}
+    </details>)}
+   </section>
+   {canPublish && parsePageContent(record?.draft) && <form action={sitePageAction} className={styles.section}>
+    <input type="hidden" name="action" value="publish"/>
+    <input type="hidden" name="slug" value={slug}/>
+    <input type="hidden" name="version" value={version}/>
+    <PendingButton>{t.publish}</PendingButton>
+   </form>}
+  </AdminFrame>;
+ }
+
  if(slug==="transport"&&available&&typeof version==="number"){
   const results=await Promise.all(slotsFor("transport").map(async slot=>{
    const {data,error}=await staff.client.rpc("admin_showcase_photo",{p_action:"read",p_slot:slot,p_version:null,p_key:null});
@@ -44,7 +74,7 @@ export default async function EditPage({params,searchParams}:{params:Promise<{sl
    {feedback&&<Feedback ok={feedback[0]}>{feedback[1]}</Feedback>}
    {results.some(r=>r.error||!r.data)?<Feedback>Снимките не са достъпни. Проверете миграцията за снимките.</Feedback>:
     <TransportEditor key={version} initial={content} version={version} photos={photos}
-     canPublish={hasPermission(staff.roles,"content:publish")} hasDraft={!!parsePageContent(record?.draft)}/>}
+     canPublish={canPublish} hasDraft={!!parsePageContent(record?.draft)}/>}
   </AdminFrame>;
  }
  if(slug==="projects"&&available&&typeof version==="number"){
@@ -59,7 +89,7 @@ export default async function EditPage({params,searchParams}:{params:Promise<{sl
    {feedback&&<Feedback ok={feedback[0]}>{feedback[1]}</Feedback>}
    {results.some(r=>r.error||!r.data)?<Feedback>Снимките не са достъпни. Проверете миграцията за снимките.</Feedback>:
     <ProjectsEditor key={version} initial={content} version={version} photos={photos}
-     canPublish={hasPermission(staff.roles,"content:publish")} hasDraft={!!parsePageContent(record?.draft)}/>}
+     canPublish={canPublish} hasDraft={!!parsePageContent(record?.draft)}/>}
   </AdminFrame>;
  }
  if(slug==="about"&&available&&typeof version==="number"){
@@ -74,7 +104,7 @@ export default async function EditPage({params,searchParams}:{params:Promise<{sl
    {feedback&&<Feedback ok={feedback[0]}>{feedback[1]}</Feedback>}
    {results.some(r=>r.error||!r.data)?<Feedback>Снимките не са достъпни. Проверете миграцията за снимките.</Feedback>:
     <AboutEditor key={version} initial={content} version={version} photos={photos}
-     canPublish={hasPermission(staff.roles,"content:publish")} hasDraft={!!parsePageContent(record?.draft)}/>}
+     canPublish={canPublish} hasDraft={!!parsePageContent(record?.draft)}/>}
   </AdminFrame>;
  }
  if(slug==="service"&&available&&typeof version==="number"){
@@ -90,7 +120,7 @@ export default async function EditPage({params,searchParams}:{params:Promise<{sl
    {feedback&&<Feedback ok={feedback[0]}>{feedback[1]}</Feedback>}
    {results.some(r=>r.error||!r.data)?<Feedback>Снимките не са достъпни. Проверете миграцията за снимките.</Feedback>:
     <ServiceEditor key={version} initial={content} version={version} photos={photos}
-     canPublish={hasPermission(staff.roles,"content:publish")} hasDraft={!!parsePageContent(record?.draft)}/>}
+     canPublish={canPublish} hasDraft={!!parsePageContent(record?.draft)}/>}
   </AdminFrame>;
  }
  return <AdminFrame signedIn staff={staff}>
@@ -125,7 +155,7 @@ export default async function EditPage({params,searchParams}:{params:Promise<{sl
     </details>)}
     <div className={styles.dossierSave}><PendingButton>{t.save}</PendingButton></div>
    </form>
-   {hasPermission(staff.roles,"content:publish")&&<form action={sitePageAction} className={styles.section}>
+   {canPublish&&<form action={sitePageAction} className={styles.section}>
     <input type="hidden" name="action" value="publish"/>
     <input type="hidden" name="slug" value={slug}/>
     <input type="hidden" name="version" value={version}/>

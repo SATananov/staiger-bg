@@ -1,0 +1,9 @@
+.preview{display:grid;gap:12px;min-width:0}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+.controls button{font:inherit;font-weight:700;border:1px solid #aebfce;background:white;color:#123b60;padding:8px 12px;border-radius:8px;cursor:pointer}
+.controls button[aria-pressed=true]{background:#123b60;color:white;border-color:#123b60}
+.controls button:hover{border-color:#cf202e}
+.host{width:100%;min-width:0;overflow:hidden}
+.viewport{position:relative;overflow:hidden;margin:0 auto;border-radius:8px;background:#fff}
+.frame{position:absolute;top:0;left:0;transform-origin:top left;box-sizing:border-box;padding:12px}
+.note{color:#486578}

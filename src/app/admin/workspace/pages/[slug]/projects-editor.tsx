@@ -60,16 +60,16 @@ export function ProjectsEditor({initial,version,photos,canPublish,hasDraft}:{ini
   finally{setBusy(false);}
  }
  return <div className={ui.editor}>
-  <header className={ui.bar}><div><h2>Визуален редактор · Проекти</h2><small>Текстове v{version} · Снимките се публикуват отделно</small></div>
-   <div><button form="projects-text" type="submit">Запази текстовете</button>
+  <header className={ui.bar}><div><h2>Редактиране на съдържанието</h2></div>
+   <div><button form="projects-text" type="submit">Запази</button>
     {canPublish&&<form action={sitePageAction}>
      <input type="hidden" name="action" value="publish"/><input type="hidden" name="slug" value="projects"/>
-     <input type="hidden" name="version" value={version}/><button disabled={!hasDraft||dirty}>Публикувай текстовете</button>
+     <input type="hidden" name="version" value={version}/><button disabled={!hasDraft||dirty}>Публикувай</button>
     </form>}</div>
   </header>
   {message&&<p role="status">{message}</p>}
   <div className={ui.workspace}>
-   <section className={ui.canvas}><h3>Схема на страницата</h3>
+   <section className={ui.canvas}><h3>Секции на страницата</h3>
     {[-1,...content.bg.sections.map((_,i)=>i)].map(i=>{
      const title=i<0?"Начална снимка":content[locale].sections[i]?.heading;
      const key=(i<0?"projects-hero":"projects-"+i) as ShowcaseSlot;
@@ -80,10 +80,10 @@ export function ProjectsEditor({initial,version,photos,canPublish,hasDraft}:{ini
       <Image src={image??previewSource(i)} alt="" width={180} height={110} unoptimized/><span>{title}</span>
      </button>;
     })}
-    <small>Останалите части на страницата запазват сегашното си оформление.</small>
+    
    </section>
    <section className={ui.inspector}>
-    <h3>{selected<0?"Начална секция":heading}</h3>
+    <h3>{selected<0?"Начало":heading}</h3>
     <div className={ui.tabs}><button type="button" aria-pressed={tab==="text"} onClick={()=>setTab("text")}>Текст</button>
      <button type="button" aria-pressed={tab==="image"} onClick={()=>setTab("image")}>Снимка</button><button type="button" aria-pressed={tab==="image"} onClick={()=>{setTab("image");window.dispatchEvent(new Event("open-site-image-library"));}}>От библиотеката</button></div>
     <div className={ui.preview}><Image src={src} width={600} height={300} alt="Преглед на избраната снимка" unoptimized/>

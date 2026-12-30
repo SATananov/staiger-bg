@@ -7,6 +7,15 @@ import styles from "./editor.module.css";
 type Zone=keyof NavigationContent;
 const zones:Record<Zone,string>={header:"Главно меню",footer:"Връзки във футъра",quick:"Бързо меню на телефон"};
 const zoneKeys:Zone[]=["header","footer","quick"];
+function navigationEqual(a:NavigationContent|null,b:NavigationContent|null){
+ const normalize=(v:NavigationContent|null)=>v?(
+  ["header","footer","quick"] as const
+ ).map(zone=>v[zone].map(item=>({
+  id:item.id,target:item.target,url:item.url,
+  labels:[item.labels.bg,item.labels.en,item.labels.el,item.labels.sr]
+ }))):null;
+ return JSON.stringify(normalize(a))===JSON.stringify(normalize(b));
+}
 export function NavigationEditor({initial,canPublish}:{initial:NavRecord;canPublish:boolean}){
  const [record,setRecord]=useState(initial);
  const [content,setContent]=useState<NavigationContent>(initial.draft??initial.published??defaultNavigation());
@@ -15,8 +24,8 @@ export function NavigationEditor({initial,canPublish}:{initial:NavRecord;canPubl
  const [message,setMessage]=useState(""),[pending,start]=useTransition();
  const [drag,setDrag]=useState<string|null>(null);
  const list=content[zone],entry=list.find(x=>x.id===selected)??list[0];
- const dirty=JSON.stringify(content)!==JSON.stringify(record.draft??record.published??defaultNavigation());
- const publishable=!!record.draft&&JSON.stringify(record.draft)!==JSON.stringify(record.published)&&!dirty;
+ const dirty=!navigationEqual(content,record.draft??record.published??defaultNavigation());
+ const publishable=!!record.draft&&!navigationEqual(record.draft,record.published)&&!dirty;
  function changeList(next:NavEntry[]){setContent(old=>({...old,[zone]:next}));}
  function move(id:string,to:number){
   const from=list.findIndex(x=>x.id===id);if(from<0||to<0||to>=list.length||from===to)return;

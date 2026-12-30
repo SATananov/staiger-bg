@@ -31,25 +31,79 @@ export function SiteSettingsEditor({initial,canPublish}:{initial:RecordInfo;canP
   setForm(old=>({...old,text:{...old.text,[locale]:{...old.text[locale],[key]:value}}}));
  }
  const keys: (keyof typeof textLabels)[]=tab==="brand"?["descriptor","slogan"]:["locations","footerNote"];
+
  return <div className={styles.editor}>
-  <header className={styles.toolbar}><div><strong>Общи елементи на сайта</strong><small>Версия {record.version} · {dirty?"Незапазени промени":publishable?"Чернова":"Запазено"}</small></div>
-   <div className={styles.actions}><button disabled={pending||!dirty} onClick={()=>submit("save")}>Запази чернова</button><button disabled={pending||!canPublish||!publishable} onClick={()=>submit("publish")}>Публикувай</button></div>
-  </header>
-  {message&&<p role="status">{message}</p>}
-  <div className={styles.columns}>
-   <aside className={styles.preview}><h2>Преглед</h2>
-    <div className={styles.headerPreview}><small>Хедър</small><p>{form.contacts.rentalsPhone} · {form.contacts.salesPhone}</p><p>{form.contacts.officeEmail}</p><strong>STAIGER <em>BG</em></strong><p>{form.text[locale].descriptor||"Надпис под логото"}</p><p>{form.text[locale].slogan||"Слоган"}</p></div>
-    <div className={styles.footerPreview}><small>Футър</small>{contactKeys.map(k=><p key={k}>{labels[k]} · {form.contacts[k]}</p>)}<p>{form.text[locale].locations}</p><p>{form.text[locale].footerNote}</p></div>
-   </aside>
-   <section className={styles.fields}><div className={styles.actions}>
-    {([["contacts","Контакти"],["brand","Хедър"],["footer","Футър"]] as const).map(([id,label])=><button key={id} type="button" aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}
+  <header className={styles.toolbar}>
+   <strong>Настройки на сайта</strong>
+   <div className={styles.actions}>
+    <button type="button" disabled={pending||!dirty}
+     onClick={()=>submit("save")}>Запази</button>
+    {canPublish&&<button type="button"
+     disabled={pending||!publishable}
+     onClick={()=>submit("publish")}>Публикувай</button>}
    </div>
-   {tab==="contacts"?contactKeys.map(k=><label key={k}>{labels[k]}<input value={form.contacts[k]} maxLength={160} onChange={e=>setForm(old=>({...old,contacts:{...old.contacts,[k]:e.target.value}}))}/></label>):<>
-    <label>Език<select value={locale} onChange={e=>setLocale(e.target.value as Locale)}>{locales.map(l=><option key={l} value={l}>{localeNames[l]}</option>)}</select></label>
-    {keys.map(k=><label key={k}>{textLabels[k]}<input maxLength={500} value={form.text[locale][k]} onChange={e=>setText(k,e.target.value)}/></label>)}
-    <p>Празен надпис или слоган използва текущия текст на сайта.</p>
-   </>}
+  </header>
+
+  {dirty&&<small>Незапазени промени</small>}
+  {message&&<p role="status">{message}</p>}
+
+  <nav className={styles.actions} aria-label="Общи елементи">
+   {([["contacts","Контакти"],["brand","Хедър"],["footer","Футър"]] as const)
+    .map(([id,label])=><button type="button" key={id}
+     aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}
+  </nav>
+
+  <div className={styles.columns}>
+   <section className={styles.fields}>
+    <h2>{tab==="contacts"?"Контакти":tab==="brand"?"Хедър":"Футър"}</h2>
+
+    {tab==="contacts"?<div className={styles.contactGrid}>
+     {contactKeys.map(k=><label key={k}>{labels[k]}
+      <input value={form.contacts[k]} maxLength={160}
+       onChange={e=>{
+        const value=e.target.value;
+        setForm(old=>({...old,contacts:{...old.contacts,[k]:value}}));
+       }}/>
+     </label>)}
+    </div>:<>
+     <label>Език
+      <select value={locale} onChange={e=>setLocale(e.target.value as Locale)}>
+       {locales.map(l=><option key={l} value={l}>{localeNames[l]}</option>)}
+      </select>
+     </label>
+     {keys.map(k=><label key={k}>{textLabels[k]}
+      <input value={form.text[locale][k]} maxLength={500}
+       onChange={e=>setText(k,e.target.value)}/>
+     </label>)}
+    </>}
    </section>
+
+   <aside className={styles.preview}>
+    <h2>Преглед</h2>
+
+    {tab==="contacts"&&<div className={styles.contactPreview}>
+     {contactKeys.map(k=><div key={k} className={styles.contactLine}>
+      <span>{labels[k]}</span><strong>{form.contacts[k]||"—"}</strong>
+     </div>)}
+    </div>}
+
+    {tab==="brand"&&<div className={styles.headerPreview}>
+     <p>{form.contacts.rentalsPhone} · {form.contacts.salesPhone}</p>
+     <p>{form.contacts.officeEmail}</p>
+     <hr/>
+     <strong>STAIGER <em>BG</em></strong>
+     {form.text[locale].descriptor&&<p>{form.text[locale].descriptor}</p>}
+     {form.text[locale].slogan&&<p>{form.text[locale].slogan}</p>}
+    </div>}
+
+    {tab==="footer"&&<div className={styles.footerPreview}>
+     {contactKeys.map(k=><div key={k} className={styles.contactLine}>
+      <span>{labels[k]}</span><strong>{form.contacts[k]||"—"}</strong>
+     </div>)}
+     {form.text[locale].locations&&<p>{form.text[locale].locations}</p>}
+     {form.text[locale].footerNote&&<p>{form.text[locale].footerNote}</p>}
+    </div>}
+   </aside>
   </div>
  </div>;
 }

@@ -1,3 +1,4 @@
+import {SitePageViews} from "./site-page-views";
 import Image from "next/image";
 import Link from "next/link";
 import type {SupabaseClient} from "@supabase/supabase-js";
@@ -50,10 +51,23 @@ export async function SitePagesDashboard({client}:{client:SupabaseClient}){
    <p>Изберете страница по изображението, за да редактирате нейното съдържание.</p></div>
    <Link className={styles.secondary} href={hrefFor("bg","") } target="_blank" rel="noreferrer">Отвори сайта ↗</Link>
   </header>
-  <div className={styles.actions}><Link className={styles.secondary} href="/admin/workspace/pages/site-settings">Хедър, футър и контакти</Link></div>
-  <div className={styles.actions}><Link className={styles.secondary} href="/admin/workspace/pages/branding">Брандиране на сайта</Link></div>
-  <div className={styles.actions}><Link className={styles.secondary} href="/admin/workspace/pages/navigation">Меню и връзки във футъра</Link></div>
-  <div className={styles.actions}><Link className={styles.secondary} href="/admin/workspace/pages/image-library">Библиотека със снимки</Link></div>
+    <SitePageViews
+    rows={cards.map(({page,status})=>({
+      name:page.name,
+      editHref:"/admin/workspace/pages/"+page.edit,
+      publicHref:hrefFor("bg",page.publicPath),
+      status:status.label
+    }))}
+    tools={<nav className={styles.toolbarLinks} aria-label="Настройки на сайта">
+      <Link className={styles.secondary} href="/admin/workspace/pages/site-settings">Хедър, футър и контакти</Link>
+      <Link className={styles.secondary} href="/admin/workspace/pages/branding">Брандиране</Link>
+      <Link className={styles.secondary} href="/admin/workspace/pages/navigation">Меню и футър</Link>
+      <Link className={styles.secondary} href="/admin/workspace/pages/image-library">Библиотека със снимки</Link>
+      <Link className={styles.secondary} href="/admin/workspace/pages/holiday">Празнична визия</Link>
+    </nav>}
+  >
+  <div className={styles.actions}><Link className={styles.primary} href="/admin/workspace/pages/custom/new">+ Създай страница</Link>
+   <Link className={styles.secondary} href="/admin/workspace/pages/custom">Управление на добавените</Link></div>
   <div className={styles.grid}>
    {cards.map(({page,status,image})=><article key={page.slug} className={styles.card} data-home={page.slug==="home"}>
     <Link className={styles.cover} href={"/admin/workspace/pages/"+page.edit} aria-label={"Редактирай · "+page.name}>
@@ -68,6 +82,7 @@ export async function SitePagesDashboard({client}:{client:SupabaseClient}){
     </div>
    </article>)}
   </div>
+  </SitePageViews>
   <p className={styles.note}>Статусът показва черновата на текста. Снимките се публикуват отделно в редактора.</p>
  </div>;
 }
