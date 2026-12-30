@@ -14,3 +14,252 @@
 .groups article{background:#f3f6f9;border:1px solid #d5dfe8;border-radius:9px;padding:14px}
 .groups ul{padding-left:20px;margin:8px 0 0}
 .groups li{padding:3px 0}
+
+.form nav a,
+nav.form a {
+  display:inline-flex;
+  align-items:center;
+  padding:10px 15px;
+  min-height:42px;
+  border:1px solid #cbd6e1;
+  border-radius:8px;
+  background:#f3f6f9;
+  color:#123b60;
+  text-decoration:none;
+  font-weight:700;
+}
+
+nav.form a[aria-current="page"] {
+  background:#123b60;
+  border-color:#123b60;
+  color:#fff;
+}
+
+nav.form a:hover {
+  background:#b51e32;
+  border-color:#b51e32;
+  color:#fff;
+}
+
+/* Compact access preview */
+.page {
+  gap:12px;
+}
+
+.page header {
+  gap:5px;
+}
+
+.page header p {
+  font-size:.94rem;
+  color:#536b80;
+}
+
+.panel {
+  padding:15px 18px;
+  gap:11px;
+  border-radius:12px;
+}
+
+.form {
+  gap:8px;
+}
+
+nav.form a {
+  display:inline-flex;
+  align-items:center;
+  min-height:38px;
+  padding:8px 13px;
+  border-radius:8px;
+  border:1px solid #cbd6e1;
+  background:#f3f6f9;
+  color:#123b60;
+  font-size:.9rem;
+  text-decoration:none;
+  font-weight:700;
+}
+
+nav.form a[aria-current="page"] {
+  background:#123b60;
+  border-color:#123b60;
+  color:white;
+}
+
+nav.form a:hover {
+  background:#b51e32;
+  border-color:#b51e32;
+  color:white;
+}
+
+.groups {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  align-items:start;
+  gap:9px;
+}
+
+.group {
+  min-width:0;
+  background:#f1f5f8;
+  border:1px solid #d5dfe8;
+  border-radius:9px;
+  overflow:hidden;
+}
+
+.group summary {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:12px;
+  color:#123b60;
+  font-weight:700;
+  font-size:.92rem;
+  cursor:pointer;
+  list-style:none;
+}
+
+.group summary::-webkit-details-marker {
+  display:none;
+}
+
+.group summary::after {
+  content:"";
+  width:7px;
+  height:7px;
+  border-right:2px solid currentColor;
+  border-bottom:2px solid currentColor;
+  transform:rotate(45deg);
+  flex-shrink:0;
+  margin-right:3px;
+}
+
+.group[open] summary::after {
+  transform:rotate(225deg);
+}
+
+.group summary:hover {
+  color:#b51e32;
+  background:#e8eef4;
+}
+
+.count {
+  margin-left:auto;
+  border-radius:20px;
+  background:#dce7ef;
+  padding:2px 8px;
+  font-size:.76rem;
+  color:#123b60;
+}
+
+.group ul {
+  margin:0;
+  padding:4px 14px 12px 30px;
+  font-size:.9rem;
+}
+
+.group li {
+  padding:3px 0;
+  line-height:1.35;
+}
+
+.group[open] {
+  background:white;
+}
+
+@media (max-width:1200px) {
+  .groups {grid-template-columns:repeat(3,minmax(0,1fr));}
+}
+
+@media (max-width:850px) {
+  .groups {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+
+@media (max-width:520px) {
+  .groups {grid-template-columns:1fr;}
+  .panel {padding:12px;}
+}
+
+.dossierButton {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  justify-self:end;
+  min-height:40px;
+  padding:9px 16px;
+  border:1px solid #123b60;
+  border-radius:8px;
+  background:#123b60;
+  color:#fff;
+  text-decoration:none;
+  font-weight:700;
+  font-size:.9rem;
+}
+
+.dossierButton:hover {
+  background:#b51e32;
+  border-color:#b51e32;
+  color:#fff;
+}
+
+.dossierButton:focus-visible {
+  outline:2px solid #b51e32;
+  outline-offset:3px;
+}
+
+/* Профил и преглед */
+.page .panel:has(.dossierButton) {
+  position:relative;
+  padding-right:190px;
+  gap:5px;
+}
+
+.page .panel .dossierButton {
+  position:absolute;
+  top:15px;
+  right:18px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:40px;
+  padding:8px 15px;
+  border:1px solid #123b60;
+  border-radius:8px;
+  background:#123b60;
+  color:#fff;
+  text-decoration:none;
+  font-weight:700;
+}
+
+.page .panel .dossierButton:hover {
+  background:#b51e32;
+  border-color:#b51e32;
+  color:#fff;
+}
+
+.page .panel .dossierButton:focus-visible {
+  outline:2px solid #b51e32;
+  outline-offset:3px;
+}
+
+@media (max-width:700px) {
+  .page .panel:has(.dossierButton) {
+    padding-right:15px;
+  }
+
+  .page .panel .dossierButton {
+    position:static;
+    justify-self:start;
+    margin-top:8px;
+  }
+}
+.headingRow {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:10px;
+}
+.headingRow > a {
+  width:fit-content;
+  flex:0 0 auto;
+}

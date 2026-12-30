@@ -28,7 +28,7 @@ async function normalize(file:File,kind:Kind):Promise<{file:File;preview:string}
     return {file:new File([blob],kind+".webp",{type:"image/webp"}),preview:canvas.toDataURL("image/webp",0.82)};
   }finally{bitmap.close();}
 }
-export function NormalizedImageForm({kind,action,children}:{kind:Kind;action:(form:FormData)=>Promise<void>;children:ReactNode}){
+export function NormalizedImageForm({kind,action,children,hint}:{kind:Kind;hint?:string;action:(form:FormData)=>Promise<void>;children:ReactNode}){
   const picker=useRef<HTMLInputElement>(null),upload=useRef<HTMLInputElement>(null);
   const [preview,setPreview]=useState<string|null>(null);
   const [name,setName]=useState("");
@@ -51,12 +51,16 @@ export function NormalizedImageForm({kind,action,children}:{kind:Kind;action:(fo
     {children}
     <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={event=>{const file=event.currentTarget.files?.[0];event.currentTarget.value="";void select(file);}}/>
     <input ref={upload} type="file" name="image" hidden/>
+    <div className={kind==="avatar"?styles.field:undefined}>
+    {kind==="avatar"&&<span className={styles.imageFieldLabel}>Изображение</span>}
     <div className={styles.imagePickerLine}>
       <button type="button" className={styles.secondary} disabled={busy} onClick={()=>picker.current?.click()}>{busy?"Обработване…":kind==="avatar"?"Избери снимка":"Избери лого"}</button>
       <span className={styles.muted} role="status">{name||(kind==="avatar"?"Няма избрана снимка":"Няма избрано лого")}</span>
     </div>
+    </div>
     {error&&<p role="alert" className={styles.notice}>{error}</p>}
-    {preview&&<div className={styles.imagePickerPreview}><Image src={preview} width={kind==="avatar"?96:240} height={96} alt={kind==="avatar"?"Преглед на избраната снимка":"Преглед на избраното лого"} unoptimized/></div>}
+    {hint&&<p className={styles.muted}>{hint}</p>}
+    {preview&&<div className={`${styles.imagePickerPreview} ${kind==="avatar"?styles.avatarPreview:""}`}><Image src={preview} width={kind==="avatar"?96:240} height={96} alt={kind==="avatar"?"Преглед на избраната снимка":"Преглед на избраното лого"} unoptimized/></div>}
     <div className={styles.dossierSave}><PendingButton disabled={!preview||busy}>{kind==="avatar"?"Запази снимката":"Запази логото"}</PendingButton></div>
   </form>;
 }

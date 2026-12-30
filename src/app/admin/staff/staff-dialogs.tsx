@@ -12,7 +12,7 @@ import styles from "../admin.module.css";
 function Modal({label,title,children,primary=false,onClose}:{label:string;title:string;children:ReactNode;primary?:boolean;onClose?:()=>void}) {
   const dialog=useRef<HTMLDialogElement>(null);
   return <>
-    <button className={primary?styles.button:styles.secondary} type="button" onClick={()=>openFloatingDialog(dialog.current)}>{label}</button>
+    <button className={primary?styles.button:label==="Спри достъп"?`${styles.secondary} ${styles.suspendTrigger}`:styles.secondary} type="button" onClick={()=>openFloatingDialog(dialog.current)}>{label}</button>
     <dialog data-admin-window-scroll="true" ref={dialog} className={styles.dialog} aria-label={title} onClose={onClose}>
    <div className="admin-window-content admin-window-form-content">
       <div className={styles.staffDialogHeader}><h2>{title}</h2><button className={styles.secondary} type="button" aria-label="Затвори" onClick={()=>dialog.current?.close()}>×</button></div>

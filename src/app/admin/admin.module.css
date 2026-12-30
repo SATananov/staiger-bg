@@ -944,3 +944,119 @@
 }
 .workspace .secondary:not(:disabled):not([aria-disabled="true"]):is(:hover,:focus-visible) :is(span,svg) {color:inherit !important}
 .workspace .secondary:focus-visible {outline:2px solid #12375b;outline-offset:3px}
+
+/* Profile details alignment */
+.profileDetailsGrid {
+  align-items:stretch;
+}
+
+.profileDetailsGrid > div {
+  display:flex;
+  flex-direction:column;
+}
+
+.profileDetailsGrid > div > .form {
+  display:flex;
+  flex-direction:column;
+  flex:1;
+}
+
+.profileDetailsGrid > div > .form .dossierSave {
+  margin-top:auto;
+  padding-top:12px;
+  justify-content:flex-end;
+}
+
+.profileDetailsGrid .dossierSave button {
+  min-height:42px;
+}
+
+@media (max-width:720px) {
+  .profileDetailsGrid > div > .form .dossierSave {
+    margin-top:8px;
+  }
+}
+/* Съгласувани полета и действия в профила */
+.profileDetailsGrid > div > .form {
+  margin-top:.7rem;
+  gap:.7rem;
+}
+
+.profileDetailsGrid .imageFieldLabel {
+  font-size:.88rem;
+  font-weight:700;
+  line-height:1.35;
+  color:var(--admin-navy);
+  margin-bottom:-.25rem;
+}
+
+.profileDetailsGrid .imagePickerLine {
+  min-height:42px;
+  align-items:center;
+}
+
+.profileDetailsGrid .imagePickerLine button {
+  min-height:42px;
+  box-sizing:border-box;
+}
+
+.profileDetailsGrid .avatarPreview {
+  width:fit-content;
+  max-width:100%;
+  padding:6px;
+  border-radius:9px;
+}
+
+.profileDetailsGrid .avatarPreview img {
+  display:block;
+  width:96px;
+  height:96px;
+  object-fit:cover;
+  border-radius:5px;
+}
+
+.profileDetailsGrid .dossierSave {
+  min-height:42px;
+  align-items:center;
+}
+
+@media (max-width:720px) {
+  .profileDetailsGrid > div + div {
+    border-top:1px solid var(--admin-line);
+    padding-top:12px;
+  }
+}
+/* Avatar field alignment V2 */
+.profileDetailsGrid .field .imageFieldLabel {
+  display:block;
+  margin:0;
+  font:inherit;
+  line-height:inherit;
+}
+
+.profileDetailsGrid .field .imagePickerLine {
+  min-height:42px;
+  margin:0;
+  padding:0;
+  align-items:center;
+}
+
+.profileDetailsGrid .field .imagePickerLine button {
+  height:42px;
+  min-height:42px;
+  box-sizing:border-box;
+  margin:0;
+  padding-top:0;
+  padding-bottom:0;
+}
+.secondary.suspendTrigger:hover,
+.secondary.suspendTrigger:focus-visible {
+  background:#c91e2b;
+  border-color:#c91e2b;
+  color:#fff;
+}
+
+.secondary.suspendTrigger:focus-visible {
+  outline:2px solid #c91e2b;
+  outline-offset:3px;
+}

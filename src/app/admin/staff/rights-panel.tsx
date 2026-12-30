@@ -27,7 +27,7 @@ export function RightsPanel({ row, self }: { row: StaffRow; self: boolean }) {
         {!self && <><RoleDialog row={row} returnToDossier/><SuspensionDialog row={row} returnToDossier/></>}
       </div>
     </div>
-    <p className={styles.note}>Показан е достъпът според ролите и състоянието на профила. При няколко роли разрешенията се обединяват. Отделни действия имат допълнителни проверки.</p>
+    
     <div className={styles.groups}>
       {groups.map(group => <section key={group.title} className={styles.group}>
         <h3>{group.title}</h3>

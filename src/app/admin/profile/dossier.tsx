@@ -73,10 +73,10 @@ export async function EmployeeDossier({staff,target,params,self}:{staff:StaffCon
       </div>
       {restricted?<p>Защитен профил. Данните и правата не са достъпни за други служители.</p>:<>
         <nav className={styles.staffTabs} aria-label="Раздели на профила">{tabs.map(t=><Link key={t.key} href={base+"?tab="+t.key} aria-current={tab===t.key?"page":undefined} className={tab===t.key?styles.staffTabActive:undefined}>{t.label}</Link>)}</nav>
-        {tab==="overview"&&details&&<div className={styles.dossierGrid}>
+        {tab==="overview"&&details&&<div className={`${styles.dossierGrid} ${styles.profileDetailsGrid}`}>
           <div><h2>Служебни данни</h2><form action={saveStaffDetails} className={styles.form}>{hidden}<ProfileFields details={details}/><div className={styles.dossierSave}><PendingButton>Запази данните</PendingButton></div></form></div>
-          <div><h2>Профилна снимка</h2><p className={styles.muted}>JPG, PNG или WebP до 15 MB. Снимката се намалява автоматично и остава само в администрацията.</p>
-            <NormalizedImageForm key={dossier.avatarVersion+":"+String(params.result??"")} kind="avatar" action={saveAvatar}>{hidden}<input type="hidden" name="avatarVersion" value={dossier.avatarVersion}/><input type="hidden" name="operation" value="upload"/></NormalizedImageForm>
+          <div><h2>Профилна снимка</h2>
+            <NormalizedImageForm key={dossier.avatarVersion+":"+String(params.result??"")} kind="avatar" hint="JPG, PNG или WebP до 15 MB." action={saveAvatar}>{hidden}<input type="hidden" name="avatarVersion" value={dossier.avatarVersion}/><input type="hidden" name="operation" value="upload"/></NormalizedImageForm>
             {dossier.avatar&&<form action={saveAvatar} className={styles.form}>{hidden}<input type="hidden" name="avatarVersion" value={dossier.avatarVersion}/><input type="hidden" name="operation" value="remove"/><div className={styles.dossierSave}><PendingButton secondary>Премахни снимката</PendingButton></div></form>}
           </div>
         </div>}
@@ -115,7 +115,7 @@ export async function EmployeeDossier({staff,target,params,self}:{staff:StaffCon
         {tab==="history"&&<>
           <h2>История на служебните действия</h2>
           {history?.error?<Feedback>Историята временно не е достъпна.</Feedback>:!rows.length?<p>Няма записи на тази страница.</p>:<div className={styles.tableWrap}><table className={styles.table}><thead><tr><th>Дата и час</th><th>Извършил</th><th>Действие</th></tr></thead><tbody>{rows.slice(0,pageSize).map(r=><tr key={r.event_id}><td>{formatAdminDate(r.occurred_at,preferences)}</td><td>{r.actor_label}</td><td>{r.action_label}</td></tr>)}</tbody></table></div>}
-          <nav className={styles.pagination} aria-label="Страници">{page>1?<Link href={base+"?tab=history&page="+(page-1)}>← Предишна</Link>:<span/>}<span>Страница {page}</span>{rows.length>pageSize&&page<Math.floor(100000/pageSize)+1?<Link href={base+"?tab=history&page="+(page+1)}>Следваща →</Link>:<span/>}</nav>
+          {(page>1 || rows.length>pageSize)&&<nav className={styles.pagination} aria-label="Страници">{page>1?<Link href={base+"?tab=history&page="+(page-1)}>← Предишна</Link>:<span/>}<span>Страница {page}</span>{rows.length>pageSize&&page<Math.floor(100000/pageSize)+1?<Link href={base+"?tab=history&page="+(page+1)}>Следваща →</Link>:<span/>}</nav>}
         </>}
       </>}
     </section>
