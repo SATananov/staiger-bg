@@ -54,3 +54,6 @@ __pycache__/
 .pytest_cache/
 /supabase/.temp/
 Thumbs.db
+/audit-tests.txt
+*.bak
+/STAIGER*.zip
