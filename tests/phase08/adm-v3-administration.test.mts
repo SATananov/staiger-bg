@@ -15,7 +15,7 @@ test("new roles are allowlisted but have no catalogue, technical document or sta
     assert.equal(canPerformAdminOperation([role],"aal1","registry:read"),false);
     assert.equal(canPerformAdminOperation([role],"aal1","presence:touch"),false);
     assert.equal(canPerformAdminOperation([role],"aal2","registry:read"),true);
-    assert.deepEqual(visibleAdminNavigation([role]).flatMap(g=>g.items.map(i=>i.href)),["/admin/workspace/register","/admin/workspace/settings"]);
+    assert.deepEqual(visibleAdminNavigation([role]).flatMap(g=>g.items.map(i=>i.href)),["/admin/workspace/photo-intake","/admin/workspace/register","/admin/workspace/settings"]);
   }
   assert.equal(hasPermission(["clerk"],"registry:write"),true);
   assert.equal(hasPermission(["employee"],"registry:write"),false);

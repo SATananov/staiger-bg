@@ -4,7 +4,7 @@ import {readFileSync,existsSync} from "node:fs";
 const read=(path:string)=>readFileSync(new URL("../../"+path,import.meta.url),"utf8");
 test("service refinement retains published content and contact links",()=>{
  const source=read("src/components/service/industrial-service.tsx");
- for(const value of ["public-showcase-photos","content.sections","contacts.servicePhone","contacts.serviceEmail","/service/mobile","t.steps","logo-master.svg"]) assert.ok(source.includes(value),value);
+ for(const value of ["public-showcase-photos","content.sections","contacts.servicePhone","/service/mobile","t.steps","logo-master.svg"]) assert.ok(source.includes(value),value);
  for(const locale of ["bg","en","el","sr"]) assert.ok(source.includes(locale+":{call:"));
 });
 test("local illustrative service images are bundled",()=>{

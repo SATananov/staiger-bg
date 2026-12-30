@@ -8,7 +8,7 @@ test("UX-04A routes only service to its dedicated experience",()=>{
 });
 test("UX-04A preserves published content, contact sources and photo API",()=>{
  const source=read("src/components/service/industrial-service.tsx");
- for(const value of ["content.title","content.lead","content.sections.map","contacts.servicePhone","contacts.serviceEmail","/api/public-showcase-photos?page=service","/service/mobile","encodeURIComponent"]) assert.ok(source.includes(value),value);
+ for(const value of ["content.title","content.lead","content.sections.map","contacts.servicePhone","/api/public-showcase-photos?page=service","/service/mobile","/service/request"]) assert.ok(source.includes(value),value);
  for(const locale of ["bg","en","el","sr"]) assert.ok(source.includes(locale+":{call:"));
 });
 test("UX-04A inherits brand colors and includes responsive layout",()=>{

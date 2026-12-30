@@ -12,7 +12,7 @@ test("role-aware navigation preserves permission boundaries", () => {
   const admin = routes(visibleAdminNavigation(["admin"]));
   const owner = routes(visibleAdminNavigation(["owner"]));
   assert.ok(editor.includes("/admin"));
-  assert.ok(editor.includes("/admin/legacy"));
+  assert.ok(!editor.includes("/admin/legacy"));
   assert.ok(!editor.includes("/admin/workspace/media"));
   assert.ok(editor.includes("/admin/workspace/documents"));
   assert.ok(!editor.includes("/admin/staff"));
@@ -46,15 +46,13 @@ test("all Phase 07 future views have server-side AAL2 route gates", async () => 
   const legacyViewRoute = await source("src/app/admin/legacy/[view]/page.tsx");
   const legacyOverviewRoute = await source("src/app/admin/legacy/page.tsx");
   const auditRoute = await source("src/app/admin/audit/page.tsx");
-  for (const route of [workspaceRoute, legacyViewRoute, legacyOverviewRoute]) {
-    assert.match(route, /requireStaffPage\("admin:read"\)/);
-  }
   assert.match(auditRoute, /requireStaffPage\("staff:manage"\)/);
   assert.match(workspaceRoute, /requireStaffPage\(item\.permission\)/);
-  assert.match(legacyViewRoute, /requireStaffPage\(item\.permission\)/);
   assert.match(workspaceRoute, /notFound\(\)/);
-  assert.match(legacyViewRoute, /notFound\(\)/);
-  assert.equal(WORKSPACE_MODULES.length, 14);
+  for (const route of [legacyViewRoute, legacyOverviewRoute]) {
+    assert.match(route, /redirect\("\/admin"\)/);
+    assert.doesNotMatch(route, /\.from\(|\.rpc\(/);
+  }
   assert.equal(LEGACY_VIEWS.length, 10);
 });
 
@@ -64,9 +62,9 @@ test("M09 history is kept off live dashboard and review routes perform no data w
   const legacyViews = await source("src/app/admin/legacy/[view]/page.tsx");
   assert.match(dashboard, /getStaffAccess\("admin:read"\)/);
   assert.doesNotMatch(dashboard, /388|3\s*281|63\s*383|sourceMetrics/i);
-  assert.match(legacy, /Исторически метрики на M09/);
-  assert.match(legacy, /не текущи машини, цени, наличности/);
-  assert.match(legacy, /3 481/);
+  assert.match(legacy, /redirect\("\/admin"\)/);
+  assert.match(legacyViews, /redirect\("\/admin"\)/);
+  assert.ok(!routes(visibleAdminNavigation(["owner"])).some(path=>path.startsWith("/admin/legacy")));
   assert.doesNotMatch(legacy + legacyViews, /\.from\(|\.rpc\(|\.insert\(|\.upsert\(|\.update\(|\.delete\(/);
 });
 

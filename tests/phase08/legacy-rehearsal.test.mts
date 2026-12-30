@@ -49,14 +49,10 @@ test("only authenticated rehearsal surface and unconditional sentinel rollback",
   assert.ok(sql.includes("GRANT EXECUTE ON FUNCTION public.hf16_rehearse_legacy(text,text,boolean) TO authenticated"));
 });
 
-test("admin route and server action use verified owner session and explicit confirmation", () => {
-  assert.ok(page.includes('requireStaffPage("staff:manage")'));
-  assert.ok(action.includes('getStaffAccess("staff:manage")'));
-  assert.ok(page.includes("isVerifiedPilotAuthority"));
-  assert.ok(action.includes("isVerifiedPilotAuthority"));
-  assert.ok(action.includes('formData.get("archive") !== "confirmed"'));
-  assert.ok(action.includes('formData.get("rollback") !== "confirmed"'));
-  assert.ok(form.includes("1 746"));
-  assert.ok(action.includes('client.rpc("hf16_rehearse_legacy"'));
-  assert.doesNotMatch(action,/service_role|createServiceClient|hf16_publish/);
+test("retired legacy rehearsal cannot execute through the admin surface", async () => {
+  assert.match(page,/redirect\("\/admin"\)/);
+  assert.doesNotMatch(page,/\.rpc\(/);
+  assert.doesNotMatch(action,/\.rpc\(|createServiceClient|service_role/);
+  const {rehearseLegacyAction}=await import("../../src/app/admin/workspace/legacy-publication/actions.ts");
+  assert.equal((await rehearseLegacyAction(null,new FormData())).status,"error");
 });

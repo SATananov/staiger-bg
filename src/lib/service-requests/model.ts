@@ -24,7 +24,11 @@ export function parseServiceRequest(value:unknown):RequestPayload|null {
  if(fields.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email))return null;
  if(fields.phone&&(!/^[+\d\s().-]+$/.test(fields.phone)||fields.phone.replace(/\D/g,"").length<6))return null;
  if(input.mode==="mobile"&&!fields.city)return null;
- if(fields.date&&!/^\d{4}-\d{2}-\d{2}$/.test(fields.date))return null;
+ if(fields.date){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(fields.date))return null;
+  const day=new Date(fields.date+"T12:00:00Z");
+  if(Number.isNaN(day.getTime())||day.toISOString().slice(0,10)!==fields.date)return null;
+ }
  return {...fields,kind:input.kind as RequestKind,ownership:input.ownership as RequestPayload["ownership"],mode:input.mode as RequestPayload["mode"],replyLanguage:fields.replyLanguage as RequestPayload["replyLanguage"]};
 }
 export const requestNumber=(n:number|string)=>"SRQ-"+String(n).padStart(6,"0");

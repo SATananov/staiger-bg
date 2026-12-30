@@ -6,8 +6,8 @@ import { industrialNavigation, navigationActive, navigationCategories, navigatio
 const category = (slug: string): NavigationCategory => ({id:slug,slug,name:slug});
 const source = (path: string) => readFileSync(new URL("../../"+path,import.meta.url),"utf8");
 
-test("industrial header keeps all localized routes with sales before rentals", () => {
-  assert.deepEqual(industrialNavigation.map(item => item.key),["home","sales","rentals","service","transport","projects","about","contacts"]);
+test("industrial header keeps all localized routes with rentals before sales", () => {
+  assert.deepEqual(industrialNavigation.map(item => item.key),["home","rentals","sales","service","transport","projects","about","contacts"]);
   for (const locale of ["bg","en","el","sr"] as const) {
     for (const kind of ["sales","rentals"] as const) {
       assert.equal(navigationCategoryHref(locale,kind,"mobile-cranes"),`/${locale}/${kind}/category/mobile-cranes`);

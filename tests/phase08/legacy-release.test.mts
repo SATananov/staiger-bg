@@ -59,13 +59,12 @@ test("only exact new authenticated RPCs, no public receipt, no service role or a
   assert.ok(sql.includes("SET LOCAL ROLE authenticated"));
   assert.ok(sql.includes("receipt_count"));
 });
-test("verified UI status gates real actions; explicit codes and archive/withdraw confirmations",()=>{
-  assert.ok(page.includes('requireStaffPage("staff:manage")')&&page.includes('client.rpc("hf16_legacy_release_status")'));
-  assert.ok(page.includes('status === "READY" &&')&&page.includes('status === "PUBLISHED" &&')&&page.includes('status === "CHANGED" &&'));
-  assert.equal(actions.match(/getStaffAccess\("staff:manage"\)/g)?.length,2);
-  assert.equal(actions.match(/isVerifiedPilotAuthority\(authority.data, roles, aal\)/g)?.length,2);
-  assert.ok(actions.includes('formData.get("archive") !== "confirmed"')&&actions.includes('formData.get("release") !== "confirmed"')&&actions.includes('formData.get("withdraw") !== "confirmed"'));
-  assert.ok(form.includes("1 746"));assert.ok(form.includes("state.status !=="));
+test("retired release and withdrawal actions fail closed",async()=>{
+  assert.match(page,/redirect\("\/admin"\)/);
+  assert.doesNotMatch(page,/\.rpc\(/);
+  assert.doesNotMatch(actions,/\.rpc\(|service_role|createServiceClient/);
+  const {publishLegacyAction,withdrawLegacyAction}=await import("../../src/app/admin/workspace/legacy-publication/release-actions.ts");
+  for(const action of [publishLegacyAction,withdrawLegacyAction])
+    assert.equal((await action(null,new FormData())).status,"error");
   assert.ok(sql.includes(LEGACY_RELEASE_CONFIRMATION)&&sql.includes(LEGACY_WITHDRAW_CONFIRMATION));
-  assert.doesNotMatch(actions,/service_role|createServiceClient/);
 });

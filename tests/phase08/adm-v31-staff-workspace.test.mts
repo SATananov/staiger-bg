@@ -61,15 +61,19 @@ test("atomic role and suspension operations retain authenticated system identity
 });
 test("compact staff screen has separate tabs, scoped protected controls and deliberate confirmation with no automatic employee selection",async()=>{
  const page=await file("src/app/admin/staff/page.tsx"),dialogs=await file("src/app/admin/staff/staff-dialogs.tsx");
- assert.match(page,/row\.is_system_admin \? <strong>Защитен профил<\/strong> : <details/);
+ const roles=await file("src/app/admin/staff/role-dialog.tsx");
+ assert.match(page,/row\.is_system_admin \? <strong>Защитен профил<\/strong> : <div/);
  assert.match(page,/tab==="roles"/);
  assert.match(page,/STAFF_ROLE_OPTIONS\.map/);
  assert.match(page,/PAGE_SIZE=preferences.pageSize/);
- assert.match(dialogs,/useState<StaffRole\|"">\(""\)/);
- assert.match(dialogs,/Изберете роля/);
- assert.match(dialogs,/След промяната/);
- assert.match(dialogs,/name="expectedRoles"/);
- assert.match(dialogs,/name="expectedDisabled"/);
+ assert.match(roles,/useState<StaffRole \| "">\(""/);
+ assert.match(roles,/Изберете роля/);
+ assert.match(roles,/След промяната/);
+ assert.match(roles,/name="expectedRoles"/);
+ assert.match(roles,/name="expectedDisabled"/);
+ const actions=await file("src/app/admin/staff/workspace-actions.ts");
+ assert.match(actions,/requireStaffPage\("staff:manage"\)/);
+ assert.match(actions,/p_expected_roles:before.roles/);
 });
 
 test("profile and journal only expose authorized, bounded data and never raw audit metadata",async()=>{

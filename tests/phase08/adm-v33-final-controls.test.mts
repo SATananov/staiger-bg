@@ -35,8 +35,9 @@ test("profile rendering suppresses duplicate email and still suppresses main adm
  assert.match(dossier,/row.email!==name/);
  assert.match(dossier,/tab==="rights"&&!row.is_system_admin/);
  assert.match(dossier,/admin_v33_dossier_history/);
- assert.match(dossier,/Разрешено/);
- assert.match(dossier,/Забранено/);
+ const panel=await file("src/app/admin/staff/rights-panel.tsx");
+ assert.match(panel,/Разрешено/);
+ assert.match(panel,/Забранено/);
  assert.match(dossier,/AccessBadge/);
 });
 test("expanded company settings remain private and versioned, no new direct privileges",async()=>{

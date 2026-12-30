@@ -21,7 +21,9 @@ test("V2 finder is immediately available and submits to the existing localized c
 
 test("V2 home teasers remain bounded and retain full catalog destinations", () => {
   const home = source("src/components/site/pages.tsx").split("async function HomePageContent(")[1].split("export function HomePage(")[0];
-  assert.ok(home.indexOf("section--sales") < home.indexOf("section--rentals"));
+  assert.ok(home.includes("section--sales") && home.includes("section--rentals"));
+  assert.match(home, /homeSectionOrder\(layout\?\.content\)/);
+  assert.match(home, /order\.map\(key=>/);
   assert.match(home, /const sales=homeCategoryTeasers\(/);
   assert.match(home, /const rentals=homeCategoryTeasers\(/);
   assert.ok(home.includes('hrefFor(locale,"/sales")') && home.includes('hrefFor(locale,"/rentals")'));
