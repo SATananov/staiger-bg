@@ -171,3 +171,12 @@
 .headerActions{display:flex;align-items:center;gap:.45rem;flex:0 0 auto}
 @media(min-width:1200px){.mainInner{gap:clamp(.65rem,1.1vw,1.1rem)}}
 @media(max-width:390px){.mainInner{gap:.4rem}.headerActions{gap:.3rem}}
+
+/* Compact persistent navigation */
+@media (min-width: 1200px) {
+  .mainInner { min-height: 68px; }
+  .mainInner :global(.brand-wordmark) { width: clamp(155px, 13vw, 195px); }
+}
+@media (max-width: 1199px) {
+  .mainInner { min-height: 62px; }
+}

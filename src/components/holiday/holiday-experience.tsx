@@ -29,7 +29,7 @@ function readPreference(){
 }
 
 function serverPreference(){return "pending";}
-export function HolidayExperience({locale,config,initialDay}:{locale:Locale;config:HolidayConfig;initialDay:string}){
+export function HolidayExperience({locale,config,initialDay,bannerOnly=false}:{locale:Locale;config:HolidayConfig;initialDay:string;bannerOnly?:boolean}){
  const path=usePathname(),[day,setDay]=useState(initialDay);
  const preference=useSyncExternalStore(subscribePreference,readPreference,serverPreference);
  const ready=preference!=="pending";
@@ -50,17 +50,17 @@ export function HolidayExperience({locale,config,initialDay}:{locale:Locale;conf
  const fireworks=config.fireworks&&((day.slice(5)>="12-31")||(day.slice(5)<="01-02"));
  const t=labels[locale];
  return <>
- {ready&&!muted&&config.snow&&<Snowfall/>}
- {home&&<aside className={styles.banner} aria-label={t.season}>
- <HolidayCelebration/>
+ {!bannerOnly&&ready&&!muted&&config.snow&&<Snowfall/>}
+ {bannerOnly&&home&&<aside className={styles.banner} aria-label={t.season}>
+
  <div className={styles.bannerInner}>
- <div className={styles.bannerCopy}><strong>{config.greeting[locale]}</strong><p>{config.message[locale]}</p></div>
- <div className={styles.artWrap}><WinterArt santa={config.santa&&!muted}/>
+ <div className={styles.bannerCopy}><strong>{config.greeting[locale]}</strong><p>{config.message[locale]}</p>{ready&&(config.snow||config.santa||config.fireworks)&&<button type="button" className={styles.mobileToggle} onClick={toggle} aria-pressed={!muted}>{muted?t.on:t.off}</button>}</div>
+ <div className={styles.artWrap}><WinterArt santa={config.santa&&!muted}/>{fireworks&&!muted&&<HolidayCelebration/>}
  {fireworks&&!muted&&<svg className={styles.firework} viewBox="0 0 100 100" aria-hidden="true">
  {Array.from({length:16},(_,i)=><path key={i} d="M50 35L50 12" transform={"rotate("+i*22.5+" 50 50)"} stroke="#ffd98e" strokeWidth="2.5" strokeLinecap="round"/>)}
  <circle cx="50" cy="50" r="4" fill="#fff4c9"/></svg>}
  </div>
- </div>{ready&&(config.snow||config.santa||config.fireworks)&&<button type="button" className={styles.mobileToggle} onClick={toggle} aria-pressed={!muted}>{muted?t.on:t.off}</button>}</aside>}
- {ready&&(config.snow||config.santa||config.fireworks)&&<button type="button" className={styles.toggle + (home ? " " + styles.homeToggleFixed : "")} onClick={toggle} aria-pressed={!muted}>{muted?t.on:t.off}</button>}
+ </div></aside>}
+ {!bannerOnly&&ready&&!home&&(config.snow||config.santa||config.fireworks)&&<button type="button" className={styles.toggle} onClick={toggle} aria-pressed={!muted}>{muted?t.on:t.off}</button>}
  </>;
 }

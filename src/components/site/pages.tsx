@@ -1,5 +1,10 @@
 import Image from "next/image";
 import { homeCategoryTeasers, homeCoverCandidates, homeServiceImage, homeEditorialCover } from "@/services/industrial-home";
+import {HolidayPublic} from "@/components/holiday/holiday-public";
+import {homePhoneHref} from "@/lib/site-content/home-presentation";
+import { HomeAboutPhoto } from "./home-about-photo";
+import { readSiteSettings } from "@/lib/site-settings-public";
+import { defaultSiteSettings } from "@/lib/site-settings";
 import { HomeFinder } from "@/components/site/home-finder";
 import styles from "./industrial-home.module.css";
 import catalogStyles from "../catalog/catalog-landing.module.css";
@@ -94,18 +99,19 @@ async function HomePageContent({locale}:{locale:Locale}) {
   const featuredMachines=featured.map(o=>offerCardMachine(o,locale));
   const layout=await publishedHero();
   const order=homeSectionOrder(layout?.content);
+  const {contacts}=await readSiteSettings()??defaultSiteSettings;
   const blocks={
    rentals: (<section className="section section--rentals"><Container><SectionHeading title={t.labels.rentalsTitle}/>{navigation?<HomeCloudCategories categories={rentals} locale={locale}/>:<CategoryCollection categories={rentals} locale={locale}/>}<div className={styles.categoryAction}><p>{visualCopy[locale].representative}</p><Button href={hrefFor(locale,"/rentals")} variant="secondary">{t.actions.rentals} →</Button></div></Container></section>),
    sales: (<section className="section section--soft section--sales"><Container><SectionHeading title={t.labels.salesTitle}/>{navigation?<HomeCloudCategories categories={sales} locale={locale} className="category-grid--featured"/>:<CategoryCollection categories={sales} locale={locale} className="category-grid--featured"/>}<div className={styles.categoryAction}><p>{visualCopy[locale].representative}</p><Button href={hrefFor(locale,"/sales")}>{t.actions.sales} →</Button></div></Container></section>),
    featured: (<>{navigation&&<Suspense fallback={null}><HomeCloudFeatured locale={locale}/></Suspense>}{featuredMachines.length>0&&<section className="section"><Container><SectionHeading title={snapshot?legacyLabels[locale].featured:t.home.latest}/><MachineCollection machines={featuredMachines} locale={locale}/></Container></section>}</>),
    services: (<section className="section section--navy"><Container><SectionHeading title={t.home.services}/><div className={styles.services}>{services.map(s=><Link className={styles.service} key={s.id} href={hrefFor(locale,s.href)}><Image src={homeServiceImage(s.id)} alt="" fill sizes="(max-width: 720px) 100vw, 33vw" unoptimized/><div className={styles.serviceCopy}><h3>{s.title}</h3><p>{s.description}</p><span>{t.actions.learnMore} →</span></div></Link>)}</div><p className={styles.serviceNote}>{visualCopy[locale].representative}</p></Container></section>),
-   about: (<section className="section section--soft public-why"><Container><SectionHeading title={publicCopy[locale].why} lead={publicCopy[locale].whyLead}/><div className={styles.aboutStory}><div className={styles.aboutPhoto}><Image src="/images/demo/slides/rentals.webp" alt="" fill sizes="(max-width: 720px) 100vw, 50vw" unoptimized/><span>{visualCopy[locale].representative}</span></div><div className={styles.aboutText}><p className={styles.aboutLead}>{t.home.aboutLead}</p><h3>{t.brand.slogan}</h3><p>{t.home.intro}</p><div className={styles.aboutActions}><Button href={hrefFor(locale,"/about")} variant="secondary">{t.nav.about} →</Button><Button href={hrefFor(locale,"/contacts")}>{t.actions.contact} →</Button></div></div></div></Container></section>)
+   about: (<section className="section section--soft public-why"><Container><SectionHeading title={publicCopy[locale].why} lead={publicCopy[locale].whyLead}/><div className={styles.aboutStory}><div className={styles.aboutPhoto}><HomeAboutPhoto caption={visualCopy[locale].representative}/></div><div className={styles.aboutText}><p className={styles.aboutLead}>{t.home.aboutLead}</p><h3>{t.brand.slogan}</h3><p>{t.home.intro}</p><div className={styles.aboutActions}><Button href={hrefFor(locale,"/about")} variant="secondary">{t.nav.about} →</Button><Button href={hrefFor(locale,"/contacts")}>{t.actions.contact} →</Button></div></div></div></Container></section>)
   };
-  return <>{order.map(key=><Fragment key={key}>{blocks[key]}</Fragment>)}</>;
+  return <>{order.map(key=><Fragment key={key}>{blocks[key]}</Fragment>)}<section className="section section--soft"><Container><SectionHeading title={t.footer.contacts}/><div className={styles.homeContacts}><ul className={styles.contactDetails}>{([["rentals",contacts.rentalsPhone],["sales",contacts.salesPhone],["service",contacts.servicePhone]] as const).map(([label,phone])=><li key={label}><span>{t.contact[label]}</span><a href={homePhoneHref(phone)}>{phone}</a></li>)}<li><a href={`mailto:${contacts.officeEmail}`}>{contacts.officeEmail}</a></li></ul><div className={styles.contactActions}><Button href={hrefFor(locale,"/contacts")}>{t.actions.contact} →</Button></div></div></Container></section></>;
 }
 
 export function HomePage({locale}:{locale:Locale}) {
-  return <main id="main-content" className={styles.home}><HeroSlider locale={locale}/><HomeFinder locale={locale}/><Suspense fallback={<section className="section section--rentals"><Container><CatalogLoading locale={locale}/></Container></section>}><HomePageContent locale={locale}/></Suspense></main>;
+  return <main id="main-content" className={styles.home}><HeroSlider locale={locale}/><HolidayPublic locale={locale} bannerOnly/><HomeFinder locale={locale}/><Suspense fallback={<section className="section section--rentals"><Container><CatalogLoading locale={locale}/></Container></section>}><HomePageContent locale={locale}/></Suspense></main>;
 }
 async function CatalogPageContent({locale,kind,query}:{locale:Locale;kind:CatalogKind;query:Search}) {
   const cloud=await readEnabledCloudCatalog(locale),snapshot=cloud?null:await readLegacyCatalog(),cats=orderCatalogCategories(cloud?cloudCategories(cloud,kind):snapshot?legacyCategories(snapshot,kind,locale):getCategories(kind,locale));

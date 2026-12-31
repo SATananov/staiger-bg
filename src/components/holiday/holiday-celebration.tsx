@@ -2,7 +2,7 @@ import styles from "./holiday-celebration.module.css";
 
 function Burst({className}:{className:string}) {
   return <svg className={className} viewBox="0 0 120 120" aria-hidden="true">
-    {Array.from({length: 24}, (_, i) => {
+    {Array.from({length:24}, (_, i) => {
       const angle = i * Math.PI / 12;
       const radius = i % 2 ? 40 : 50;
       const x = (r:number) => Math.round((60 + Math.cos(angle) * r) * 100) / 100;
@@ -19,9 +19,8 @@ function Burst({className}:{className:string}) {
 
 export function HolidayCelebration() {
   return <span className={styles.atmosphere} aria-hidden="true">
-    <span className={styles.landscape} />
-    <Burst className={styles.goldBurst} />
-    <Burst className={styles.redBurst} />
-    <Burst className={styles.iceBurst} />
+    <Burst className={styles.goldBurst}/>
+    <Burst className={styles.redBurst}/>
+    <Burst className={styles.iceBurst}/>
   </span>;
 }

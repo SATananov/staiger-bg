@@ -90,17 +90,7 @@
 .banner:has([data-holiday-scene="3"]) .bannerCopy {
   position: relative;
 }
-.banner:has([data-holiday-scene="3"]) .bannerCopy::after {
-  content: "✦";
-  position: absolute;
-  top: -1.3em;
-  right: 9%;
-  font-size: 1.6rem;
-  color: #ffda84;
-  text-shadow: 0 0 10px #ffc45b, 0 0 25px #ffb84c;
-  pointer-events: none;
-  animation: holidayFinalSpark 4s ease-in-out both;
-}
+
 @keyframes holidayBorderLight {
   to { background-position: 220% 0; }
 }
@@ -149,3 +139,50 @@
   .mobileToggle:focus-visible { outline: 2px solid #ffd078; outline-offset: 3px; }
   .homeToggleFixed { display: none; }
 }
+
+/* Keep the greeting and its controls together, clear of page content. */
+.bannerInner { min-height: 0; padding-block: 10px; gap: clamp(10px, 2vw, 24px); }
+.bannerCopy strong { font-size: clamp(1.15rem, 2vw, 1.8rem); }
+.bannerCopy p { margin: 3px 0 0; }
+.artWrap { flex: 0 1 190px; min-width: 90px; max-width: 190px; }
+.artWrap > * { max-height: 95px; }
+.mobileToggle {
+  display: inline-flex; margin: 0 16px 10px; padding: 6px 10px;
+  border: 1px solid #88a6bb; border-radius: 20px; background: #102e48;
+  color: #fff; font: inherit; font-size: .75rem; cursor: pointer;
+}
+.mobileToggle:focus-visible { outline: 2px solid #ffd078; outline-offset: 3px; }
+@media (min-width: 701px) {
+  .banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; }
+  .bannerInner { flex: 1 1 600px; margin: 0; }
+  .mobileToggle { margin: 0 16px 0 0; }
+}
+@media (max-width: 700px) {
+  .bannerInner { flex-direction: row; align-items: center; padding: 9px 16px; }
+  .bannerCopy strong { font-size: 1.1rem; }
+  .bannerCopy p { font-size: .82rem; line-height: 1.35; }
+  .artWrap { flex: 0 0 82px; width: 82px; min-width: 0; }
+  .artWrap > * { max-height: 56px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snow, .firework { display: none; }
+  .sleigh, .bannerCopy strong, .banner::after, .bannerCopy::after { animation: none; }
+  .bannerCopy strong { background: none; color: #fff1c8; -webkit-text-fill-color: currentColor; }
+  .toggle, .mobileToggle { display: inline-flex; }
+}
+
+.toggle { position: static; display: inline-flex; margin: 10px 16px; }
+
+.banner { display: block; }
+.bannerInner { max-width: 1480px; margin-inline: auto; }
+.mobileToggle { margin: 6px 0 0; min-height: 36px; align-items: center; }
+@media (max-width: 700px) {
+  .mobileToggle { min-height: 44px; }
+}
+
+/* Keep all fireworks inside the illustration, away from copy and controls. */
+.banner {
+  background: radial-gradient(ellipse at 82% 10%, #24516e 0%, transparent 40%),
+    linear-gradient(115deg, #102d46 8%, #163b58 55%, #214d6b 100%);
+}
+.artWrap { overflow: hidden; border-radius: 12px; isolation: isolate; }
