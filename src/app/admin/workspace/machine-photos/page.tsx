@@ -81,7 +81,7 @@ export default async function CatalogPhotos({searchParams}:{searchParams:Promise
         <label>Снимки<select name="photos" defaultValue={photos}>
           <option value="">Всички</option><option value="with">Със снимки</option><option value="without">Без снимки</option>
         </select></label>
-        <button type="submit">Филтрирай</button>
+        <button type="submit" className={ui.outline}>Филтрирай</button>
         {(q||kind||category||publication||photos) && <Link className={ui.outline} href="/admin/workspace/machine-photos">Изчисти</Link>}
         {categoryError && <p role="alert">Категориите не са достъпни.</p>}
       </form>

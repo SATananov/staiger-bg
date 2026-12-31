@@ -13,7 +13,7 @@ export default async function Directory({searchParams}:{searchParams:Promise<{re
  const [query,result]=await Promise.all([searchParams,staff.client.rpc("admin_test_employee_directory",{p_action:"list",p_id:null,p_name:null,p_title:null,p_department:null})]);
  const rows=(Array.isArray(result.data)?result.data:[]) as Person[];
  return <AdminFrame signedIn staff={staff}><main className={ui.page}>
-  <Link className={backStyles.secondary} href="/admin/staff">← Към служители</Link>
+  <Link className={backStyles.secondary} style={{width:"fit-content",justifySelf:"start"}} href="/admin/staff">← Към служители</Link>
   <header className={ui.hero}><span>STAIGER BG · Персонал</span><h1>Тестови служители</h1>
    <p>Профили за изпробване на длъжности и документи. Нямат вход и административни права. Документ с тестов служител не може да бъде приключен.</p></header>
   {query.result==="saved"&&<Feedback ok>Промяната е запазена.</Feedback>}

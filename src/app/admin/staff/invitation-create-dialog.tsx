@@ -73,10 +73,10 @@ export function InvitationCreateDialog({ email = "", role = "" }: { email?: stri
   }
 
   return <>
-    <button type="button" className={email ? admin.secondary : admin.button} onClick={open}>
+    <button data-admin-window-trigger={"staff-invitation-create"} type="button" className={email ? admin.secondary : admin.button} onClick={open}>
       {email ? "Нова покана" : "+ Покани служител"}
     </button>
-    <dialog data-admin-window-scroll="true" ref={dialog} className={admin.dialog} aria-label="Покана за служител"
+    <dialog data-admin-window-id={"staff-invitation-create"} data-admin-window-scroll="true" ref={dialog} className={admin.dialog} aria-label="Покана за служител"
       onCancel={event => { if (busy) event.preventDefault(); }} onClose={close}>
       <div className={`admin-window-content admin-window-form-content ${styles.content}`}>
         {url ? <>

@@ -1,4 +1,5 @@
 "use client";
+import {BulgarianDateInput} from "@/app/admin/ui/bulgarian-date-input";
 import {confirmAction} from "@/lib/admin/confirm-action";
 import {useRef,useState} from "react";
 import {saveServiceRequestReply} from "./request-reply-action";
@@ -52,7 +53,7 @@ export function ServiceRequestReply({orderId,number,context,open=false}:{orderId
    <input type="hidden" name="order_id" value={orderId}/>
    <div className={ui.grid}>
     <label>Език на отговора<select name="language" value={language} onChange={async e=>{const next=asReplyLanguage(e.target.value);if(message&&!await confirmAction("Да сменим езика и да генерираме нов текст?"))return;setLanguage(next);setMessage("");setSubject(serviceReplyText(next,context.name,number,"","").subject);setGeneratedFor("");setCopyStatus("");}}>{replyLanguages.map(code=><option key={code} value={code}>{replyLanguageNames[code]}</option>)}</select></label>
-    <label>Предложена дата *<input name="date" type="date" required value={date} onChange={e=>setDate(e.target.value)}/></label>
+    <label>Предложена дата *<BulgarianDateInput name="date" required value={date} onChange={e=>setDate(e.target.value)}/></label>
     <label>Час по желание<input name="time" type="time" value={time} onChange={e=>setTime(e.target.value)}/></label>
     <label>Имейл<input name="email" type="email" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label>
     <label>Телефон за WhatsApp / Viber<input name="phone" type="tel" maxLength={40} value={phone} onChange={e=>setPhone(e.target.value)}/></label>

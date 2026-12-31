@@ -39,8 +39,8 @@ export function RoleDialog({ row, returnToDossier = false }: { row: StaffRow; re
   }
 
   return <>
-    <button type="button" className={admin.secondary} onClick={open}>{returnToDossier ? "Промени ролите" : "Роли"}</button>
-    <dialog ref={dialog} data-admin-window-scroll="true" className={admin.dialog} aria-label={"Промяна на роли · " + name}
+    <button data-admin-window-trigger={`staff-roles:${row.user_id}`} type="button" className={admin.secondary} onClick={open}>{returnToDossier ? "Промени ролите" : "Роли"}</button>
+    <dialog data-admin-window-id={`staff-roles:${row.user_id}`} ref={dialog} data-admin-window-scroll="true" className={admin.dialog} aria-label={"Промяна на роли · " + name}
       onClose={() => { setOperation("replace"); setSelected(""); }}>
       <div className={`admin-window-content admin-window-form-content ${styles.content}`}>
         <p className={styles.person}>{name}</p>

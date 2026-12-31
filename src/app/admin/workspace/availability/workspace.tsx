@@ -1,4 +1,5 @@
 "use client";
+import {BulgarianDateInput} from "@/app/admin/ui/bulgarian-date-input";
 import type {CalendarAccess} from "@/app/admin/staff/calendar-access-model";
 import {openFloatingDialog} from "@/lib/admin/floating-dialog";
 import {useEffect,useRef,useState} from "react";
@@ -83,7 +84,7 @@ function EditDialog({machine,today,entries,close,access}:{access:CalendarAccess;
  const suggestion=canSuggest&&datesReady?suggestFreePeriod(machine,entries,start,end):null;
  const shifted=!!suggestion&&suggestion.start!==start;
  useEffect(()=>{const dialog=ref.current;if(dialog&&!dialog.open)openFloatingDialog(dialog);},[]);
- return <dialog data-admin-window-scroll="true" ref={ref} className={styles.dialog} aria-label={machine.code} onClose={close}>
+ return <dialog data-admin-window-id={`availability:${machine.machine_id}`} data-admin-window-scroll="true" ref={ref} className={styles.dialog} aria-label={machine.code} onClose={close}>
   
    <div className="admin-window-content admin-window-form-content">
   <p>{machine.title}</p>
@@ -93,8 +94,8 @@ function EditDialog({machine,today,entries,close,access}:{access:CalendarAccess;
    {status==="available"?<>
     <input type="hidden" name="start" value={today}/>
     <p>Налична без крайна дата. Бъдещите резервации се запазват.</p>
-   </>:<div className={styles.dates}><label>От<input type="date" name="start" required value={start} onChange={e=>setStart(e.target.value)}/></label>
-    {status!=="sold"&&<label>До<input type="date" name="end" min={start||undefined} required={status==="rented"||status==="reserved"} value={end} onChange={e=>setEnd(e.target.value)}/></label>}</div>}
+   </>:<div className={styles.dates}><label>От<BulgarianDateInput name="start" required value={start} onChange={e=>setStart(e.target.value)}/></label>
+    {status!=="sold"&&<label>До<BulgarianDateInput name="end" min={start||undefined} required={status==="rented"||status==="reserved"} value={end} onChange={e=>setEnd(e.target.value)}/></label>}</div>}
    {needsEnd&&!end&&<p role="status" className={styles.dateHint}>
     Въведете начална и крайна дата, за да проверите свободния период.
    </p>}
@@ -205,7 +206,7 @@ export function CalendarWorkspace({machines,fleetMachines=machines,entries,today
    <thead><tr><th>Машина</th><th>Статус</th><th>До дата</th><th>Управление</th><th>Действие</th></tr></thead>
    <tbody>{shown.map(m=><tr key={m.machine_id}><th><div className={visualStyles.cell}><MachineThumbnail preview={m.preview} label={m.title} link={!!m.preview}/><div><Link href={"/admin/workspace/machines/"+m.machine_id}>{m.code}</Link><small>{m.title}</small></div></div></th>
     <td data-label="Статус"><Badge status={m.status}/><UpcomingCalendarEntries machine={m} entries={entries} today={today}/></td><td data-label="До дата">{dateText(m.status==="available"?null:m.ends_on)}{m.source==="automatic"&&<small>Изтекъл срок</small>}</td>
-    <td data-label="Управление">{m.source==="override"?"Ръчно":"Автоматично"}</td><td data-label="Действие">{m.listing_id&&(access.manage||access.complete)?<button onClick={()=>setEditingId(m.machine_id)}>Промени статус</button>:<Link href={"/admin/workspace/machines/"+m.machine_id}>Отвори досие</Link>}</td>
+    <td data-label="Управление">{m.source==="override"?"Ръчно":"Автоматично"}</td><td data-label="Действие">{m.listing_id&&(access.manage||access.complete)?<button data-admin-window-trigger={`availability:${m.machine_id}`} onClick={()=>setEditingId(m.machine_id)}>Промени статус</button>:<Link href={"/admin/workspace/machines/"+m.machine_id}>Отвори досие</Link>}</td>
    </tr>)}</tbody></table>{!shown.length&&<p>Няма машини по тези филтри.</p>}</div>:
    <section className={styles.calendar} aria-label="Седмичен календар">
     <div className={styles.calendarHeader}>
@@ -215,7 +216,7 @@ export function CalendarWorkspace({machines,fleetMachines=machines,entries,today
       <button type="button" onClick={()=>setWeek(monday(today))}>Тази седмица</button>
       <button type="button" onClick={()=>setWeek(shift(week,7))} aria-label="Следваща седмица">→</button>
      </div>
-     <label className={styles.jumpDate}>Към дата<input type="date" value={week} onChange={e=>{
+     <label className={styles.jumpDate}>Към дата<BulgarianDateInput value={week} onChange={e=>{
       const value=e.target.value;
       if(/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+"T12:00:00Z")))setWeek(monday(value));
      }}/></label>
@@ -254,7 +255,7 @@ export function CalendarWorkspace({machines,fleetMachines=machines,entries,today
            <small>Проверете записите в съответните раздели преди промяна.</small>
           </div>)}
          </details>}
-         {m.listing_id&&(access.manage||access.complete)&&<button type="button" onClick={()=>setEditingId(m.machine_id)}>Промени статус</button>}
+         {m.listing_id&&(access.manage||access.complete)&&<button data-admin-window-trigger={`availability:${m.machine_id}`} type="button" onClick={()=>setEditingId(m.machine_id)}>Промени статус</button>}
         </div></th>
         <td><div className={styles.periodGrid}>
          <div className={styles.dayBackground} aria-hidden="true">{days.map((d,i)=><span key={d} className={styles.dayCell} data-today={d===today} data-weekend={i>4} aria-hidden="true"/>)}</div>

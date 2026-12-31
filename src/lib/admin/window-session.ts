@@ -1,5 +1,5 @@
 "use client";
-export type WindowRecord={requestId?:string;kind?:"preview"|"reply";id:string;title:string;url:string;trigger:string;index:number;
+export type WindowRecord={requestId?:string;kind?:"preview"|"reply";id:string;title:string;url:string;windowKey?:string;trigger?:string;index?:number;
   fields:{index:number;value:string;checked?:boolean}[];left:string;top:string;width:string;height:string};
 const key="staiger-admin-minimized-v1";
 const callbacks=new Map<string,()=>boolean>();
@@ -12,20 +12,13 @@ function write(rows:WindowRecord[]){
 }
 export function clearWindows(){callbacks.clear();write([]);}
 export function removeWindow(id:string){callbacks.delete(id);write(readWindows().filter(r=>r.id!==id));}
-export function windowTrigger(){
-  const el=document.activeElement;
-  if(!(el instanceof HTMLButtonElement))return {trigger:"",index:0};
-  const trigger=el.textContent?.trim()??"";
-  const matches=[...document.querySelectorAll("button")].filter(b=>b.textContent?.trim()===trigger);
-  return {trigger,index:matches.indexOf(el)};
-}
 function inputs(dialog:HTMLDialogElement){
   return [...dialog.querySelectorAll<HTMLInputElement|HTMLTextAreaElement|HTMLSelectElement>("input,textarea,select")]
     .filter(e=>!("readOnly" in e && e.readOnly)&&!["hidden","password","file","submit","button"].includes(e.type)&&e.autocomplete!=="one-time-code");
 }
-export function saveWindow(dialog:HTMLDialogElement,title:string,trigger:{trigger:string;index:number},restore:()=>boolean){
+export function saveWindow(dialog:HTMLDialogElement,title:string,trigger:{windowKey:string},restore:()=>boolean){
   const url=location.pathname+location.search;
-  const id=url+"|"+title+"|"+trigger.index;
+  const id=url+"|"+trigger.windowKey;
   const fields=inputs(dialog).map((e,index)=>({index,value:e.value,
     ...(e instanceof HTMLInputElement&&["checkbox","radio"].includes(e.type)?{checked:e.checked}:{})}));
   const r=dialog.getBoundingClientRect();

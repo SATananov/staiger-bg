@@ -1,5 +1,6 @@
 "use server";
 
+import {parseBulgarianDate} from "@/lib/admin/bulgarian-date";
 import { redirect } from "next/navigation";
 import { requireStaffPage } from "@/lib/admin/access";
 
@@ -10,10 +11,10 @@ export async function createRegisterEntry(data: FormData) {
   const staff = await requireStaffPage("registry:write");
   const direction = String(data.get("direction") ?? "");
   const number = String(data.get("number") ?? "").trim();
-  const date = String(data.get("date") ?? "");
+  const date = parseBulgarianDate(String(data.get("date") ?? ""));
   const subject = String(data.get("subject") ?? "").trim();
   const assigned = String(data.get("assigned") ?? "");
-  if (!["incoming","outgoing"].includes(direction) || !number || number.length > 80 || !subject || subject.length > 300 || !/^\d{4}-\d{2}-\d{2}$/.test(date) || (assigned && !uuid.test(assigned))) redirect(base+"?result=invalid");
+  if (!["incoming","outgoing"].includes(direction) || !number || number.length > 80 || !subject || subject.length > 300 || !date || (assigned && !uuid.test(assigned))) redirect(base+"?result=invalid");
   const { error } = await staff.client.rpc("admin_v3_register_create", { p_direction: direction, p_number: number, p_date: date, p_subject: subject, p_assigned_to: assigned || null });
   redirect(base + (error ? error.code === "23505" ? "?result=duplicate" : "?result=error" : "?result=created"));
 }

@@ -1,4 +1,5 @@
 "use client";
+import {BulgarianDateInput} from "@/app/admin/ui/bulgarian-date-input";
 import {useMemo,useRef,useState,useSyncExternalStore} from "react";
 import Link from "next/link";
 import {MachineThumbnail} from "../machines/machine-thumbnail";
@@ -81,7 +82,7 @@ export function FleetCalendarView({machines,entries,today,search,weeklyMachines,
     <button data-fleet-control="" type="button" onClick={()=>moveMonth(1)} aria-label="Следващ месец">→</button>
     <button data-fleet-control="" type="button" onClick={()=>{setMonth(monthStart(today));selectDay(today);}}>Днес</button>
     <label className={ui.dateJump}>Към дата
-     <input type="date" value={selected} min="1900-01-01" max="9990-12-31" onChange={e=>jumpToDate(e.target.value)}/>
+     <BulgarianDateInput value={selected} min="1900-01-01" max="9990-12-31" onChange={e=>jumpToDate(e.target.value)}/>
     </label>
    </div>
   </header>

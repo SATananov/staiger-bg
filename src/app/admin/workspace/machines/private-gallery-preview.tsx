@@ -53,12 +53,12 @@ export function PrivateGalleryPreview({ src, alt, items, itemIndex }: {
   if (unavailable) return <div className="machine-gallery-preview-unavailable" role="status">Визуализацията временно не е достъпна. Оригиналът не е променен.</div>;
   return <>
     <div className="machine-gallery-card__preview-box" style={{ position: "relative", width: "100%", height: "min(220px, 55vw)", minHeight: 150, maxHeight: 220, overflow: "hidden" }}>
-      <button type="button" className="machine-gallery-card__zoom" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} onClick={() => { setSelectedIndex(initialIndex); setOpened(true); }} aria-label={`Увеличи прегледа: ${alt}`}>
+      <button data-admin-window-trigger={`gallery:${galleryItems[initialIndex]?.id??"current"}`} type="button" className="machine-gallery-card__zoom" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} onClick={() => { setSelectedIndex(initialIndex); setOpened(true); }} aria-label={`Увеличи прегледа: ${alt}`}>
         <img src={src} alt={alt} loading="lazy" decoding="async" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain" }} onError={() => setUnavailable(true)} />
         <span aria-hidden="true">Увеличи</span>
       </button>
     </div>
-    <dialog ref={dialog} className="machine-gallery-lightbox" aria-label={selected?.caption ?? alt} style={{ position: "fixed", inset: 0, width: "min(94vw, 1100px)", maxWidth: "94vw", maxHeight: "92dvh", margin: "auto", padding: 0, border: "1px solid rgba(255,255,255,.2)", borderRadius: 12, background: "#041d39", color: "#fff", overflow: "auto", boxShadow: "0 20px 70px rgba(0,0,0,.45)" }} onCancel={(event) => { event.preventDefault(); setOpened(false); }}>
+    <dialog data-admin-window-id={`gallery:${galleryItems[initialIndex]?.id??"current"}`} ref={dialog} className="machine-gallery-lightbox" aria-label={selected?.caption ?? alt} style={{ position: "fixed", inset: 0, width: "min(94vw, 1100px)", maxWidth: "94vw", maxHeight: "92dvh", margin: "auto", padding: 0, border: "1px solid rgba(255,255,255,.2)", borderRadius: 12, background: "#041d39", color: "#fff", overflow: "auto", boxShadow: "0 20px 70px rgba(0,0,0,.45)" }} onCancel={(event) => { event.preventDefault(); setOpened(false); }}>
       <div className="machine-gallery-lightbox__content" style={{ position: "relative", padding: 16 }}>
         <button type="button" className="machine-gallery-lightbox__close" style={{ position: "absolute", zIndex: 2, top: 20, right: 20, width: 44, height: 44, border: "1px solid rgba(255,255,255,.5)", borderRadius: 8, background: "#041d39", color: "#fff", fontSize: 28, lineHeight: 1 }} onClick={() => setOpened(false)} aria-label="Затвори снимката">×</button>
         {selected && <>

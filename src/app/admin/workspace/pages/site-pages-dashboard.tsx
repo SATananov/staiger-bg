@@ -2,6 +2,9 @@ import {SitePageViews} from "./site-page-views";
 import Image from "next/image";
 import Link from "next/link";
 import type {SupabaseClient} from "@supabase/supabase-js";
+import type {StaffContext} from "@/lib/admin/access";
+import {siteModuleAccess} from "@/app/admin/staff/site-access-check";
+import {pagesAllowed} from "@/app/admin/staff/pages-access-check";
 import {hrefFor} from "@/lib/routes";
 import styles from "./site-pages-dashboard.module.css";
 
@@ -44,39 +47,51 @@ async function loadCard(client:SupabaseClient,page:Page):Promise<Card>{
   return {page,image,status:statusOf(record,!!error)};
  }catch{return {page,image,status:{label:"Няма данни",kind:"unknown"}};}
 }
-export async function SitePagesDashboard({client}:{client:SupabaseClient}){
- const cards=await Promise.all(pages.map(page=>loadCard(client,page)));
+export async function SitePagesDashboard({staff}:{staff:StaffContext}){
+ const canPages=await pagesAllowed(staff,"read").catch(()=>false);
+ const canEditPages=canPages&&await pagesAllowed(staff,"edit").catch(()=>false);
+ const [hero,settings,branding,navigation,holiday]=await Promise.all(
+  (["hero","settings","branding","navigation","holiday"] as const).map(m=>siteModuleAccess(staff,m)));
+ const visiblePages=pages.filter(page=>page.slug==="home"?hero.read:canPages);
+ const cards=await Promise.all(visiblePages.map(async page=>({
+  ...await loadCard(staff.client,page),
+  editable:page.slug==="home"?hero.edit:canEditPages
+ })));
+ const tools=[
+  {href:"/admin/workspace/pages/site-settings",label:"Хедър, футър и контакти",visible:settings.read},
+  {href:"/admin/workspace/pages/branding",label:"Брандиране",visible:branding.read},
+  {href:"/admin/workspace/pages/navigation",label:"Меню и футър",visible:navigation.read},
+  {href:"/admin/workspace/pages/image-library",label:"Библиотека със снимки",visible:true},
+  {href:"/admin/workspace/pages/holiday",label:"Празнична визия",visible:holiday.read}
+ ];
  return <div className={styles.dashboard}>
   <header className={styles.heading}><div><p className={styles.eyebrow}>Уебсайт</p><h1>Страници на сайта</h1>
    <p>Изберете страница по изображението, за да редактирате нейното съдържание.</p></div>
    <Link className={styles.secondary} href={hrefFor("bg","") } target="_blank" rel="noreferrer">Отвори сайта ↗</Link>
   </header>
     <SitePageViews
-    rows={cards.map(({page,status})=>({
+    rows={cards.map(({page,status,editable})=>({
+      editable,
       name:page.name,
       editHref:"/admin/workspace/pages/"+page.edit,
       publicHref:hrefFor("bg",page.publicPath),
       status:status.label
     }))}
     tools={<nav className={styles.toolbarLinks} aria-label="Настройки на сайта">
-      <Link className={styles.secondary} href="/admin/workspace/pages/site-settings">Хедър, футър и контакти</Link>
-      <Link className={styles.secondary} href="/admin/workspace/pages/branding">Брандиране</Link>
-      <Link className={styles.secondary} href="/admin/workspace/pages/navigation">Меню и футър</Link>
-      <Link className={styles.secondary} href="/admin/workspace/pages/image-library">Библиотека със снимки</Link>
-      <Link className={styles.secondary} href="/admin/workspace/pages/holiday">Празнична визия</Link>
+      {tools.filter(tool=>tool.visible).map(tool=><Link key={tool.href} className={styles.secondary} href={tool.href}>{tool.label}</Link>)}
     </nav>}
   >
-  <div className={styles.actions}><Link className={styles.primary} href="/admin/workspace/pages/custom/new">+ Създай страница</Link>
-   <Link className={styles.secondary} href="/admin/workspace/pages/custom">Управление на добавените</Link></div>
+  {canEditPages&&<div className={styles.actions}><Link className={styles.primary} href="/admin/workspace/pages/custom/new">+ Създай страница</Link>
+   <Link className={styles.secondary} href="/admin/workspace/pages/custom">Управление на добавените</Link></div>}
   <div className={styles.grid}>
-   {cards.map(({page,status,image})=><article key={page.slug} className={styles.card} data-home={page.slug==="home"}>
-    <Link className={styles.cover} href={"/admin/workspace/pages/"+page.edit} aria-label={"Редактирай · "+page.name}>
+   {cards.map(({page,status,image,editable})=><article key={page.slug} className={styles.card} data-home={page.slug==="home"}>
+    <Link className={styles.cover} href={"/admin/workspace/pages/"+page.edit} aria-label={(editable?"Редактирай":"Преглед")+" · "+page.name}>
      <Image src={image} alt="" fill unoptimized sizes="(max-width: 760px) 100vw, 45vw"/>
     </Link>
     <div className={styles.body}>
      <div className={styles.title}><h2>{page.name}</h2><span className={styles.badge} data-kind={status.kind}>{status.label}</span></div>
      <div className={styles.actions}>
-      <Link className={styles.primary} href={"/admin/workspace/pages/"+page.edit}>Редактирай</Link>
+      <Link className={styles.primary} href={"/admin/workspace/pages/"+page.edit}>{editable?"Редактирай":"Преглед"}</Link>
       <Link className={styles.secondary} href={hrefFor("bg",page.publicPath)} target="_blank" rel="noreferrer">Виж сайта ↗</Link>
      </div>
     </div>

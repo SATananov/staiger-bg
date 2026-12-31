@@ -64,7 +64,7 @@ export default async function Inquiries({searchParams}:{searchParams:Promise<Sea
  <label>Търси клиент<input name="q" defaultValue={q} placeholder="Име, телефон, имейл или номер"/></label>
  <label>Статус<select name="status" defaultValue={status}><option value="all">Всички статуси</option>{Object.entries(statuses).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
  <label>Източник<select name="kind" defaultValue={kind}><option value="all">Всички</option>{Object.entries(kinds).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
- <button className={styles.primary}>Филтрирай</button><Link className={styles.secondary} href={base}>Изчисти</Link>
+ <button className={styles.secondary}>Филтрирай</button><Link className={styles.secondary} href={base}>Изчисти</Link>
  </form>
  <nav className={styles.chips} aria-label="Филтър по статус">
  {[["all","Всички"],...Object.entries(statuses)].map(([v,n])=><Link key={v} href={href({status:v,offset:"0"})} className={status===v?styles.current:styles.chip} aria-current={status===v?"true":undefined}>{n}</Link>)}

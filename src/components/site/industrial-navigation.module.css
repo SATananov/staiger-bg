@@ -180,3 +180,13 @@
 @media (max-width: 1199px) {
   .mainInner { min-height: 62px; }
 }
+
+/* Align the email with the center of the phone links. */
+.contactLinks .contactEmail { align-self: center; display: inline-flex; align-items: center; min-height: 34px; line-height: 1.2; }
+@media (max-width: 767px) { .contactLinks .contactEmail { display: none; } }
+
+@media (max-width: 767px) {
+  .utilityInner { gap: .25rem; }
+  .utilityInner:has([data-holiday-restore]) .primaryPhone span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .utilityInner:has([data-holiday-restore]) :global(.language-switcher button) { min-width: 25px; padding-inline: 2px; }
+}

@@ -240,10 +240,10 @@
 }
 
 .homeContacts { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
-.contactDetails { display: flex; flex-wrap: wrap; gap: .75rem 1.75rem; list-style: none; padding: 0; margin: 0; }
-.contactDetails li { display: grid; align-content: center; gap: .15rem; min-width: 0; }
+.contactDetails { display: grid; grid-template-columns: repeat(4, minmax(0, auto)); align-items: start; gap: .75rem clamp(.8rem, 2vw, 1.75rem); list-style: none; padding: 0; margin: 0; }
+.contactDetails li { display: grid; grid-template-rows: auto 1fr; align-content: start; gap: .15rem; min-width: 0; }
 .contactDetails span { color: #506477; font-size: .82rem; font-weight: 650; }
-.contactDetails a { display: inline-flex; align-items: center; min-height: 36px; color: #123553; font-weight: 750; text-decoration: underline; text-underline-offset: .2em; overflow-wrap: anywhere; }
+.contactDetails a { display: inline-flex; align-items: center; align-self: start; min-height: 36px; color: #123553; font-weight: 750; text-decoration: underline; text-underline-offset: .2em; overflow-wrap: anywhere; }
 .contactDetails a:focus-visible { outline: 3px solid #1d5e92; outline-offset: 3px; }
 @media (max-width: 600px) {
   .homeContacts, .contactDetails { display: grid; width: 100%; }

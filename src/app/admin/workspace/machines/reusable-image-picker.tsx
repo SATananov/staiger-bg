@@ -31,8 +31,8 @@ export function ReusableImagePicker({ machineId, rowVersion, images, attachActio
   const visible = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const statusLabel = (value: string) => ({ ready: "Готово за преглед", review: "Чака преглед", approved: "Одобрено", draft: "Чернова", in_review: "За преглед", rejected: "Отхвърлено" } as Record<string, string>)[value] ?? value;
   return <>
-    <button className={styles.button} type="button" onClick={() => setOpen(true)}>Избери съществуващо изображение ({images.length})</button>
-    <dialog data-admin-window-scroll="true" ref={dialog} className={styles.mediaPickerDialog} aria-labelledby="media-picker-title" onCancel={(event) => { event.preventDefault(); setOpen(false); }} onClose={() => setOpen(false)}>
+    <button data-admin-window-trigger={`machine-image-picker:${machineId}`} className={styles.button} type="button" onClick={() => setOpen(true)}>Избери съществуващо изображение ({images.length})</button>
+    <dialog data-admin-window-id={`machine-image-picker:${machineId}`} data-admin-window-scroll="true" ref={dialog} className={styles.mediaPickerDialog} aria-labelledby="media-picker-title" onCancel={(event) => { event.preventDefault(); setOpen(false); }} onClose={() => setOpen(false)}>
    <div className="admin-window-content admin-window-form-content">
       <header className={styles.mediaPickerHeader}><h2 id="media-picker-title">Медийна библиотека · изображения</h2><button className={styles.secondary} type="button" onClick={() => setOpen(false)} aria-label="Затвори библиотеката">Затвори</button></header>
       <div className={styles.mediaPickerToolbar}>

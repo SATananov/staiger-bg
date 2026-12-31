@@ -27,8 +27,8 @@ export function InvitationLinkButton({id,email}:{id:string;email:string}){
   catch{setMessage("Маркирайте и копирайте връзката от полето.");}
  }
  return <>
-  <button type="button" className={styles.secondary} onClick={()=>openFloatingDialog(dialog.current)}>Еднократна връзка</button>
-  <dialog data-admin-window-scroll="true" ref={dialog} className={styles.dialog} onClose={close}>
+  <button data-admin-window-trigger={`staff-invitation-link:${id}`} type="button" className={styles.secondary} onClick={()=>openFloatingDialog(dialog.current)}>Еднократна връзка</button>
+  <dialog data-admin-window-id={`staff-invitation-link:${id}`} data-admin-window-scroll="true" ref={dialog} className={styles.dialog} onClose={close}>
    <div className="admin-window-content admin-window-form-content">
    <h2>Лична връзка за активиране</h2><p>{email}</p>
    <p>Изпратете връзката лично на получателя. Тя дава достъп до активиране на профила. При изтекъл линк генерирайте нов.</p>

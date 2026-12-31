@@ -1,4 +1,5 @@
 "use client";
+import {BulgarianDateInput} from "@/app/admin/ui/bulgarian-date-input";
 import {useState} from "react";
 import {serviceChecks,type ServiceCheck} from "./service-checklist-catalog";
 import type {Person} from "./model";
@@ -39,7 +40,7 @@ export function AssignedServiceChecklist({initial,people,locked=false}:{initial:
      {r.technician_id&&!people.some(p=>p.id===r.technician_id)&&<option value={r.technician_id}>{r.technician_name||"Запазен служител"}</option>}
      {people.map(p=><option key={p.id} value={p.id}>{p.name}{p.title?" · "+p.title:""}</option>)}
     </select></label>
-    <label className={ui.field}>Дата на изпълнение<input type="date" disabled={locked} required={r.done} value={r.date} onChange={e=>update(i,{date:e.target.value})}/></label>
+    <label className={ui.field}>Дата на изпълнение<BulgarianDateInput disabled={locked} required={r.done} value={r.date} onChange={e=>update(i,{date:e.target.value})}/></label>
     <label className={ui.field}>Резултат / бележка<input disabled={locked} maxLength={500} value={r.note} onChange={e=>update(i,{note:e.target.value})}/></label>
     <label><input type="checkbox" disabled={locked} checked={r.done} onChange={e=>update(i,{done:e.target.checked})}/> Изпълнено</label>
    </div>

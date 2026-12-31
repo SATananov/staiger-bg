@@ -1,5 +1,5 @@
 "use client";
-import {windowTrigger,saveWindow,removeWindow,pendingWindow,setPendingWindow,restoreFields} from "./window-session";
+import {saveWindow,removeWindow,pendingWindow,setPendingWindow,restoreFields} from "./window-session";
 
 
 // Non-modal administrative form windows. The native dialog retains its form
@@ -74,13 +74,11 @@ function cascadeFloatingWindow(dialog:HTMLDialogElement){
 export function openFloatingDialog(dialog: HTMLDialogElement | null) {
   if (!dialog) return;
   styles();
-  const requestedTitle=dialog.getAttribute("aria-label") ||
-    (dialog.getAttribute("aria-labelledby") && document.getElementById(dialog.getAttribute("aria-labelledby")!)?.textContent) ||
-    dialog.querySelector("h2,h1")?.textContent || "";
-  // Rental references identify one request across preview and reply windows.
-  if(requestedTitle.includes("RRQ-")){
+  // A request can have only one active preview or reply window.
+  const requestId=dialog.dataset.rentalWindowId;
+  if(requestId){
     const existing=[...document.querySelectorAll<HTMLDialogElement>("dialog.admin-floating[open]")]
-      .find(node=>node!==dialog&&node.querySelector(".admin-floating-toolbar span")?.textContent?.trim()===requestedTitle.trim());
+      .find(node=>node!==dialog&&node.dataset.rentalWindowId===requestId);
     if(existing){floatingStackV1.get(existing)?.();return;}
   }
   dialog.style.right="auto";dialog.style.bottom="auto";dialog.style.margin="0";
@@ -108,7 +106,7 @@ export function openFloatingDialog(dialog: HTMLDialogElement | null) {
     b.textContent = caption; b.onclick = action; bar.append(b); return b;
   };
   let saved: {left:number;top:number;width:number;height:number} | null = null;
-  const trigger=windowTrigger();
+  const trigger={windowKey:dialog.dataset.adminWindowId??""};
   let recordId: string | null = null;
   const place = (x:number,y:number,w:number,h:number) => {
     const width=Math.min(Math.max(280,w),window.innerWidth-12);
@@ -127,12 +125,13 @@ export function openFloatingDialog(dialog: HTMLDialogElement | null) {
     maximize.textContent="□";
   };
   let maximized=false;
-  control("Минимизирай","─",()=>{
+  const minimize=control("Минимизирай","─",()=>{
     if(maximized){const r=rect();saved={left:r.left,top:r.top,width:r.width,height:r.height};maximized=false;}
     else {const r=rect();saved={left:r.left,top:r.top,width:r.width,height:r.height};}
     recordId=saveWindow(dialog!,title,trigger,()=>{if(!dialog?.isConnected)return false;restore();return true;});
     dialog.style.display="none";
   });
+  if(!trigger.windowKey){minimize.disabled=true;minimize.title="Възстановяването не е налично за този прозорец";}
   const maximize=control("Максимизирай или възстанови","□",()=>{
     if(maximized&&saved){const s=saved;saved=null;place(s.left,s.top,s.width,s.height);maximized=false;maximize.textContent="□";}
     else {const r=rect();saved={left:r.left,top:r.top,width:r.width,height:r.height};
@@ -207,7 +206,7 @@ export function openFloatingDialog(dialog: HTMLDialogElement | null) {
   
   dialog!.style.zIndex=String(++top);
   const pending=pendingWindow();
-  if(pending&&pending.title===title){
+  if(pending&&trigger.windowKey&&pending.windowKey===trigger.windowKey){
     setPendingWindow(null);
     requestAnimationFrame(()=>requestAnimationFrame(()=>{
       if(!dialog?.isConnected)return;

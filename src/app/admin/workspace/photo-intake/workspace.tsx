@@ -1,4 +1,5 @@
 "use client";
+import {BulgarianDateInput} from "@/app/admin/ui/bulgarian-date-input";
 import {useState,type FormEvent} from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -80,7 +81,7 @@ export function OfficeQueue({rows,grants,people,authors=[],setup}:{authors?:{use
  <div className={styles.filters}>
  <label>Търси<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Номер или описание"/></label>
  <label>Служител<select value={author} onChange={e=>setAuthor(e.target.value)}><option value="all">Всички</option>{[...new Set(allRows.map(r=>r.actor))].map(id=><option key={id} value={id}>{authorName(id)}</option>)}</select></label>
- <label>Дата<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>
+ <label>Дата<BulgarianDateInput value={date} onChange={e=>setDate(e.target.value)}/></label>
  <label>Състояние<select value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Всички</option><option value="submitted">За преглед</option><option value="approved">Одобрени</option><option value="returned">Върнати</option></select></label>
  </div>
  <div className={styles.resultsBar}>

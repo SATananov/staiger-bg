@@ -59,7 +59,7 @@ export default async function RentalRequests({searchParams}:{searchParams:Promis
   {p.saved&&<Feedback ok>Промяната е запазена.</Feedback>}
   <nav className={ui.tabs} aria-label="Статус на запитванията">{(["new","quoted","rejected","all"] as const).map(s=>
    <Link key={s} aria-current={status===s?"page":undefined} href={listHref(s)}>{s==="all"?"Всички":labels[s]}</Link>)}</nav>
-  {r&&<RequestPreview title={rentalReference(r.number)+" · "+r.payload.name} backUrl={listHref(status)} replyOnly={p.reply==="1"}><section className={ui.panel} aria-labelledby="request-detail">
+  {r&&<RequestPreview id={r.id} title={rentalReference(r.number)+" · "+r.payload.name} backUrl={listHref(status)} replyOnly={p.reply==="1"}><section className={ui.panel} aria-labelledby="request-detail">
    <div className={ui.detailHead}><div><p className={ui.eyebrow}>Избрано запитване</p>
     <h2 id="request-detail">{rentalReference(r.number)} · {r.payload.name}</h2></div>
     </div>

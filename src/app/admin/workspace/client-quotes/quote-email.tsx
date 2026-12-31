@@ -41,8 +41,8 @@ export function QuoteEmail({email,number,language,contract,draft}:{email:string|
   requestAnimationFrame(()=>window.print());
  }
  return <>
-  <button className={toolbar.button} type="button" onClick={()=>openFloatingDialog(dialog.current)}>{w.button}</button>
-  <dialog data-admin-window-scroll="true" ref={dialog} className={styles.dialog} aria-labelledby="quote-email-title">
+  <button data-admin-window-trigger={`quote-email:${number}:${contract}:${draft}`} className={toolbar.button} type="button" onClick={()=>openFloatingDialog(dialog.current)}>{w.button}</button>
+  <dialog data-admin-window-id={`quote-email:${number}:${contract}:${draft}`} data-admin-window-scroll="true" ref={dialog} className={styles.dialog} aria-labelledby="quote-email-title">
    <div className="admin-window-content admin-window-form-content">
    <form onSubmit={openMail}>
     <h2 id="quote-email-title">{w.title}</h2><p>{w.help}</p>

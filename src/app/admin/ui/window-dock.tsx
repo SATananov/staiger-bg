@@ -5,6 +5,7 @@ import {SectionTabs} from "./section-tabs";
 import {usePathname,useRouter} from "next/navigation";
 import {readWindows,clearWindows,removeWindow,restoreLocal,setPendingWindow,type WindowRecord} from "@/lib/admin/window-session";
 import ui from "./window-dock.module.css";
+import {findWindowTrigger} from "@/lib/admin/window-identity";
 
 const sections:[string,string,string][]=[
  ["/admin/workspace/rental-requests","Запитвания за наем","M4 5h16v13H4z M4 13h5l2 3h2l2-3h5"],
@@ -22,16 +23,17 @@ function section(path:string){
 export function WindowDock(){
  const router=useRouter(),path=usePathname();
  const [rows,setRows]=useState<WindowRecord[]>([]);
- const [openDialogs,setOpenDialogs]=useState<{node:HTMLDialogElement;title:string;focused:boolean}[]>([]);
+ const [restoreError,setRestoreError]=useState("");
+ const [openDialogs,setOpenDialogs]=useState<{node:HTMLDialogElement;title:string;focused:boolean;requestId?:string}[]>([]);
  useEffect(()=>{
   let frame=0;
   const scan=()=>{
    frame=0;
    const next=[...document.querySelectorAll<HTMLDialogElement>("dialog.admin-floating[open]")]
     .filter(node=>getComputedStyle(node).display!=="none" && node.getClientRects().length>0)
-    .map(node=>({node,title:node.querySelector(".admin-floating-toolbar span")?.textContent?.trim()||node.getAttribute("aria-label")||"Window",
+    .map(node=>({node,requestId:node.dataset.rentalWindowId,title:node.querySelector(".admin-floating-toolbar span")?.textContent?.trim()||node.getAttribute("aria-label")||"Window",
       focused:node.contains(document.activeElement)}));
-   setOpenDialogs(prev=>prev.length===next.length&&prev.every((x,i)=>x.node===next[i].node&&x.title===next[i].title&&x.focused===next[i].focused)?prev:next);
+   setOpenDialogs(prev=>prev.length===next.length&&prev.every((x,i)=>x.node===next[i].node&&x.title===next[i].title&&x.requestId===next[i].requestId&&x.focused===next[i].focused)?prev:next);
   };
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(scan);};
   const observer=new MutationObserver(schedule);
@@ -84,44 +86,45 @@ export function WindowDock(){
  },[]);
  function restore(row:WindowRecord){
   if(restoreLocal(row.id))return;
-  const reference=row.title.match(/RRQ-[0-9]+/)?.[0];
   const origin=new URL(row.url,location.origin);
-  if(reference&&origin.pathname==="/admin/workspace/rental-requests"){
+  if(row.requestId&&row.kind&&origin.pathname==="/admin/workspace/rental-requests"){
    window.dispatchEvent(new CustomEvent("admin-restore-rental-window",{detail:row}));
    return;
   }
-  if(!row.trigger)return;
+  if(!row.windowKey){setRestoreError("Този стар прозорец няма идентификатор за възстановяване.");return;}
+  setRestoreError("");
   setPendingWindow(row);
   if(location.pathname+location.search!==row.url)router.push(row.url);
   let attempts=0;
   const timer=window.setInterval(()=>{
-   if(++attempts>60){clearInterval(timer);setPendingWindow(null);return;}
+   if(++attempts>60){clearInterval(timer);setPendingWindow(null);setRestoreError("Прозорецът вече не е достъпен с текущите права.");return;}
    if(location.pathname+location.search!==row.url)return;
-   const buttons=[...document.querySelectorAll("button")].filter(b=>b.textContent?.trim()===row.trigger);
-   const button=buttons[row.index];
+   const button=findWindowTrigger(document,row.windowKey!);
    if(button){clearInterval(timer);button.focus();button.click();}
   },150);
  }
 
+ if(path&&/^\/admin\/(?:login|mfa|denied|password|activate)(?:\/|$)/.test(path))return null;
  return <aside aria-label="Минимизирани прозорци" className={ui.dock}>
-  <Suspense fallback={null}><SectionTabs/></Suspense>
+  <Suspense fallback={null}><SectionTabs minimized={rows} onRestore={restore}/></Suspense>
+  {restoreError&&<span role="alert">{restoreError}</span>}
   <strong className={ui.label}>Прозорци</strong>
   <div className={ui.items}>
    {openDialogs.map(({node,title,focused},index)=><div key={"open-"+index} className={ui.item} data-active={focused} data-window-switcher="true">
     <button type="button" className={ui.open} onClick={()=>focusWindow(node)} aria-pressed={focused} title={title}>
-     <span><small>{section(path??"")[1]}</small><b>{title}</b></span>
+     <span><small>{section(path??"")[1]} · {focused?"Активен":"Отворен"}</small><b>{title}</b></span>
     </button>
    </div>)}
    {rows.filter((row,index)=>{
-    if(!/^RRQ-[0-9]+ · /.test(row.title))return true;
-    return !openDialogs.some(w=>w.title===row.title)&&!rows.slice(index+1).some(w=>w.title===row.title);
+    if(!row.requestId)return true;
+    return !openDialogs.some(w=>w.requestId===row.requestId)&&!rows.slice(index+1).some(w=>w.requestId===row.requestId);
    }).map(row=>{
-   const [base,label,icon]=section(row.url.split("?")[0]);
-   const active=!!path&&(path===base||path.startsWith(base+"/"));
+   const [,label,icon]=section(row.url.split("?")[0]);
+   const active=false; // Stored records are minimized even when their page is active.
    return <div key={row.id} className={ui.item} data-active={active}>
     <button type="button" className={ui.open} onClick={()=>restore(row)} title={label+" · "+row.title}>
      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={icon}/></svg>
-     <span><small>{label}</small><b>{row.title}</b></span>
+     <span><small>{label} · Минимизиран</small><b>{row.title}</b></span>
     </button>
     <button type="button" className={ui.close} aria-label={"Премахни "+row.title} title="Премахни черновата"
      onClick={async ()=>{if(await confirmAction("Да премахнем ли незапазената чернова?"))removeWindow(row.id);}}>×</button>

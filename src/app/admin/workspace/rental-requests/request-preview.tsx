@@ -3,7 +3,7 @@ import {useEffect,useRef,type ReactNode} from "react";
 import {useRouter} from "next/navigation";
 import {openFloatingDialog} from "@/lib/admin/floating-dialog";
 
-export function RequestPreview({title,backUrl,replyOnly,children}:{title:string;backUrl:string;replyOnly:boolean;children:ReactNode}){
+export function RequestPreview({id,title,backUrl,replyOnly,children}:{id:string;title:string;backUrl:string;replyOnly:boolean;children:ReactNode}){
  const dialog=useRef<HTMLDialogElement>(null),trigger=useRef<HTMLButtonElement>(null);
  const router=useRouter();
  useEffect(()=>{
@@ -32,7 +32,7 @@ export function RequestPreview({title,backUrl,replyOnly,children}:{title:string;
   <button type="button" ref={trigger} tabIndex={-1} aria-hidden="true"
    style={{position:"fixed",width:1,height:1,overflow:"hidden",opacity:0,pointerEvents:"none"}}
    onClick={()=>openFloatingDialog(dialog.current)}>{title}</button>
-  <dialog data-admin-window-scroll="true" ref={dialog} aria-label={title} onClose={()=>router.replace(backUrl,{scroll:false})}>
+  <dialog data-rental-window-id={id} data-rental-window-kind="preview" data-admin-window-id={`rental-preview:${id}`} data-admin-window-scroll="true" ref={dialog} aria-label={title} onClose={()=>router.replace(backUrl,{scroll:false})}>
    <div className="admin-window-content">{children}</div>
   </dialog>
  </>;

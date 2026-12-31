@@ -43,14 +43,14 @@ export function RequestRowWindows({row,status,hostCommand,canReply,canManage}:{r
   void load(false);
  }
  return <div className={ui.actions+(hostCommand?" "+ui.hosted:"")}>
-  <button ref={previewButton} type="button" className={actions.secondary} onClick={showPreview}>Преглед</button>
+  <button data-admin-window-trigger={`rental-preview:${row.id}`} ref={previewButton} type="button" className={actions.secondary} onClick={showPreview}>Преглед</button>
   <div ref={replyHost} className={ui.host}>
    {canReply&&loaded&&row.status==="new"?<RentalReply listMode autoOpen={autoOpen} id={row.id} listingId={row.listing_id}
     number={number} name={p.name} code={row.listing_code} requestedStart={p.start} requestedEnd={p.end}
     email={p.email} phone={p.phone} replyLanguage={asReplyLanguage(p.locale)} draft={draft}/>:
     canReply&&row.status==="new"&&<button type="button" className={actions.primary} disabled={busy} onClick={()=>void load(true)}>Отговор</button>}
   </div>
-  <dialog data-rental-window-id={row.id} data-rental-window-kind="preview" data-admin-window-scroll="true" ref={preview} aria-label={number+" · "+p.name} className={ui.preview}>
+  <dialog data-admin-window-id={`rental-preview:${row.id}`} data-rental-window-id={row.id} data-rental-window-kind="preview" data-admin-window-scroll="true" ref={preview} aria-label={number+" · "+p.name} className={ui.preview}>
    <div className={ui.body+" admin-window-content"}>
     <p className={ui.eyebrow}>Запитване за наем · {number}</p>
     <h2>{p.name}</h2><p>{row.model} · {row.listing_code}</p>

@@ -5,7 +5,9 @@ import Link from "next/link";
 import {useState,type FormEvent} from "react";
 import type {Locale} from "@/config/locales";
 import {hrefFor} from "@/lib/routes";
-import {contacts} from "@/services/company";
+import type {SiteSettings} from "@/lib/site-settings";
+import {contactRecipient,telephoneHref} from "@/lib/site-contact-presentation";
+import {contacts as companyLocations} from "@/services/company";
 import styles from "./contacts-experience.module.css";
 
 const departments=["sales","rentals","service","transport"] as const;
@@ -17,13 +19,13 @@ const copy={
  sr:{title:"Kontaktirajte STAIGER BG",lead:"Izaberite odeljenje ili pripremite upit za naš tim.",call:"Pozovite",request:"Upit",teams:"Naša odeljenja",sales:"Prodaja",rentals:"Najam",service:"Servis",transport:"Transport",mobile:"Mobilni servis",form:"Pripremite upit",department:"Odeljenje",name:"Vaše ime",email:"Email",phone:"Telefon (opciono)",message:"Kako možemo pomoći?",open:"Otvori email",note:"Potvrdite slanje u email programu.",locations:"Kancelarija i servis",office:"Kancelarija",workshop:"Servisna baza",image:"Ilustrativna slika",servicePage:"Ka servisu"}
 } satisfies Record<Locale,Record<string,string>>;
 
-export function ContactsExperience({locale}:{locale:Locale}){
+export function ContactsExperience({locale,contacts}:{locale:Locale;contacts:SiteSettings["contacts"]}){
  const ts=useTurnstile();
  const [busy,setBusy]=useState(false),[error,setError]=useState(false);
  const c=copy[locale];
  const [department,setDepartment]=useState<Department>("sales");
  const phones:Partial<Record<Department,string>>={sales:contacts.salesPhone,rentals:contacts.rentalsPhone,service:contacts.servicePhone};
- const tel=(phone:string)=>"tel:"+phone.replaceAll(" ","");
+ const tel=telephoneHref;
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();
   if(busy)return;
@@ -34,7 +36,7 @@ export function ContactsExperience({locale}:{locale:Locale}){
    const response=await fetch("/api/contact-verification",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:ts.token})});
    if(!response.ok){setError(true);return;}
   } catch {setError(true);return;} finally {setBusy(false);ts.reset();}
-  const recipient=department==="service"?contacts.serviceEmail:contacts.officeEmail;
+  const recipient=contactRecipient(contacts,department);
   const body=[c.name+": "+String(data.get("name")??""),c.email+": "+String(data.get("email")??""),c.phone+": "+String(data.get("phone")??""),"",String(data.get("message")??"")].join("\n");
   window.location.href="mailto:"+recipient+"?subject="+encodeURIComponent(c.request+" — "+c[department])+"&body="+encodeURIComponent(body);
  }
@@ -77,8 +79,8 @@ export function ContactsExperience({locale}:{locale:Locale}){
     <Image src="/images/service-editorial/service-workshop.webp" alt="" fill sizes="(max-width: 850px) 100vw, 45vw" className={styles.cover}/>
     <span className={styles.caption}>{c.image}</span></div>
     <div className={styles.locationCopy}><p className={styles.kicker}>STAIGER BG / 03</p><h2>{c.locations}</h2>
-     <p><strong>{c.office} · {contacts.locations[0].name}</strong><br/><a className="text-link" href={"mailto:"+contacts.officeEmail}>{contacts.officeEmail}</a></p>
-     <p><strong>{c.workshop} · {contacts.locations[1].name}</strong><br/><a className="text-link" href={"mailto:"+contacts.serviceEmail}>{contacts.serviceEmail}</a></p>
+     <p><strong>{c.office} · {companyLocations.locations[0].name}</strong><br/><a className="text-link" href={"mailto:"+contacts.officeEmail}>{contacts.officeEmail}</a></p>
+     <p><strong>{c.workshop} · {companyLocations.locations[1].name}</strong><br/><a className="text-link" href={"mailto:"+contacts.serviceEmail}>{contacts.serviceEmail}</a></p>
      <Link className="text-link" href={hrefFor(locale,"/service")}>{c.servicePage} →</Link>
     </div>
    </section>

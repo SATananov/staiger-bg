@@ -1,4 +1,5 @@
 "use client";
+import {BulgarianDateInput} from "@/app/admin/ui/bulgarian-date-input";
 import {useState} from "react";
 import {serviceChecks,type ServiceCheck} from "./service-checklist-catalog";
 import ui from "./service.module.css";
@@ -27,7 +28,7 @@ export function ServiceChecklist({initial=[],locked=false}:{initial?:ServiceChec
   {rows.map((r,i)=><div className={ui.card} key={i}>
    <label><input type="checkbox" checked={r.done} disabled={locked} onChange={e=>update(i,{done:e.target.checked})}/> {r.label}</label>
    <div className={ui.grid}>
-    <label className={ui.field}>Дата на изпълнение<input type="date" required={r.done} value={r.date} disabled={locked} onChange={e=>update(i,{date:e.target.value})}/></label>
+    <label className={ui.field}>Дата на изпълнение<BulgarianDateInput required={r.done} value={r.date} disabled={locked} onChange={e=>update(i,{date:e.target.value})}/></label>
     <label className={ui.field}>Резултат / бележка<input value={r.note} maxLength={500} disabled={locked} onChange={e=>update(i,{note:e.target.value})}/></label>
    </div>
    {!locked&&<button type="button" className={ui.secondary} onClick={()=>setRows(r=>r.filter((_,n)=>n!==i))}>Премахни</button>}

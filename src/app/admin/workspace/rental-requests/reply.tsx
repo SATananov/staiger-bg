@@ -1,4 +1,5 @@
 "use client";
+import {BulgarianDateInput} from "@/app/admin/ui/bulgarian-date-input";
 import {RentalDelivery} from "./rental-delivery";
 import {useEffect} from "react";
 import {isRestoringWindowFields} from "@/lib/admin/window-session";
@@ -91,8 +92,8 @@ export function RentalReply({listMode=false,autoOpen=false,id,listingId,number,n
   catch{body.current?.focus();body.current?.select();setNotice("Текстът е маркиран. Натиснете Ctrl+C.");}
  }
  return <>
-  <button ref={trigger} type="button" className={ui.primary} onClick={listMode?()=>openFloatingDialog(dialog.current):newReply}>{listMode?"Отговор":"Нов отговор"}</button>
-  <dialog data-admin-window-scroll="true" data-rental-window-id={id} data-rental-window-kind="reply" onClose={resetReplyFromDraft} ref={dialog} className={ui.dialog} aria-labelledby={"rental-reply-title-"+id}>
+  <button data-admin-window-trigger={`rental-reply:${id}`} ref={trigger} type="button" className={ui.primary} onClick={listMode?()=>openFloatingDialog(dialog.current):newReply}>{listMode?"Отговор":"Нов отговор"}</button>
+  <dialog data-admin-window-id={`rental-reply:${id}`} data-admin-window-scroll="true" data-rental-window-id={id} data-rental-window-kind="reply" onClose={resetReplyFromDraft} ref={dialog} className={ui.dialog} aria-labelledby={"rental-reply-title-"+id}>
    <div className="admin-window-content admin-window-form-content">
    <div className={ui.dialogHead}><h2 id={"rental-reply-title-"+id}>Отговор до клиента · {number}</h2>
     <button type="button" className={ui.secondary} onClick={()=>dialog.current?.close()}>Затвори</button></div>
@@ -110,8 +111,8 @@ export function RentalReply({listMode=false,autoOpen=false,id,listingId,number,n
     <input type="hidden" name="id" value={id}/>
     <div className={ui.grid}>
      <label>Език на отговора<select name="language" value={language} onChange={e=>void changeLanguage(asReplyLanguage(e.target.value))}>{replyLanguages.map(code=><option key={code} value={code}>{replyLanguageNames[code]}</option>)}</select></label>
-     <label>Предложено начало<input type="date" name="start" required value={start} onChange={e=>setStart(e.target.value)}/></label>
-     <label>Предложен край<input type="date" name="end" required min={start||undefined} value={end} onChange={e=>setEnd(e.target.value)}/></label>
+     <label>Предложено начало<BulgarianDateInput name="start" required value={start} onChange={e=>setStart(e.target.value)}/></label>
+     <label>Предложен край<BulgarianDateInput name="end" required min={start||undefined} value={end} onChange={e=>setEnd(e.target.value)}/></label>
      <label>Имейл<input type="email" name="email" maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label>
      <label>Телефон за WhatsApp / Viber<input type="tel" name="phone" maxLength={40} value={phone} onChange={e=>setPhone(e.target.value)}/></label>
     </div>

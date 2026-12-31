@@ -3,7 +3,7 @@ import {useState,type ReactNode} from "react";
 import Link from "next/link";
 import styles from "./site-pages-dashboard.module.css";
 
-type Row={name:string;editHref:string;publicHref:string;status:string};
+type Row={name:string;editHref:string;publicHref:string;status:string;editable:boolean};
 
 export function SitePageViews({rows,tools,children}:{
  rows:Row[];tools:ReactNode;children:ReactNode;
@@ -23,7 +23,7 @@ export function SitePageViews({rows,tools,children}:{
     <tbody>{rows.map(row=><tr key={row.editHref}>
      <td><strong>{row.name}</strong></td><td>{row.status}</td>
      <td><div className={styles.actions}>
-      <Link className={styles.primary} href={row.editHref}>Редактирай</Link>
+      <Link className={styles.primary} href={row.editHref}>{row.editable?"Редактирай":"Преглед"}</Link>
       <Link className={styles.secondary} href={row.publicHref} target="_blank" rel="noreferrer">Виж сайта ↗</Link>
      </div></td>
     </tr>)}</tbody>

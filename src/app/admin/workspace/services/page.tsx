@@ -1,3 +1,4 @@
+import {BulgarianDateInput} from "@/app/admin/ui/bulgarian-date-input";
 import {requireServiceAccess} from "@/app/admin/staff/service-access-check";
 import Link from "next/link";
 import {requireStaffPage} from "@/lib/admin/access";
@@ -35,7 +36,7 @@ export default async function Services({searchParams}:{searchParams:Promise<Quer
    <label className={ui.field}>Търсене<input type="search" name="q" defaultValue={q} placeholder="Обслужване, клиент или машина" maxLength={100}/></label>
    <label className={ui.field}>Статус<select name="state" defaultValue={state}><option value="all">Всички</option>
     {Object.entries(states).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-   {view==="schedule"&&<label className={ui.field}>Дата<input type="date" name="day" defaultValue={day} required/></label>}
+   {view==="schedule"&&<label className={ui.field}>Дата<BulgarianDateInput name="day" defaultValue={day} required/></label>}
    <button type="submit" className={ui.primary}>Приложи филтрите</button>
    <Link className={ui.secondary} href={SERVICE_PATH+(view==="all"?"":"?view="+view)}>Изчисти</Link>
   </form>

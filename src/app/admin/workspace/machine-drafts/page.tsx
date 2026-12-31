@@ -45,7 +45,7 @@ export default async function MachineDrafts({searchParams}:{searchParams:Promise
     <label>Преглед<select className={styles.control} name="review" defaultValue={query.review??"all"}>
      <option value="all">Всички</option>{Object.entries(reviews).map(([v,l])=><option key={v} value={v}>{l}</option>)}
     </select></label>
-    <button className={styles.button}>Филтрирай</button>
+    <button className={styles.secondary}>Филтрирай</button>
     <Link className={styles.secondary} href="/admin/workspace/machine-drafts">Изчисти</Link>
    </form>
    <p className={styles.muted}>Показани {filtered.length} от {rows.length} чернови</p>

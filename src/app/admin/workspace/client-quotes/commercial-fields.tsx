@@ -1,4 +1,5 @@
 "use client";
+import {BulgarianDateInput} from "@/app/admin/ui/bulgarian-date-input";
 import {useEffect,useRef,useState} from "react";
 import type {QuoteTerms} from "@/lib/admin/client-quote";
 import type {Locale} from "@/config/locales";
@@ -76,7 +77,7 @@ export function CommercialFields({terms,country,rental,locale}:{terms:QuoteTerms
    {mode==="custom"&&<label className={styles.field}>{w.custom}<input name="tax_rate" required inputMode="decimal" value={custom} onChange={e=>setCustom(e.target.value.replace(",","."))}/></label>}
    {mode!=="custom"&&<input type="hidden" name="tax_rate" value=""/>}
    <input type="hidden" name="vat" value={result?.vat??""}/>
-   <label className={styles.field}>{w.valid} *<input type="date" name="valid_until" required defaultValue={terms.valid_until}/></label>
+   <label className={styles.field}>{w.valid} *<BulgarianDateInput name="valid_until" required defaultValue={terms.valid_until}/></label>
    <label className={styles.field}>{rental&&unitLabel?w.quantity+" · "+unitLabel:w.quantity}<input name="quantity" required inputMode="decimal" value={effectiveQty} readOnly={automatic} onChange={e=>setQty(e.target.value.replace(",","."))}/></label>
    {automatic&&<p className={compact.hint+" "+compact.full} aria-live="polite">{({
     bg:"Количеството се изчислява от началото и края. Всеки започнат час или 24-часов ден се таксува изцяло.",
