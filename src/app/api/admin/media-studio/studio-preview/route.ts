@@ -1,7 +1,8 @@
+import { isAllowedAdminMutationOrigin } from "@/lib/security/admin-origin";
 import { NextResponse, type NextRequest } from "next/server";
 import sharp from "sharp";
 import { requireRequestAccess } from "@/lib/admin/access";
-import { isSameOriginRequest } from "@/lib/security/same-origin";
+
 import { loadAuthorizedBrandingSource } from "@/services/media/branding-source-access";
 import { StudioPreviewCache, type PreviewScope } from "@/services/media/studio-preview-cache";
 import { validateStudioRenderSettings } from "@/services/media/studio-preview-settings";
@@ -20,7 +21,9 @@ let running = false;
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status, headers: noStore });
 /** Preview, or explicitly enabled private persistence after AAL2/association guard. */
 export async function POST(request: NextRequest) {
-  if (!isSameOriginRequest(request) || request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/json") return fail("request_denied", 403);
+  if (!isAllowedAdminMutationOrigin(request)) return new Response(null, { status: 403, headers: { "Cache-Control": "no-store" } });
+
+  if (request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/json") return fail("request_denied", 403);
   const access = await requireRequestAccess("content:draft");
   if (!access.ok) return fail("not_found", access.status);
   const persistence = request.headers.get("X-Studio-Persistence");

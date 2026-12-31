@@ -1,3 +1,4 @@
+import { isAllowedAdminMutationOrigin } from "@/lib/security/admin-origin";
 import {randomUUID} from "node:crypto";
 import {NextResponse,type NextRequest} from "next/server";
 import sharp from "sharp";
@@ -7,8 +8,7 @@ export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const headers={"Cache-Control":"private, no-store",Vary:"Cookie","X-Content-Type-Options":"nosniff"};
 const fail=(error:string,status=400)=>NextResponse.json({error},{status,headers});
-const sameOrigin=(r:NextRequest)=>r.headers.get("origin")===r.nextUrl.origin &&
- !["cross-site","none"].includes(r.headers.get("sec-fetch-site")??"");
+
 const keyPattern=/^library\/[0-9a-f-]{36}\.webp$/;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function GET(req:NextRequest){
@@ -30,7 +30,9 @@ export async function GET(req:NextRequest){
  }catch{return fail("unavailable",503);}
 }
 export async function POST(req:NextRequest){
- if(!sameOrigin(req))return fail("forbidden",403);
+  if (!isAllowedAdminMutationOrigin(req)) return new Response(null, { status: 403, headers: { "Cache-Control": "no-store" } });
+
+
  const access=await requireRequestAccess("content:draft");
  if(!access.ok)return fail("forbidden",access.status);
  if(Number(req.headers.get("content-length")??0)>9*1024*1024)return fail("too_large",413);
@@ -54,7 +56,9 @@ export async function POST(req:NextRequest){
  }catch{return fail("invalid_image",422);}
 }
 export async function DELETE(req:NextRequest){
- if(!sameOrigin(req))return fail("forbidden",403);
+  if (!isAllowedAdminMutationOrigin(req)) return new Response(null, { status: 403, headers: { "Cache-Control": "no-store" } });
+
+
  const access=await requireRequestAccess("content:publish");
  if(!access.ok)return fail("forbidden",access.status);
  try{

@@ -14,7 +14,7 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: P
   const locale = resolveStaffLocale(params.lang, cookieStore.get(STAFF_LOCALE_COOKIE)?.value);
   const t = getDictionary(locale);
   return <AdminFrame>
-    <section className={styles.card}>
+    <section className={`${styles.card} ${styles.authCard}`}>
       <h1>Вход за служители</h1>
       <p className={styles.muted}>Достъпът е само с покана за упълномощен персонал. Публична регистрация няма.</p>
       {params.error && <Feedback>Входът не беше успешен. Проверете данните или използвайте възстановяване на парола.</Feedback>}

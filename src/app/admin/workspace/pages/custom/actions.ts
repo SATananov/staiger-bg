@@ -6,7 +6,7 @@ import {revalidatePath} from "next/cache";
 import {requireStaffPage} from "@/lib/admin/access";
 import {pagesAllowed,requirePagesAccess} from "@/app/admin/staff/pages-access-check";
 import {createSupabaseServiceClient} from "@/lib/supabase/service";
-import {validSlug,validContent,type CustomContent} from "@/lib/custom-pages/model";
+import {validSlug,validContent,descriptionsReady,type CustomContent} from "@/lib/custom-pages/model";
 import {locales} from "@/config/locales";
 async function access(publish=false){
  const staff=await requireStaffPage(publish?"content:publish":"content:draft");
@@ -27,6 +27,7 @@ export async function createPage(form:FormData):Promise<void>{
 export async function savePage(slug:string,version:number,content:CustomContent,publish:boolean):Promise<{error?:string;version?:number}>{
  const staff=await access(publish);
  if(!validSlug(slug)||!Number.isSafeInteger(version)||!validContent(content,publish))return {error:"Проверете адреса, заглавията и езиците."};
+ if(publish&&!descriptionsReady(content))return {error:"Добавете описания на четирите езика или отбележете снимките като декоративни."};
  const {data,error}=await staff.client.rpc("custom_page_admin",{p_action:publish?"publish":"save",p_slug:slug,p_content:publish?null:content,p_version:version});
  if(error)return {error:error.code==="40001"?"Има по-нова версия. Презаредете страницата.":"Записът не успя."};
  if(publish)for(const l of locales)revalidatePath("/"+l+"/"+slug);

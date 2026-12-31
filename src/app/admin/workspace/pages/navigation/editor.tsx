@@ -82,7 +82,7 @@ export function NavigationEditor({initial,canPublish}:{initial:NavRecord;canPubl
      </div>)}
     </div>
     <div className={styles.actions}><select aria-label="Вид на новата връзка" value={addTarget} onChange={e=>setAddTarget(e.target.value as Target)}>
-     {targets.map(t=><option key={t} value={t}>{t==="custom"?"Външна връзка":targetLabel(t,"bg")}</option>)}
+     {targets.map(t=><option key={t} value={t}>{t==="custom"?"Външна връзка":t==="internal"?"Вътрешна страница":targetLabel(t,"bg")}</option>)}
     </select><button disabled={list.length>=limit} onClick={add}>Добави връзка</button></div>
     <small>{list.length} от {limit} връзки</small>
    </section>
@@ -91,8 +91,9 @@ export function NavigationEditor({initial,canPublish}:{initial:NavRecord;canPubl
     {entry&&<>
      <label>Страница<select value={entry.target} onChange={e=>{
       const target=e.target.value as Target;edit({...newEntry(target,entry.id)});
-     }}>{targets.map(t=><option key={t} value={t}>{t==="custom"?"Външна връзка":targetLabel(t,"bg")}</option>)}</select></label>
+     }}>{targets.map(t=><option key={t} value={t}>{t==="custom"?"Външна връзка":t==="internal"?"Вътрешна страница":targetLabel(t,"bg")}</option>)}</select></label>
      <label>Надпис · {localeNames[locale]}<input maxLength={60} value={entry.labels[locale]} onChange={e=>edit({labels:{...entry.labels,[locale]:e.target.value}})}/></label>
+     {entry.target==="internal"&&<label>Път в сайта<input value={entry.url} placeholder="/nova-stranica" maxLength={200} onChange={e=>edit({url:e.target.value})}/><small>Без езиков префикс. Използвайте малки латински букви, цифри и тирета.</small></label>}
      {entry.target==="custom"&&<label>Адрес<input value={entry.url} placeholder="https://..." maxLength={500} onChange={e=>edit({url:e.target.value})}/><small>Поддържат се HTTPS, имейл и телефон.</small></label>}
      {zone==="header"&&(entry.target==="rentals"||entry.target==="sales")&&<p>Падащите категории се показват автоматично от каталога.</p>}
      <button className={styles.remove} disabled={list.length<=1} onClick={()=>remove(entry.id)}>Премахни от менюто</button>

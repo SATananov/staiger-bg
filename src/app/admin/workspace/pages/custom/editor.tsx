@@ -1,8 +1,9 @@
 "use client";
 import {useState,useTransition} from "react";
 import {locales,localeNames,type Locale} from "@/config/locales";
-import {type CustomContent,type CustomRecord} from "@/lib/custom-pages/model";
+import {pageImages,type ImageDescription,type CustomContent,type CustomRecord} from "@/lib/custom-pages/model";
 import {type Block,type BlockKind,kinds,labels,templates,newBlock,imageSrc} from "@/lib/custom-pages/blocks";
+import {changeTemplate} from "@/lib/custom-pages/template-change";
 import {DevicePreview} from "./device-preview";
 import {TemplatePicker,type Choice} from "./template-picker";
 import {projectImages} from "@/lib/site-content/project-images";
@@ -34,8 +35,8 @@ function ImagePicker({images,onChange,multiple=false,disabled}:{images:string[];
   </label><small>{filename||"JPG, PNG, WebP · до 1 MB"}</small></div>
   <div className={ui.thumbs}>{images.map((s,i)=><div key={s+i}>
    {/* eslint-disable-next-line @next/next/no-img-element */}
-   <img src={imageSrc(s)} alt="Снимка"/>
-   <button type="button" disabled={disabled||busy} onClick={()=>onChange(images.filter((_,n)=>n!==i))}>Премахни</button>
+   <img src={imageSrc(s)} alt=""/>
+   <button type="button" aria-label={"Премахни снимка "+(i+1)} disabled={disabled||busy} onClick={()=>onChange(images.filter((_,n)=>n!==i))}>Премахни</button>
   </div>)}</div>
   {error&&<p role="alert">{error}</p>}
  </div>;
@@ -49,6 +50,7 @@ export function CustomEditor({initial,fallback,canPublish}:{initial:CustomRecord
  const [locale,setLocale]=useState<Locale>("bg"),[message,setMessage]=useState("");
  const [preview,setPreview]=useState(false),[kind,setKind]=useState<BlockKind>("text");
  const [pending,start]=useTransition();
+ const [templateUndo,setTemplateUndo]=useState<{before:CustomContent;after:CustomContent}|null>(null);
  const dirty=JSON.stringify(content)!==JSON.stringify(saved);
  const blocks=content.blocks??[];
  function hero(key:"title"|"lead"|"body",value:string){
@@ -65,43 +67,24 @@ export function CustomEditor({initial,fallback,canPublish}:{initial:CustomRecord
   setContent(c=>({...c,blocks:next}));
  }
  function applyTemplate(t:Choice){
-  if(t==="blank"){
-   if(blocks.length&&!window.confirm("Да премахнем ли блоковете? Заглавието, текстът и горната снимка ще останат."))return;
-   setContent(c=>({...c,template:undefined,blocks:[]}));
-   return;
-  }
+  if((content.template??"blank")===t)return;
+  if(!window.confirm("Да сменим ли образеца? Съществуващите блокове, текстове и снимки ще се запазят. Можете да отмените смяната."))return;
+  const after=changeTemplate(content,t,newBlock,templates);
+  setTemplateUndo({before:content,after});setContent(after);
+  setMessage("Образецът е сменен. Промените още не са запазени.");
+ }
+ function undoTemplate(){
+  if(!templateUndo)return;
+  if(JSON.stringify(content)!==JSON.stringify(templateUndo.after)&&!window.confirm("Отмяната ще замени и редакциите след смяната. Да продължим ли?"))return;
+  setContent(templateUndo.before);setTemplateUndo(null);
+  setMessage("Предишният образец и съдържанието са възстановени. Запазете черновата при нужда.");
+ }
+ function describe(src:string,patch:Partial<ImageDescription>){
   setContent(c=>{
-   const existing=[...(c.blocks??[])];
-   if(!existing.length)return {...c,template:t,blocks:templates[t].map(newBlock)};
-   let remaining=20-existing.length;
-   let side=0;
-   const arranged:Block[]=[];
-   for(const b of existing){
-    if(b.kind==="contact"){arranged.push(b);continue;}
-    if(t==="gallery"){arranged.push(b);continue;}
-    const images=b.images;
-    const needed=Math.max(0,images.length-1);
-    if(b.kind==="gallery"&&needed>remaining){
-     arranged.push(b);
-     continue;
-    }
-    const kind=():BlockKind=>side++%2===0?"image-left":"image-right";
-    arranged.push({...b,kind:kind(),images:images.slice(0,1)});
-    if(b.kind==="gallery"){
-     remaining-=needed;
-     for(const image of images.slice(1)){
-      arranged.push({...newBlock(kind()),visible:b.visible,images:[image]});
-     }
-    }
-   }
-   if(t==="gallery"&&!arranged.some(b=>b.kind==="gallery")){
-    const first=arranged.findIndex(b=>b.kind!=="contact");
-    if(first>=0)arranged[first]={...arranged[first],kind:"gallery"};
-    else if(arranged.length<20)arranged.unshift(newBlock("gallery"));
-   }
-   if(t==="service"&&!arranged.some(b=>b.kind==="contact")&&arranged.length<20)arranged.push(newBlock("contact"));
-   if(t==="gallery"&&!arranged.some(b=>b.kind==="text")&&arranged.length<20)arranged.push(newBlock("text"));
-   return {...c,template:t,blocks:arranged};
+   const used=new Set([c.cover,...(c.blocks??[]).flatMap(b=>b.images)]);
+   const kept=Object.fromEntries(Object.entries(c.imageDescriptions??{}).filter(([key])=>used.has(key)));
+   const old=kept[src]??{decorative:false,alt:{bg:"",en:"",el:"",sr:""}};
+   return {...c,imageDescriptions:{...kept,[src]:{...old,...patch}}};
   });
  }
  function submit(publish:boolean){
@@ -133,6 +116,7 @@ export function CustomEditor({initial,fallback,canPublish}:{initial:CustomRecord
       <section className={styles.panel}><h2>Образец на страницата</h2>
     <p>Избери подредба по реална страница. Твоите текстове и снимки се запазват при смяна на образеца.</p>
     <TemplatePicker selected={content.template} onSelect={applyTemplate}/>
+    {templateUndo&&<button type="button" disabled={pending} onClick={undoTemplate}>Отмени смяната</button>}
    </section>
    <section className={styles.panel}><h2>Горна визия</h2>
     <label>Заглавие<input maxLength={100} value={content.texts[locale].title} onChange={e=>hero("title",e.target.value)}/></label>
@@ -140,6 +124,18 @@ export function CustomEditor({initial,fallback,canPublish}:{initial:CustomRecord
     <ImagePicker images={content.cover?[content.cover]:[]} disabled={pending} onChange={v=>setContent(c=>({...c,cover:v[0]??""}))}/>
     <label>Въведение / основен текст<textarea rows={4} maxLength={30000} value={content.texts[locale].body} onChange={e=>hero("body",e.target.value)}/></label>
    </section>
+   {pageImages(content).length>0&&<section className={styles.panel}><h2>Достъпност на снимките</h2>
+    <p>За информативни снимки въведете описание на всеки език. За декоративни оставете alt празен.</p>
+    {pageImages(content).map((src,i)=>{
+     const d=content.imageDescriptions?.[src];
+     return <fieldset key={src} className={ui.altField}><legend>Снимка {i+1}</legend>
+      <small>{src.startsWith("upload:")?src.slice(7):src.split("/").pop()}</small>
+      <label className={ui.check}><input type="checkbox" checked={d?.decorative??false} onChange={e=>describe(src,{decorative:e.target.checked})}/> Декоративна снимка</label>
+      <label>Alt описание · {localeNames[locale]}<textarea maxLength={300} disabled={d?.decorative??false} value={d?.alt[locale]??""}
+       onChange={e=>describe(src,{alt:{bg:"",en:"",el:"",sr:"",...d?.alt,[locale]:e.target.value}})}/></label>
+     </fieldset>;
+    })}
+   </section>}
    <section className={styles.panel}><h2>Блокове</h2>
     {blocks.map((b,i)=><details className={ui.block} key={b.id}>
      <summary>{i+1}. {labels[b.kind]} <small>{b.texts[locale].title||"Без заглавие"} · {b.visible?"Видим":"Скрит"}</small></summary>
@@ -156,7 +152,7 @@ export function CustomEditor({initial,fallback,canPublish}:{initial:CustomRecord
      {(b.kind==="image-left"||b.kind==="image-right"||b.kind==="gallery")&&<ImagePicker images={b.images} multiple={b.kind==="gallery"} disabled={pending} onChange={images=>update(b.id,{images})}/>}
      {b.kind==="contact"&&<label>Връзка<input placeholder="/bg/contacts" value={b.url} maxLength={500} onChange={e=>update(b.id,{url:e.target.value})}/><small>Път в сайта или HTTPS адрес.</small></label>}
     </div></details>)}
-    <div className={ui.add}><select value={kind} onChange={e=>setKind(e.target.value as BlockKind)}>{kinds.map(k=><option key={k} value={k}>{labels[k]}</option>)}</select>
+    <div className={ui.add}><select aria-label="Вид на новия блок" value={kind} onChange={e=>setKind(e.target.value as BlockKind)}>{kinds.map(k=><option key={k} value={k}>{labels[k]}</option>)}</select>
      <button disabled={blocks.length>=20} onClick={()=>setContent(c=>({...c,blocks:[...(c.blocks??[]),newBlock(kind)]}))}>+ Добави блок</button></div>
    </section>
   </div><aside className={ui.live}><h2>Преглед на живо</h2><DevicePreview content={content} locale={locale}/></aside></div>

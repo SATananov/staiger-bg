@@ -1,3 +1,4 @@
+import { isAllowedAdminMutationOrigin } from "@/lib/security/admin-origin";
 import {machineAllowed} from "@/app/admin/staff/machine-access-check";
 import { NextResponse, type NextRequest } from "next/server";
 import { requireRequestAccess } from "@/lib/admin/access";
@@ -19,11 +20,11 @@ const tableByEntity: Record<string, "machines" | "categories" | "company_profile
 };
 
 export async function POST(request: NextRequest) {
-  const origin = request.headers.get("origin");
-  const fetchSite = request.headers.get("sec-fetch-site");
-  if (origin !== request.nextUrl.origin || (fetchSite && fetchSite !== "same-origin" && fetchSite !== "same-site")) {
-    return NextResponse.json({ error: "forbidden" }, { status: 403, headers: responseHeaders });
-  }
+  if (!isAllowedAdminMutationOrigin(request)) return new Response(null, { status: 403, headers: { "Cache-Control": "no-store" } });
+
+
+
+
   const declaredLength = Number(request.headers.get("content-length") ?? 0);
   if (declaredLength > 27 * 1024 * 1024) return NextResponse.json({ error: "file_too_large" }, { status: 413, headers: responseHeaders });
   const access = await requireRequestAccess("content:draft");

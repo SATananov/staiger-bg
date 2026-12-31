@@ -9,7 +9,8 @@ export async function GET(req:NextRequest){
  const slug=req.nextUrl.searchParams.get("slug");
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id))return new NextResponse(null,{status:404});
  if(slug){
-  const c=await publishedCustom(slug);
+  let c:Awaited<ReturnType<typeof publishedCustom>>;
+  try{c=await publishedCustom(slug);}catch{return new NextResponse(null,{status:503,headers:{"Cache-Control":"no-store"}});}
   const ref="upload:"+id;
   if(!c||!(c.cover===ref||c.blocks?.some(b=>b.visible&&b.images.includes(ref))))return new NextResponse(null,{status:404});
  }else{

@@ -1,3 +1,4 @@
+import { isAllowedAdminMutationOrigin } from "@/lib/security/admin-origin";
 import {randomUUID} from "node:crypto";
 import {NextResponse,type NextRequest} from "next/server";
 import sharp from "sharp";
@@ -10,8 +11,7 @@ export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const headers={"Cache-Control":"private, no-store",Vary:"Cookie","X-Content-Type-Options":"nosniff"};
 const fail=(error:string,status=400)=>NextResponse.json({error},{status,headers});
-const sameOrigin=(r:NextRequest)=>r.headers.get("origin")===r.nextUrl.origin &&
- !["cross-site","none"].includes(r.headers.get("sec-fetch-site")??"");
+
 async function heroAllowed(staff:StaffContext, action:"read"|"edit"|"publish") {
  const keys=action==="read"?["site.hero.read"]:["site.hero.read","site.hero."+action];
  const results=await Promise.all(keys.map(p_key=>staff.client.rpc("staff_v6_site_check",{p_key})));
@@ -30,7 +30,9 @@ export async function GET(request:NextRequest){
  }catch{return fail("unavailable",503);}
 }
 export async function POST(request:NextRequest){
- if(!sameOrigin(request))return fail("forbidden",403);
+  if (!isAllowedAdminMutationOrigin(request)) return new Response(null, { status: 403, headers: { "Cache-Control": "no-store" } });
+
+
  const access=await requireRequestAccess("content:draft");
  if(!access.ok)return fail("forbidden",access.status);
  if(!await heroAllowed(access.context,"edit"))return fail("forbidden",403);
@@ -49,7 +51,9 @@ export async function POST(request:NextRequest){
  }catch{return fail("invalid_image",422);}
 }
 export async function PUT(request:NextRequest){
- if(!sameOrigin(request))return fail("forbidden",403);
+  if (!isAllowedAdminMutationOrigin(request)) return new Response(null, { status: 403, headers: { "Cache-Control": "no-store" } });
+
+
  try{
   const body=await request.json() as {action?:string;version?:number;content?:unknown;restoreVersion?:number};
   if(!["save","publish","restore"].includes(body.action??"")||!Number.isSafeInteger(body.version)||Number(body.version)<0)return fail("invalid");

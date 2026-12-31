@@ -1,8 +1,9 @@
+import { isAllowedAdminMutationOrigin } from "@/lib/security/admin-origin";
 import {NextResponse,type NextRequest} from "next/server";
 import {randomUUID} from "node:crypto";
 import sharp from "sharp";
 import {getStaffAccess} from "@/lib/admin/access";
-import {isSameOriginRequest} from "@/lib/security/same-origin";
+
 import {PHOTO_BUCKET,photoUuid,photoStorage,photoStore,photoOffice,photoGranted,photoRead,photoWrite,photoReady,type PhotoBatch} from "@/lib/admin/photo-intake-storage";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -23,7 +24,9 @@ export async function GET(req:NextRequest){
   "Content-Disposition":(inline?"inline":"attachment")+'; filename="photo-'+slot+'"' }});
 }
 export async function POST(req:NextRequest){
- if(!isSameOriginRequest(req))return reply({error:"forbidden"},403);
+  if (!isAllowedAdminMutationOrigin(req)) return new Response(null, { status: 403, headers: { "Cache-Control": "no-store" } });
+
+
  const a=await getStaffAccess();
  if(!a.ok||a.context.aal!=="aal2")return reply({error:"forbidden"},403);
  const staff=a.context;

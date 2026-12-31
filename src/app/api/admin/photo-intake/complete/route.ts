@@ -1,14 +1,17 @@
+import { isAllowedAdminMutationOrigin } from "@/lib/security/admin-origin";
 import {createHash} from "node:crypto";
 import {NextResponse,type NextRequest} from "next/server";
 import {getStaffAccess} from "@/lib/admin/access";
-import {isSameOriginRequest} from "@/lib/security/same-origin";
+
 import {machineAllowed} from "@/app/admin/staff/machine-access-check";
 import {photoOffice,photoRead,photoWrite,photoStore,photoUuid,type PhotoBatch} from "@/lib/admin/photo-intake-storage";
 
 export const runtime="nodejs";
 const reply=(status:number,error?:string)=>NextResponse.json(error?{error}:{ok:true},{status,headers:{"Cache-Control":"private, no-store"}});
 export async function POST(req:NextRequest){
- if(!isSameOriginRequest(req))return reply(403,"forbidden");
+  if (!isAllowedAdminMutationOrigin(req)) return new Response(null, { status: 403, headers: { "Cache-Control": "no-store" } });
+
+
  const a=await getStaffAccess("content:draft");
  if(!a.ok||a.context.aal!=="aal2"||!await photoOffice(a.context)||!await machineAllowed(a.context,"media"))return reply(403,"forbidden");
  try{

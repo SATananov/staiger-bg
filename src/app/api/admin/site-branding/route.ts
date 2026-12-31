@@ -1,3 +1,4 @@
+import { isAllowedAdminMutationOrigin } from "@/lib/security/admin-origin";
 import {randomUUID} from "node:crypto";
 import {readFile} from "node:fs/promises";
 import {join} from "node:path";
@@ -10,7 +11,7 @@ export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const headers={"Cache-Control":"private, no-store",Vary:"Cookie","X-Content-Type-Options":"nosniff"};
 const fail=(error:string,status=400)=>NextResponse.json({error},{status,headers});
-function sameOrigin(r:NextRequest){return r.headers.get("origin")===r.nextUrl.origin&&r.headers.get("sec-fetch-site")!=="cross-site";}
+
 async function brandingAllowed(staff:StaffContext, action:"read"|"edit"|"publish") {
  const keys=action==="read"?["site.branding.read"]:["site.branding.read","site.branding."+action];
  const results=await Promise.all(keys.map(p_key=>staff.client.rpc("staff_v6_site_check",{p_key})));
@@ -18,7 +19,9 @@ async function brandingAllowed(staff:StaffContext, action:"read"|"edit"|"publish
 }
 const validKey=(v:unknown)=>v===null||(typeof v==="string"&&/^branding\/[0-9a-f-]{36}\.webp$/.test(v));
 export async function POST(request:NextRequest){
- if(!sameOrigin(request))return fail("forbidden",403);
+  if (!isAllowedAdminMutationOrigin(request)) return new Response(null, { status: 403, headers: { "Cache-Control": "no-store" } });
+
+
  if(Number(request.headers.get("content-length")??0)>5*1024*1024)return fail("too_large",413);
  const access=await requireRequestAccess("content:draft");
  if(!access.ok)return fail("forbidden",access.status);
@@ -52,7 +55,9 @@ export async function POST(request:NextRequest){
  }catch{return fail("invalid_image",422);}
 }
 export async function PUT(request:NextRequest){
- if(!sameOrigin(request))return fail("forbidden",403);
+  if (!isAllowedAdminMutationOrigin(request)) return new Response(null, { status: 403, headers: { "Cache-Control": "no-store" } });
+
+
  const permission="content:draft";
  const access=await requireRequestAccess(permission);
  if(!access.ok)return fail("forbidden",access.status);

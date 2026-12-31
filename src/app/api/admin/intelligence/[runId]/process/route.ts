@@ -1,3 +1,4 @@
+import { isAllowedAdminMutationOrigin } from "@/lib/security/admin-origin";
 import { createHash } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { requireRequestAccess } from "@/lib/admin/access";
@@ -9,6 +10,8 @@ const headers={"Cache-Control":"private, no-store, max-age=0",Vary:"Cookie","X-C
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function codeOf(error:unknown):string { if(error instanceof PdfExtractionError)return error.code; if(error&&typeof error==="object"&&"name" in error&&String(error.name)==="PdfStructureError") return "unsupported_pdf"; return "processing_failed"; }
 export async function POST(request:NextRequest,{params}:{params:Promise<{runId:string}>}){
+  if (!isAllowedAdminMutationOrigin(request)) return new Response(null, { status: 403, headers: { "Cache-Control": "no-store" } });
+
  const access=await requireRequestAccess("content:draft");if(!access.ok)return NextResponse.json({error:access.reason},{status:access.status,headers});
  const {runId}=await params;if(!uuid.test(runId))return NextResponse.json({error:"not_found"},{status:404,headers});
  const {data:run,error:runError}=await access.context.client.from("document_extraction_runs").select("document_version_id").eq("id",runId).maybeSingle();

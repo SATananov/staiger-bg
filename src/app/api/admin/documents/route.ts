@@ -1,3 +1,4 @@
+import { isAllowedAdminMutationOrigin } from "@/lib/security/admin-origin";
 import {documentAllowed} from "@/app/admin/staff/document-access-check";
 import {randomUUID} from "node:crypto";
 import {NextResponse,type NextRequest} from "next/server";
@@ -7,7 +8,9 @@ import {validateMediaFile,MediaValidationError} from "@/services/media/validatio
 export const runtime="nodejs";export const dynamic="force-dynamic";
 const noStore={"Cache-Control":"private, no-store, max-age=0",Vary:"Cookie"};const locales=["bg-BG","en-GB","el-GR","sr-Latn-RS"] as const;const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export async function POST(request:NextRequest){
- if(request.headers.get("origin")!==request.nextUrl.origin)return NextResponse.json({error:"forbidden"},{status:403,headers:noStore});
+  if (!isAllowedAdminMutationOrigin(request)) return new Response(null, { status: 403, headers: { "Cache-Control": "no-store" } });
+
+
  const access=await requireRequestAccess("content:draft");if(!access.ok)return NextResponse.json({error:access.reason},{status:access.status,headers:noStore});
   if(!await documentAllowed(access.context,"read") || !await documentAllowed(access.context,"upload")) return NextResponse.json({error:"forbidden"},{status:403});
  if(Number(request.headers.get("content-length")??0)>26*1024*1024)return NextResponse.json({error:"file_too_large"},{status:413,headers:noStore});

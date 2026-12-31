@@ -31,13 +31,13 @@ export async function AdminFrame({ children, signedIn = false, staff }: { childr
   }
 
   return <div className={styles.root}>
-    <header className={styles.header}>
+    <header className={`${styles.header} ${styles.authHeader}`}>
       <Link href="/admin/login" className={styles.brand} aria-label="STAIGER BG — администрация">
         <Image src="/images/brand/logo-master-white.svg" alt="STAIGER BG" width={148} height={46} priority />
         <span>СЛУЖЕБЕН ДОСТЪП</span>
       </Link>
     </header>
-    <main className={styles.main}>{children}</main>
+    <main className={`${styles.main} ${styles.authMain}`}>{children}</main>
     <footer className={styles.footer}>STAIGER BG · ограничен служебен достъп</footer>
   </div>;
 }

@@ -1,6 +1,7 @@
+import { isAllowedAdminMutationOrigin } from "@/lib/security/admin-origin";
 import { NextResponse, type NextRequest } from "next/server";
 import { requireRequestAccess } from "@/lib/admin/access";
-import { isSameOriginRequest } from "@/lib/security/same-origin";
+
 import { loadAuthorizedBrandingSource } from "@/services/media/branding-source-access";
 import { renderBrandedImage, validateBrandingSettings } from "@/services/media/branding";
 import { readBoundedJson } from "../request";
@@ -11,7 +12,9 @@ export const runtime = "nodejs";
 const noStore = { "Cache-Control": "private, no-store, max-age=0", Vary: "Cookie", "X-Content-Type-Options": "nosniff" };
 
 export async function POST(request: NextRequest) {
-  if (!isSameOriginRequest(request) || request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/json") {
+  if (!isAllowedAdminMutationOrigin(request)) return new Response(null, { status: 403, headers: { "Cache-Control": "no-store" } });
+
+  if (request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/json") {
     return NextResponse.json({ error: "request_denied" }, { status: 403, headers: noStore });
   }
   const access = await requireRequestAccess("content:draft");

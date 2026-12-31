@@ -1060,3 +1060,23 @@
   outline:2px solid #c91e2b;
   outline-offset:3px;
 }
+/* Sign-in and unavailable screens */
+.authCard { min-width:0; overflow-wrap:anywhere; }
+.authCard .form, .authCard .field { min-width:0; }
+.authCard :is(input,textarea,select,button) { max-width:100%; }
+@media(max-width:420px) {
+ .authHeader { min-height:64px; padding:.6rem 1rem; }
+ .authHeader .brand { min-width:0; flex-wrap:wrap; gap:.3rem .6rem; }
+ .authHeader .brand img { max-width:min(130px,100%); height:auto; }
+ .authMain { padding:1rem; }
+ .authCard { margin:1rem auto; padding:1rem; }
+ .authCard .form button { width:100%; }
+}
+
+.authMain { min-width:0; max-width:100%; }
+.authCard { max-width:100%; }
+.authCard .form, .authCard .field { grid-template-columns:minmax(0,1fr); }
+.authCard .field input:not([type="checkbox"]) { display:block; width:100%; min-width:0; max-width:100%; }
+
+.root, .root *, .root *::before, .root *::after { box-sizing:border-box; }
+:global(body[data-admin-ui]):has(.authCard) { margin:0; }

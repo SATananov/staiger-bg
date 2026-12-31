@@ -1,3 +1,4 @@
+import { isAllowedAdminMutationOrigin } from "@/lib/security/admin-origin";
 import {randomUUID} from "node:crypto";
 import {NextResponse,type NextRequest} from "next/server";
 import sharp from "sharp";
@@ -9,10 +10,7 @@ export const runtime="nodejs";
 export const dynamic="force-dynamic";
 const headers={"Cache-Control":"private, no-store",Vary:"Cookie","X-Content-Type-Options":"nosniff"};
 const fail=(error:string,status=400)=>NextResponse.json({error},{status,headers});
-function sameOrigin(request:NextRequest) {
- return request.headers.get("origin")===request.nextUrl.origin &&
-  !["cross-site","none"].includes(request.headers.get("sec-fetch-site")??"");
-}
+
 export async function GET(request:NextRequest) {
  const access=await requireRequestAccess("content:draft");
  if(!access.ok)return fail("forbidden",access.status);
@@ -32,7 +30,9 @@ export async function GET(request:NextRequest) {
  } catch {return fail("unavailable",503);}
 }
 export async function POST(request:NextRequest) {
- if(!sameOrigin(request))return fail("forbidden",403);
+  if (!isAllowedAdminMutationOrigin(request)) return new Response(null, { status: 403, headers: { "Cache-Control": "no-store" } });
+
+
  if(Number(request.headers.get("content-length")??0)>9*1024*1024)return fail("too_large",413);
  const access=await requireRequestAccess("content:draft");
  if(!access.ok)return fail("forbidden",access.status);
@@ -56,7 +56,9 @@ export async function POST(request:NextRequest) {
  } catch {return fail("invalid_image",422);}
 }
 export async function PUT(request:NextRequest) {
- if(!sameOrigin(request))return fail("forbidden",403);
+  if (!isAllowedAdminMutationOrigin(request)) return new Response(null, { status: 403, headers: { "Cache-Control": "no-store" } });
+
+
  const access=await requireRequestAccess("content:publish");
  if(!access.ok)return fail("forbidden",access.status);
  try {

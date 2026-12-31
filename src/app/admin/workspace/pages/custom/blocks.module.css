@@ -41,3 +41,5 @@
 .status[data-state=draft]{background:#fff1cf;color:#805500}
 .status[data-state=dirty]{background:#ffe5d4;color:#893b00}
 .status[data-state=published]{background:#d9f3e5;color:#17633b}
+.altField{min-width:0;display:grid;gap:8px;border:1px solid #cbd9e4;border-radius:8px;padding:12px;overflow-wrap:anywhere}
+.altField legend{font-weight:700;color:#123b60}
