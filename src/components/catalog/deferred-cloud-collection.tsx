@@ -88,12 +88,12 @@ export function DeferredCloudCategories({categories,candidates,locale,className=
   })}/></div>;
 }
 
-export function DeferredCloudMachines({machines,locale,className=""}:{
-  machines:Machine[];locale:Locale;className?:string
+export function DeferredCloudMachines({machines,locale,className="",catalogOnly=false}:{
+  machines:Machine[];locale:Locale;className?:string;catalogOnly?:boolean
 }) {
   const candidates=Object.fromEntries(machines.map(m=>[m.id,[m.id]]));
   const {root,images}=useCovers(candidates);
-  return <div ref={root}><MachineCollection locale={locale} className={className} machines={machines.map(m=>
+  return <div ref={root}><MachineCollection locale={locale} className={className} catalogOnly={catalogOnly} machines={machines.map(m=>
     images[m.id]?{...m,images:[{...images[m.id],alt:m.title}]}:m
   )}/></div>;
 }

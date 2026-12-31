@@ -348,3 +348,7 @@ body{background:var(--color-surface);font-family:var(--font-body);font-size:16px
   width: 100%;
   height: 100%;
 }
+
+/* Catalog empty-state action stays inside the card. */
+.catalog-results-empty .empty-state > div { min-width: 0; }
+.catalog-results-empty .empty-state .button { margin-top: 1rem; }

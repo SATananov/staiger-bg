@@ -13,10 +13,10 @@
 .snow{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:25}
 .snow i{position:absolute;top:-12px;left:var(--x);width:var(--size);height:var(--size);border-radius:50%;background:#fff;box-shadow:0 0 5px #cfe7ff99;opacity:.8;animation:fall var(--duration) linear var(--delay) infinite}
 @keyframes fall{to{transform:translate(var(--drift),110vh)}}
-.toggle{position:fixed;bottom:18px;left:16px;z-index:35;border:1px solid #88a6bb;border-radius:20px;padding:8px 13px;background:#102e48;color:#fff;font:inherit;font-size:.78rem;box-shadow:0 2px 8px #071d3044;cursor:pointer}
+.toggle{position:static;border:1px solid #88a6bb;border-radius:20px;padding:8px 13px;background:#102e48;color:#fff;font:inherit;font-size:.78rem;box-shadow:0 2px 8px #071d3044;cursor:pointer}
 .toggle:hover,.toggle:focus-visible{background:#234e6d;outline:2px solid #e8c17b;outline-offset:2px}
-@media(max-width:700px){.bannerInner{gap:10px;padding:12px 16px;min-height:0}.artWrap{min-width:100px;flex-basis:125px}.art{max-height:90px}.bannerCopy p{font-size:.84rem}.snow i:nth-child(n+17){display:none}.toggle{bottom:72px;left:10px;font-size:.72rem}}
-@media(prefers-reduced-motion:reduce){.snow,.firework,.toggle{display:none}.sleigh{animation:none}}
+@media(max-width:700px){.bannerInner{gap:10px;padding:12px 16px;min-height:0}.artWrap{min-width:100px;flex-basis:125px}.art{max-height:90px}.bannerCopy p{font-size:.84rem}.snow i:nth-child(n+17){display:none}.toggle{font-size:.78rem}}
+@media(prefers-reduced-motion:reduce){.snow,.firework{display:none}.sleigh{animation:none}}
 
 .snow i:nth-child(3n){border-radius:0;clip-path:polygon(50% 0,60% 35%,100% 20%,70% 50%,100% 80%,60% 65%,50% 100%,40% 65%,0 80%,30% 50%,0 20%,40% 35%)}
 

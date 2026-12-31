@@ -7,6 +7,10 @@ export const catalogVisualCopy = {
   sr: { listings: "Idi na oglase", reset: "Obriši filtere" },
 } satisfies Record<Locale, { listings: string; reset: string }>;
 
+export function catalogImages(images: readonly MachineImage[], demonstration = false): MachineImage[] {
+  return demonstration ? [] : images.filter(image => Boolean(resolveCatalogCategoryImage(image, [], true)));
+}
+
 // Catalog roots use only published, non-demonstration media. The marketing
 // homepage may still intentionally use its approved editorial illustrations.
 export function resolveCatalogCategoryImage(primary: MachineImage | undefined, failed: readonly string[], catalogOnly = false): MachineImage | undefined {
