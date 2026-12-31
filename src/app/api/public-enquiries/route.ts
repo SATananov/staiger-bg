@@ -4,6 +4,7 @@ import {getSiteOrigin} from "@/lib/supabase/config";
 import {createSupabaseServiceClient} from "@/lib/supabase/service";
 import {listingUuid} from "@/lib/rental-requests/model";
 import {parseBusinessPayload} from "@/lib/email-center/business-enquiry";
+import {verifyPublicSubmission,turnstileFailure} from "@/lib/turnstile/server";
 export const runtime="nodejs";
 export async function POST(request:NextRequest){
  const reply=(status:number,body:object)=>NextResponse.json(body,{status,headers:{"Cache-Control":"no-store"}});
@@ -20,6 +21,8 @@ export async function POST(request:NextRequest){
    (body.kind!=="sales"&&body.kind!=="transport")||body.consent!==true||body.website)return reply(400,{error:"invalid"});
   const listing=typeof body.listing==="string"?body.listing:"";
   if((body.kind==="sales"&&!listingUuid.test(listing))||(body.kind==="transport"&&listing))return reply(400,{error:"invalid"});
+  const verification=await verifyPublicSubmission(request,body.turnstileToken,body.kind);
+  if(verification!=="valid"){const f=turnstileFailure(verification);return reply(f.status,{error:f.error});}
   const payload=parseBusinessPayload(body.payload,body.kind);
   const secret=process.env.SUPABASE_SERVICE_ROLE_KEY;
   if(!payload||!secret)return reply(400,{error:"invalid"});

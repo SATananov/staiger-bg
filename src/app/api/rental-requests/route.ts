@@ -3,6 +3,7 @@ import {NextResponse,type NextRequest} from "next/server";
 import {getSiteOrigin} from "@/lib/supabase/config";
 import {createSupabaseServiceClient} from "@/lib/supabase/service";
 import {parseRentalRequest,listingUuid} from "@/lib/rental-requests/model";
+import {verifyPublicSubmission,turnstileFailure} from "@/lib/turnstile/server";
 export const runtime="nodejs";
 export async function POST(request:NextRequest){
  const reply=(status:number,error:string)=>NextResponse.json({error},{status,headers:{"Cache-Control":"no-store"}});
@@ -16,6 +17,8 @@ export async function POST(request:NextRequest){
   let body:Record<string,unknown>;
   try{body=JSON.parse(Buffer.concat(chunks).toString("utf8"));}catch{return reply(400,"invalid");}
   if(!body||typeof body!=="object"||typeof body.submission!=="string"||!listingUuid.test(body.submission)||body.consent!==true||body.website)return reply(400,"invalid");
+  const verification=await verifyPublicSubmission(request,body.turnstileToken,"rental");
+  if(verification!=="valid"){const f=turnstileFailure(verification);return reply(f.status,f.error);}
   const payload=parseRentalRequest(body.payload),secret=process.env.SUPABASE_SERVICE_ROLE_KEY;
   if(!payload)return reply(400,"invalid");
   if(!secret)return reply(503,"unavailable");

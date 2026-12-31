@@ -1,4 +1,5 @@
 "use client";
+import { Turnstile, useTurnstile } from "@/components/requests/turnstile";
 import {useRef,useState,type FormEvent} from "react";
 import type {Locale} from "@/config/locales";
 import {rentalCopy} from "./rental-request-copy";
@@ -6,6 +7,7 @@ import {transportCities,countryCodes,type CountryCode} from "@/services/transpor
 import {parseRentalRequest} from "@/lib/rental-requests/model";
 import styles from "./rental-request-form.module.css";
 export function RentalRequestForm({locale,listingId}:{locale:Locale;listingId:string}){
+ const ts=useTurnstile();
  const c=rentalCopy[locale], submission=useRef<string|null>(null);
  const [country,setCountry]=useState<CountryCode|"other">("BG"),[city,setCity]=useState("");
  const locationCopy={
@@ -23,15 +25,15 @@ export function RentalRequestForm({locale,listingId}:{locale:Locale;listingId:st
   const payload=parseRentalRequest({listingId,locale:get("replyLanguage"),start:get("start"),end:get("end"),name:get("name"),
    phone:get("phone"),email:get("email"),country:country==="other"?get("countryOther"):country,city:city==="other"?get("cityOther"):city,address:get("address"),notes:get("notes"),
    transport,operator:f.get("operator")==="on"});
-  if(!payload||!payload.country||f.get("consent")!=="on"){setError(c.error);return;}
+  if(!payload||!payload.country||f.get("consent")!=="on"||!ts.token){setError(c.error);return;}
   submission.current??=crypto.randomUUID();setBusy(true);setError("");
   try{
    const response=await fetch("/api/rental-requests",{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({submission:submission.current,payload,consent:true,website:get("website")})});
+    body:JSON.stringify({submission:submission.current,payload,consent:true,website:get("website"),turnstileToken:ts.token})});
    const data=await response.json();
    if(!response.ok||typeof data.reference!=="string"){setError(response.status===429?c.rate:c.error);return;}
    setReference(data.reference);
-  }catch{setError(c.error);}finally{setBusy(false);}
+  }catch{setError(c.error);}finally{setBusy(false);ts.reset();}
  }
  if(reference)return <section className={styles.card} role="status"><h2>{c.success}</h2><p>{c.reference} · <strong>{reference}</strong></p><p>{c.hint}</p>
   <button type="button" className="button button--primary" onClick={()=>{setReference("");setTransport(false);setCountry("BG");setCity("");setError("");submission.current=null;}}>{c.again}</button></section>;
@@ -66,6 +68,7 @@ export function RentalRequestForm({locale,listingId}:{locale:Locale;listingId:st
   <label className={styles.consent}><input type="checkbox" name="consent" required/>{c.consent}</label>
   <div className={styles.trap} aria-hidden="true"><input name="website" tabIndex={-1} autoComplete="off"/></div>
   {error&&<p role="alert">{error}</p>}
+  <Turnstile locale={locale} action="rental" generation={ts.generation} onToken={ts.setToken} retry={ts.generation>0&&!ts.token}/>
   <button type="submit" className="button button--primary" disabled={busy}>{busy?c.sending:c.send} →</button>
  </form>;
 }

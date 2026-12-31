@@ -19,13 +19,13 @@ export function BusinessEnquiryFields({locale}:{locale:Locale}){
   <Link href={hrefFor(locale,"/legal/privacy")}>{c.privacy}</Link>
  </>;
 }
-export async function submitBusinessForm(form:HTMLFormElement,kind:"sales"|"transport",locale:Locale,submission:string,listing?:string){
+export async function submitBusinessForm(form:HTMLFormElement,kind:"sales"|"transport",locale:Locale,submission:string,listing:string|undefined,turnstileToken:string){
  const f=new FormData(form),get=(k:string)=>String(f.get(k)??"").trim();
  const payload={name:get("name"),email:get("email"),phone:get("phone"),locale,pickup:get("pickup"),delivery:get("delivery"),
   load:get("load"),weight:get("weight"),dimensions:get("dimensions"),date:get("date"),
   notes:[get("notes"),get("distanceInfo")].filter(Boolean).join("\n")};
  const res=await fetch("/api/public-enquiries",{method:"POST",headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({submission,kind,listing,locale,consent:f.get("consent")==="on",website:get("website"),payload})});
+  body:JSON.stringify({submission,kind,listing,locale,turnstileToken,consent:f.get("consent")==="on",website:get("website"),payload})});
  if(!res.ok)throw new Error("not_confirmed");
  const data=await res.json() as {reference?:string};
  if(!data.reference)throw new Error("not_confirmed");

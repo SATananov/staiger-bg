@@ -1,4 +1,5 @@
 "use client";
+import { Turnstile, useTurnstile } from "@/components/requests/turnstile";
 import Image from "next/image";
 import Link from "next/link";
 import {useEffect,useRef,useState,type FormEvent} from "react";
@@ -22,6 +23,7 @@ const copy={
 } satisfies Record<Locale,{kicker:string;request:string;photo:string;services:string;form:string;lead:string;labels:TransportLabels;send:string;note:string;contact:string}>;
 
 export function TransportExperience({locale,content}:{locale:Locale;content:PageText}){
+ const ts=useTurnstile();
  const c=copy[locale],t=getDictionary(locale);
  const [photos,setPhotos]=useState<Record<string,boolean>>({});
  const [failed,setFailed]=useState<Record<string,boolean>>({});
@@ -38,9 +40,10 @@ export function TransportExperience({locale,content}:{locale:Locale;content:Page
  const ec=enquiryCopy[locale];
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(busy||reference)return;
+  if(!ts.token){setSendError(true);return;}
   const form=event.currentTarget;submission.current??=crypto.randomUUID();setBusy(true);setSendError(false);
-  try{setReference(await submitBusinessForm(form,"transport",locale,submission.current));}
-  catch{setSendError(true);}finally{setBusy(false);}
+  try{setReference(await submitBusinessForm(form,"transport",locale,submission.current,undefined,ts.token));}
+  catch{setSendError(true);}finally{setBusy(false);ts.reset();}
  }
  return <main id="main-content" className="page"><div className="container">
   <nav className="breadcrumbs" aria-label={t.labels.breadcrumbs}><ol><li><Link href={hrefFor(locale,"")}>{t.nav.home}</Link></li><li aria-current="page">{content.title}</li></ol></nav>
@@ -67,6 +70,7 @@ export function TransportExperience({locale,content}:{locale:Locale;content:Page
      <CargoMeasurements locale={locale}/>
      {transportFields.filter(key=>key==="date").map(key=><label key={key}>{c.labels[key]}<input name={key} type={key==="date"?"date":"text"} required={key!=="date"} maxLength={key==="date"?undefined:180}/></label>)}
      <BusinessEnquiryFields locale={locale}/>
+     <Turnstile locale={locale} action="transport" generation={ts.generation} onToken={ts.setToken} retry={ts.generation>0&&!ts.token}/>
      <button className="button button--primary" type="submit" disabled={busy||!!reference}>{busy?ec.busy:ec.send} →</button>
      {reference&&<p role="status">{ec.ok} · {reference}</p>}{sendError&&<p role="alert">{ec.error}</p>}
     </form>

@@ -22,6 +22,7 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: P
       {params.expired && <Feedback>Сесията е изтекла. Влезте отново.</Feedback>}
       {params.signedOut && <Feedback ok>Излязохте от профила.</Feedback>}
       {params.passwordUpdated && <Feedback ok>Паролата е променена. Влезте с новата парола.</Feedback>}
+      {params.sessionCleanup && <Feedback>Излизането от сесията не беше потвърдено. Затворете браузъра и влезте отново.</Feedback>}
       <form className={styles.form} action={loginAction}>
         <input type="hidden" name="next" value={next} />
         <input type="hidden" name="staffLocale" value={locale} />

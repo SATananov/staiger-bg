@@ -4,6 +4,7 @@ import {getSiteOrigin} from "@/lib/supabase/config";
 import {createSupabaseServiceClient} from "@/lib/supabase/service";
 import {parseServiceRequest} from "@/lib/service-requests/model";
 
+import {verifyPublicSubmission,turnstileFailure} from "@/lib/turnstile/server";
 export const runtime="nodejs";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export async function POST(request:NextRequest){
@@ -27,6 +28,8 @@ export async function POST(request:NextRequest){
   try{body=JSON.parse(Buffer.concat(chunks).toString("utf8"));}catch{return reply(400,{error:"invalid"});}
   if(!body||typeof body!=="object"||typeof body.submission!=="string"||!uuid.test(body.submission)||body.consent!==true||body.website)
    return reply(400,{error:"invalid"});
+  const verification=await verifyPublicSubmission(request,body.turnstileToken,"service");
+  if(verification!=="valid"){const f=turnstileFailure(verification);return reply(f.status,{error:f.error});}
   const payload=parseServiceRequest(body.payload);
   if(!payload)return reply(400,{error:"invalid"});
   const secret=process.env.SUPABASE_SERVICE_ROLE_KEY;

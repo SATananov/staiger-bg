@@ -1,4 +1,5 @@
 "use client";
+import { Turnstile, useTurnstile } from "@/components/requests/turnstile";
 import {useRef,useState,type FormEvent} from "react";
 import type {Locale} from "@/config/locales";
 import {requestKinds,ownerships,serviceModes,parseServiceRequest,type RequestKind,type RequestPayload} from "@/lib/service-requests/model";
@@ -7,6 +8,7 @@ import {serviceRequestCopy} from "./service-request-copy";
 import styles from "./service-request-form.module.css";
 
 export function ServiceRequestForm({locale,initialKind,initialMode}:{locale:Locale;initialKind:RequestKind;initialMode:RequestPayload["mode"]}){
+ const ts=useTurnstile();
  const c=serviceRequestCopy[locale];
  const [mode,setMode]=useState(initialMode),[busy,setBusy]=useState(false);
  const [reference,setReference]=useState(""),[error,setError]=useState("");
@@ -17,16 +19,16 @@ export function ServiceRequestForm({locale,initialKind,initialMode}:{locale:Loca
   const form=new FormData(event.currentTarget);
   const fields=Object.fromEntries(form.entries());
   const payload=parseServiceRequest(fields);
-  if(!payload||fields.website){setError(c.error);return;}
+  if(!payload||fields.website||!ts.token){setError(c.error);return;}
   if(!submission.current)submission.current=crypto.randomUUID();
   setBusy(true);setError("");
   try{
    const response=await fetch("/api/service-requests",{method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({submission:submission.current,payload,consent:fields.consent==="on",website:fields.website})});
+    body:JSON.stringify({submission:submission.current,payload,consent:fields.consent==="on",website:fields.website,turnstileToken:ts.token})});
    const result=await response.json() as {reference?:string};
    if(!response.ok||!result.reference){setError(response.status===429?c.rate:c.error);return;}
    setReference(result.reference);
-  }catch{setError(c.error);}finally{setBusy(false);}
+  }catch{setError(c.error);}finally{setBusy(false);ts.reset();}
  }
  if(reference)return <section className={styles.success} role="status">
   <h2>{c.success}</h2><p>{c.reference} · <strong>{reference}</strong></p><p>{c.next}</p>
@@ -62,6 +64,7 @@ export function ServiceRequestForm({locale,initialKind,initialMode}:{locale:Loca
   <label className={styles.trap} aria-hidden="true">Website<input name="website" tabIndex={-1} autoComplete="off"/></label>
   <label className={styles.consent}><input type="checkbox" name="consent" required/>{c.consent}</label>
   {error&&<p role="alert" className={styles.error}>{error}</p>}
+  <Turnstile locale={locale} action="service" generation={ts.generation} onToken={ts.setToken} retry={ts.generation>0&&!ts.token}/>
   <button className="button button--primary" disabled={busy} type="submit">{busy?c.sending:c.send} →</button>
  </form>;
 }

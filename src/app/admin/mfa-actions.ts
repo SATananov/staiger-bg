@@ -47,7 +47,7 @@ export async function verifyMfaAction(_previousState: MfaVerificationState, form
     result = "failed";
   }
 
-  if (result === "missing-factor") redirect("/admin/mfa/enroll");
+  if (result === "missing-factor") redirect(`/admin/mfa/enroll?next=${encodeURIComponent(nextPath)}`);
   if (result === "verified") redirect(nextPath);
   return { message: verificationFailure };
 }

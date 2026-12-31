@@ -1,4 +1,5 @@
 "use client";
+import { Turnstile, useTurnstile } from "@/components/requests/turnstile";
 import Image from "next/image";
 import Link from "next/link";
 import {useState,type FormEvent} from "react";
@@ -17,13 +18,22 @@ const copy={
 } satisfies Record<Locale,Record<string,string>>;
 
 export function ContactsExperience({locale}:{locale:Locale}){
+ const ts=useTurnstile();
+ const [busy,setBusy]=useState(false),[error,setError]=useState(false);
  const c=copy[locale];
  const [department,setDepartment]=useState<Department>("sales");
  const phones:Partial<Record<Department,string>>={sales:contacts.salesPhone,rentals:contacts.rentalsPhone,service:contacts.servicePhone};
  const tel=(phone:string)=>"tel:"+phone.replaceAll(" ","");
- function submit(event:FormEvent<HTMLFormElement>){
+ async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();
+  if(busy)return;
+  if(!ts.token){setError(true);return;}
   const data=new FormData(event.currentTarget);
+  setBusy(true);setError(false);
+  try {
+   const response=await fetch("/api/contact-verification",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token:ts.token})});
+   if(!response.ok){setError(true);return;}
+  } catch {setError(true);return;} finally {setBusy(false);ts.reset();}
   const recipient=department==="service"?contacts.serviceEmail:contacts.officeEmail;
   const body=[c.name+": "+String(data.get("name")??""),c.email+": "+String(data.get("email")??""),c.phone+": "+String(data.get("phone")??""),"",String(data.get("message")??"")].join("\n");
   window.location.href="mailto:"+recipient+"?subject="+encodeURIComponent(c.request+" — "+c[department])+"&body="+encodeURIComponent(body);
@@ -58,7 +68,9 @@ export function ContactsExperience({locale}:{locale:Locale}){
      <label>{c.email}<input name="email" type="email" autoComplete="email" required maxLength={254}/></label>
      <label>{c.phone}<input name="phone" type="tel" autoComplete="tel" maxLength={40}/></label>
      <label className={styles.full}>{c.message}<textarea name="message" rows={5} required maxLength={4000}/></label>
-     <button className="button button--primary" type="submit">{c.open} →</button><p className={styles.full}>{c.note}</p>
+     <Turnstile locale={locale} action="contact" generation={ts.generation} onToken={ts.setToken} retry={ts.generation>0&&!ts.token}/>
+     {error&&<p role="alert">{({bg:"Проверката не беше потвърдена. Опитайте отново.",en:"Verification was not confirmed. Try again.",el:"Ο έλεγχος δεν επιβεβαιώθηκε. Δοκιμάστε ξανά.",sr:"Provera nije potvrđena. Pokušajte ponovo."})[locale]}</p>}
+     <button className="button button--primary" disabled={busy} type="submit">{c.open} →</button><p className={styles.full}>{c.note}</p>
     </form>
    </section>
    <section className={styles.location}><div className={styles.locationPhoto}>

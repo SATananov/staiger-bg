@@ -9,6 +9,7 @@ import { getSiteOrigin } from "@/lib/supabase/config";
 import { cookies } from "next/headers";
 import { publicHomepagePath, resolveStaffLocale, STAFF_LOCALE_COOKIE } from "@/lib/admin/staff-locale";
 import { terminateStaffSession } from "@/lib/admin/logout";
+import { getPasswordAccess, passwordAccessDestination } from "@/lib/admin/password-access";
 
 const roleValues = new Set<StaffRole>(["owner", "admin", "editor", "clerk", "employee"]);
 const safeDestination = (value: FormDataEntryValue | null) => safeAdminReturnPath(typeof value === "string" ? value : null);
@@ -83,15 +84,12 @@ export async function updatePasswordAction(formData: FormData): Promise<void> {
   if (password.length < 12 || password.length > 128 || password !== confirm) redirect("/admin/password/update?error=1" + (setup ? "&setup=1" : ""));
   let supabase;
   try { supabase = await createSupabaseServerClient(); } catch { redirect("/admin/unavailable"); }
-  const { data: user, error: userError } = await supabase.auth.getUser();
-  if (userError || !user.user) redirect("/admin/login?expired=1");
+  const destination = passwordAccessDestination(await getPasswordAccess(supabase));
+  if (destination) redirect(destination);
   const { error } = await supabase.auth.updateUser({ password });
   if (error) redirect("/admin/password/update?error=1" + (setup ? "&setup=1" : ""));
-  if (setup) {
-    const { error: invitationError } = await supabase.rpc("phase06_activate_staff_invitation");
-    if (invitationError) redirect("/admin/denied?invite=1");
-  }
-  redirect("/admin/login?passwordUpdated=1");
+  const signedOut = await terminateStaffSession((options) => supabase.auth.signOut(options));
+  redirect(signedOut ? "/admin/login?passwordUpdated=1" : "/admin/login?passwordUpdated=1&sessionCleanup=failed");
 }
 
 export async function activateInvitationAction(): Promise<void> {

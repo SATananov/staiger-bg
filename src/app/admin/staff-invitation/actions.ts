@@ -19,6 +19,8 @@ export async function confirmStaffInvitation(form:FormData):Promise<void>{
   token_hash:row.token_hash,type:row.verification_type as "invite"|"recovery"
  });
  if(verifyError)redirect("/admin/login?invalid=1");
+ const {error:activationError}=await client.rpc("phase06_activate_staff_invitation");
+ if(activationError)redirect("/admin/denied?invite=1");
  redirect("/admin/password/update?setup=1");
 }
 
