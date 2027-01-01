@@ -6,7 +6,7 @@ import galleryStyles from "@/app/admin/machine-gallery.module.css";
 import { StatePanel } from "@/app/admin/ui/components";
 import { ImageUploadControl } from "./image-upload-control";
 import { PrivateGalleryPreview } from "./private-gallery-preview";
-import type { GalleryLightboxItem } from "./private-gallery-preview";
+import {buildGalleryPreviewItems} from "./gallery-preview-items";
 import { ReusableImagePicker } from "./reusable-image-picker";
 import { attachExistingMachineImage, classifyStaleMachineImageRecovery, moveMachineGalleryImage, removeMachineImageAssociation, saveMachineImageText, setMachineMainImage, retireUnassociatedMachineImage } from "./actions";
 import { isMachineBrandingCandidate, normalizedMediaRole } from "./image-selection";
@@ -51,20 +51,7 @@ export function MachineGalleryManager({ machineId, rowVersion, images, reusableI
     : feedback === "retired" ? "Непълният оригинал е маркиран за контролирано разчистване; файлът не е изтрит от хранилището."
     : null;
 
-  const previewItems: GalleryLightboxItem[] = images.flatMap((image, index) => {
-    const asset = image.asset;
-    if (!asset || asset.ingest_recovery_status !== "ready" || !["ready", "review"].includes(asset.processing_status)) return [];
-    const previewIndex = images.slice(0, index + 1).filter((candidate) => candidate.asset?.ingest_recovery_status === "ready" && ["ready", "review"].includes(candidate.asset.processing_status)).length;
-    const caption = `${machineLabel} — Снимка ${previewIndex} от ${images.filter((candidate) => candidate.asset?.ingest_recovery_status === "ready" && ["ready", "review"].includes(candidate.asset.processing_status)).length}`;
-    const alt = image.alt_text_by_locale?.["bg-BG"] || caption;
-    return [{
-      src: `/api/admin/media/${image.media_id}/preview?machineId=${machineId}&variant=thumbnail`,
-      alt,
-      caption,
-      filename: asset.original_filename ?? "Име на източника не е налично",
-      id: image.media_id,
-    }];
-  });
+  const previewItems = buildGalleryPreviewItems(images,machineId,machineLabel);
 
   return <section className={styles.section + " " + galleryStyles.root}>
     <h2>Галерия с изображения</h2>

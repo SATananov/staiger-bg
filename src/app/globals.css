@@ -102,12 +102,15 @@ body{background:var(--color-surface);font-family:var(--font-body);font-size:16px
 .machine-gallery-card__classification{font-weight:700;color:var(--color-navy)}
 .machine-gallery-lightbox{width:min(94vw,1100px);max-width:94vw;max-height:90dvh;margin:auto;padding:0;border:1px solid #ffffff30;border-radius:12px;background:#041d39;color:#fff;overflow:auto;box-shadow:0 20px 70px #0007}
 .machine-gallery-lightbox::backdrop{background:#030e1ddd;backdrop-filter:blur(4px)}
-.machine-gallery-lightbox__content{position:relative;padding:1rem}
-.machine-gallery-lightbox__image{position:relative;width:100%;height:min(72dvh,760px);min-height:220px;background:#02152b;border-radius:8px;overflow:hidden}
+.machine-gallery-lightbox__content{position:relative;display:flex;flex-direction:column;gap:.5rem;min-height:0;padding:1rem;box-sizing:border-box}
+.machine-gallery-lightbox__image{position:relative;flex:1 1 0;min-height:48px;width:100%;background:#02152b;border-radius:8px;overflow:hidden}
 .machine-gallery-lightbox__image img{object-fit:contain}
+.machine-gallery-lightbox__navigation{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.machine-gallery-lightbox__content > p{flex:0 0 auto;max-height:3em;overflow:auto}
+.machine-gallery-lightbox__content > details{flex:0 1 auto;min-height:0;max-height:25%;overflow:auto}
 .machine-gallery-lightbox__content p{margin:.65rem 3rem 0 0;color:#e5eef7;overflow-wrap:anywhere}
 .machine-gallery-lightbox__close{position:absolute;z-index:2;top:1.35rem;right:1.35rem;width:44px;height:44px;border:1px solid #ffffff70;border-radius:8px;background:#041d39dd;color:white;font-size:1.8rem;line-height:1}
-@media(max-width:600px){.machine-gallery-card__preview{height:auto!important;min-height:0!important;max-height:none!important}.machine-gallery-card__preview-box{height:180px;min-height:180px;max-height:180px}.machine-gallery-lightbox__image{height:68dvh;min-height:180px}}
+@media(max-width:600px){.machine-gallery-card__preview{height:auto!important;min-height:0!important;max-height:none!important}.machine-gallery-card__preview-box{height:180px;min-height:180px;max-height:180px}.machine-gallery-lightbox__content{padding:.5rem}.machine-gallery-lightbox__navigation{gap:4px}.machine-gallery-lightbox__navigation button{padding:6px!important}}
 
 /* Legacy preview images retain the complete machine frame. */
 .category-card__media .visual-photo[src^="/api/legacy-catalog-image/"],.machine-media .visual-photo[src^="/api/legacy-catalog-image/"]{object-fit:contain}

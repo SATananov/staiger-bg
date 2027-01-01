@@ -45,7 +45,7 @@ export function AdminShellClient({ children, groups, email, roles, isSystemAdmin
 
   return <div className={`${styles.adminShell} ${preferences.density==="compact"?styles.adminCompact:""}`}>
     {roles.length > 0 && !photoOnly && <StaffHeartbeat />}
-    <header className={styles.topHeader}>
+    <header data-admin-window-boundary="top" className={styles.topHeader}>
       <button className={styles.menuToggle} type="button" aria-expanded={mobileOpen} aria-controls="admin-sidebar" aria-label={mobileOpen ? t("Затвори навигацията") : t("Отвори навигацията")} onClick={() => setMobileOpen((open) => !open)}>
         <span aria-hidden="true">{mobileOpen ? "×" : "☰"}</span>
       </button>

@@ -6,6 +6,23 @@ import {saveWindow,removeWindow,pendingWindow,setPendingWindow,restoreFields} fr
 // elements and close events throughout moving and minimizing.
 let top = 1000;
 const installed = new WeakSet<HTMLDialogElement>();
+const gap = 6;
+export function calculateFloatingArea(width:number,height:number,headerBottom:number,dockTop:number) {
+  const left = Math.min(gap, Math.max(0, width / 4));
+  const top = Math.min(Math.max(0, height - 1), Math.max(0, headerBottom) + gap);
+  const bottom = Math.max(top + 1, Math.min(height, dockTop) - gap);
+  return {left, top, width: Math.max(1, width - 2 * left), height: Math.max(1, bottom - top)};
+}
+function windowArea() {
+  const header = document.querySelector('[data-admin-window-boundary="top"]')?.getBoundingClientRect();
+  const dock = document.querySelector('aside[aria-label="Минимизирани прозорци"]')?.getBoundingClientRect();
+  return calculateFloatingArea(window.innerWidth,window.innerHeight,header?.bottom??0,dock?.top??window.innerHeight);
+}
+function updateFloatingWindows() {
+  document.querySelectorAll<HTMLDialogElement>("dialog.admin-floating[open]").forEach(dialog => {
+    dialog.dispatchEvent(new Event("admin-floating-viewport-resize"));
+  });
+}
 function styles() {
   if (document.getElementById("admin-floating-styles")) return;
   const style = document.createElement("style");
@@ -43,18 +60,20 @@ function styles() {
     .admin-floating-dock button{pointer-events:auto;background:#123d60;color:white}
   `;
   document.head.append(style);
+  window.addEventListener("resize", updateFloatingWindows);
+  const boundaries = document.querySelectorAll('[data-admin-window-boundary="top"], aside[aria-label="Минимизирани прозорци"]');
+  if (typeof ResizeObserver !== "undefined") {
+    const observer = new ResizeObserver(updateFloatingWindows);
+    boundaries.forEach(node => observer.observe(node));
+  }
 }
 function centerFloatingWindow(dialog:HTMLDialogElement){
-  // data-compact-window: initial size only; manual resizing remains available.
-  const viewportWidth=window.innerWidth,viewportHeight=window.innerHeight;
-  const dockHeight=document.querySelector('aside[aria-label="Минимизирани прозорци"]')?.getBoundingClientRect().height??0;
-  const reserved=Math.min(viewportHeight*0.2,Math.max(52,dockHeight));
-  const availableHeight=Math.max(1,viewportHeight-reserved);
-  const width=Math.max(1,Math.min(800,viewportWidth-24));
-  const height=Math.max(1,Math.min(availableHeight*0.8,availableHeight-16));
+  const area=windowArea();
+  const width=Math.max(1,Math.min(800,area.width));
+  const height=Math.max(1,area.height*0.8);
   Object.assign(dialog.style,{
-    left:Math.max(0,(viewportWidth-width)/2)+"px",
-    top:Math.max(0,(availableHeight-height)/2)+"px",
+    left:area.left+(area.width-width)/2+"px",
+    top:area.top+(area.height-height)/2+"px",
     width:width+"px",height:height+"px"
   });
 }
@@ -64,12 +83,12 @@ function cascadeFloatingWindow(dialog:HTMLDialogElement){
     .filter(d=>d!==dialog&&getComputedStyle(d).display!=="none"&&d.getClientRects().length>0).length;
   if(!count)return;
   const r=dialog.getBoundingClientRect();
-  const dock=document.querySelector('[aria-label="Минимизирани прозорци"]')?.getBoundingClientRect().height??52;
-  const maxX=Math.max(6,window.innerWidth-r.width-6);
-  const maxY=Math.max(6,window.innerHeight-dock-r.height-6);
+  const area=windowArea();
+  const maxX=Math.max(area.left,area.left+area.width-r.width);
+  const maxY=Math.max(area.top,area.top+area.height-r.height);
   const shift=28*(1+(count-1)%5);
-  dialog.style.left=Math.max(6,Math.min(maxX,r.left+shift))+"px";
-  dialog.style.top=Math.max(6,Math.min(maxY,r.top+shift))+"px";
+  dialog.style.left=Math.max(area.left,Math.min(maxX,r.left+shift))+"px";
+  dialog.style.top=Math.max(area.top,Math.min(maxY,r.top+shift))+"px";
 }
 export function openFloatingDialog(dialog: HTMLDialogElement | null) {
   if (!dialog) return;
@@ -106,28 +125,30 @@ export function openFloatingDialog(dialog: HTMLDialogElement | null) {
     b.textContent = caption; b.onclick = action; bar.append(b); return b;
   };
   let saved: {left:number;top:number;width:number;height:number} | null = null;
+  let parked: {left:number;top:number;width:number;height:number} | null = null;
   const trigger={windowKey:dialog.dataset.adminWindowId??""};
   let recordId: string | null = null;
   const place = (x:number,y:number,w:number,h:number) => {
-    const width=Math.min(Math.max(280,w),window.innerWidth-12);
-    const dockHeight=Math.max(52,document.querySelector('[aria-label="Минимизирани прозорци"]')?.getBoundingClientRect().height??0);
-    const usableHeight=Math.max(1,window.innerHeight-dockHeight);
-    const height=Math.min(Math.max(180,h),Math.max(1,usableHeight-12));
-    Object.assign(dialog.style,{left:Math.max(6,Math.min(x,window.innerWidth-width-6))+"px",
-      top:Math.max(6,Math.min(y,usableHeight-height-6))+"px",width:width+"px",height:height+"px"});
+    const area=windowArea();
+    const width=Math.min(Math.max(280,w),area.width);
+    const height=Math.min(Math.max(180,h),area.height);
+    Object.assign(dialog.style,{left:Math.max(area.left,Math.min(x,area.left+area.width-width))+"px",
+      top:Math.max(area.top,Math.min(y,area.top+area.height-height))+"px",width:width+"px",height:height+"px"});
   };
   const rect=()=>dialog.getBoundingClientRect();
+  const fillArea=()=>{const a=windowArea();place(a.left,a.top,a.width,a.height);};
+  let maximized=false;
   const restore=()=>{
-    if(saved){place(saved.left,saved.top,saved.width,saved.height);saved=null;}
+    if(maximized)fillArea();
+    else if(parked)place(parked.left,parked.top,parked.width,parked.height);
+    parked=null;
     if(recordId){removeWindow(recordId);recordId=null;}
     dialog.style.display="";
     dialog!.style.zIndex=String(++top);
-    maximize.textContent="□";
+    maximize.textContent=maximized?"▣":"□";
   };
-  let maximized=false;
   const minimize=control("Минимизирай","─",()=>{
-    if(maximized){const r=rect();saved={left:r.left,top:r.top,width:r.width,height:r.height};maximized=false;}
-    else {const r=rect();saved={left:r.left,top:r.top,width:r.width,height:r.height};}
+    const r=rect();parked={left:r.left,top:r.top,width:r.width,height:r.height};
     recordId=saveWindow(dialog!,title,trigger,()=>{if(!dialog?.isConnected)return false;restore();return true;});
     dialog.style.display="none";
   });
@@ -135,7 +156,7 @@ export function openFloatingDialog(dialog: HTMLDialogElement | null) {
   const maximize=control("Максимизирай или възстанови","□",()=>{
     if(maximized&&saved){const s=saved;saved=null;place(s.left,s.top,s.width,s.height);maximized=false;maximize.textContent="□";}
     else {const r=rect();saved={left:r.left,top:r.top,width:r.width,height:r.height};
-      place(6,6,window.innerWidth-12,window.innerHeight-12);maximized=true;maximize.textContent="▣";}
+      fillArea();maximized=true;maximize.textContent="▣";}
   });
   control("Затвори","×",()=>{if(dialog.dispatchEvent(new Event("cancel",{cancelable:true})))dialog.close();});
   function drag(element:HTMLElement,edge:string) {
@@ -191,7 +212,12 @@ export function openFloatingDialog(dialog: HTMLDialogElement | null) {
     }
   });
   dialog.addEventListener("pointerdown",()=>{dialog!.style.zIndex=String(++top);},true);
-  dialog.addEventListener("close",()=>{if(recordId){removeWindow(recordId);recordId=null;}dialog.style.display="";saved=null;maximized=false;maximize.textContent="□";});
+  dialog.addEventListener("admin-floating-viewport-resize",()=>{
+    if(dialog.style.display==="none")return;
+    if(maximized)fillArea();
+    else {const r=rect();place(r.left,r.top,r.width,r.height);}
+  });
+  dialog.addEventListener("close",()=>{if(recordId){removeWindow(recordId);recordId=null;}dialog.style.display="";saved=null;parked=null;maximized=false;maximize.textContent="□";});
   dialog.show();
   // data-full-width-toolbar
   const padding=window.getComputedStyle(dialog);

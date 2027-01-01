@@ -5,6 +5,15 @@ import {runInNewContext} from "node:vm";
 import {createRequire} from "node:module";
 import ts from "typescript";
 const require=createRequire(import.meta.url);
+test("floating windows fit between measured bars after viewport changes",()=>{
+ const {calculateFloatingArea}=load("../src/lib/admin/floating-dialog.ts",{"./window-session":{}});
+ for(const [width,height,header,dock] of [[1440,900,72,866],[800,600,72,566],[390,700,72,666],[900,500,96,450]]){
+  const area=calculateFloatingArea(width,height,header,dock);
+  assert.ok(area.left>=0 && area.left+area.width<=width);
+  assert.ok(area.top>=header && area.top+area.height<=dock);
+  assert.ok(area.width>0 && area.height>0);
+ }
+});
 function load(path,dependencies={},globals={}){
  const source=readFileSync(new URL(path,import.meta.url),"utf8");
  const js=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;
@@ -65,4 +74,19 @@ test("window records restore by key even when labels match",()=>{
  assert.equal(readWindows().length,2);
  assert.equal(restoreLocal("/admin/test|record:2"),true);
  assert.equal(restored,10);assert.equal(readWindows().length,1);
+});
+
+test("gallery previews use only ready images from the supplied machine",()=>{
+ const {buildGalleryPreviewItems,moveGalleryIndex}=load("../src/app/admin/workspace/machines/gallery-preview-items.ts");
+ const images=Array.from({length:8},(_,i)=>({media_id:"photo"+i,alt_text_by_locale:{},asset:{original_filename:"p"+i,ingest_recovery_status:"ready",processing_status:"review"}}));
+ images.push({media_id:"unavailable",alt_text_by_locale:{},asset:{ingest_recovery_status:"pending",processing_status:"ready"}});
+ const items=buildGalleryPreviewItems(images,"machine-A","A");
+ assert.equal(items.length,8);
+ assert.ok(items.every(item=>item.src.includes("machineId=machine-A&")));
+ assert.equal(items[7].id,"photo7");
+ assert.equal(moveGalleryIndex(0,1,items.length),1);
+ assert.equal(moveGalleryIndex(1,-1,items.length),0);
+ assert.equal(moveGalleryIndex(7,1,items.length),7);
+ assert.equal(moveGalleryIndex(0,1,1),0);
+ assert.equal(moveGalleryIndex(0,-1,1),0);
 });
