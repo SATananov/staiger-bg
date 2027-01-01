@@ -38,9 +38,10 @@ export function AdminShellClient({ children, groups, email, roles, isSystemAdmin
   }
 
   const allItems=groups.flatMap(g=>g.items);
-  const activePath=activeNavigationPath(pathname,allItems.map(i=>i.href));
-  const active=allItems.find(i=>i.href===activePath);
-  const group = groups.find(g=>g.items.some(i=>i.href===active?.href));
+  const searchItems=groups.flatMap(g=>g.searchItems??[]);
+  const activePath=activeNavigationPath(pathname,[...allItems,...searchItems].map(i=>i.href));
+  const active=[...allItems,...searchItems].find(i=>i.href===activePath);
+  const group = groups.find(g=>[...g.items,...(g.searchItems??[])].some(i=>i.href===active?.href));
   const title = active?.label ?? (pathname === "/admin" ? "Табло" : "Администрация");
 
   return <div className={`${styles.adminShell} ${preferences.density==="compact"?styles.adminCompact:""}`}>

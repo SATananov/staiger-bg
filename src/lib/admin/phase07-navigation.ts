@@ -7,7 +7,7 @@ export type AdminNavItem = {
   ownerOnly?: boolean;
 };
 
-export type AdminNavGroup = { label: string; items: readonly AdminNavItem[] };
+export type AdminNavGroup = { label: string; items: readonly AdminNavItem[]; searchItems?: readonly AdminNavItem[] };
 
 export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
   { label: "Табло", items: [{ label: "Табло", href: "/admin", permission: "admin:read" }] },

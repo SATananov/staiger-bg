@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import {findAdminNavigation} from "@/lib/admin/navigation-search";
 import {activeNavigationPath,shortNavigationLabel} from "@/lib/admin/navigation-location";
 import {useEffect,useRef,useState} from "react";
 import {useAdminLocale} from "@/lib/admin/admin-locale-context";
@@ -57,7 +58,6 @@ const moreDescriptions:Record<string,readonly [string,string,string,string]>={
 const general:readonly [string,string,string,string]=["Отвори секцията","Open section","Άνοιγμα ενότητας","Otvori sekciju"];
 const localeIndex={bg:0,en:1,el:2,sr:3} as const;
 const quickPaths=["/admin"];
-const normalize=(s:string)=>s.toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
 
 export function AdminNavigation({groups,photoOnly=false,pathname,email,onToggle,onNavigate,onOpen,onClose}:{
  groups:readonly AdminNavGroup[];photoOnly?:boolean;pathname:string;email:string;
@@ -75,12 +75,12 @@ export function AdminNavigation({groups,photoOnly=false,pathname,email,onToggle,
  const quick=(photoOnly?["/admin/workspace/photo-intake"]:quickPaths).flatMap(p=>byPath.has(p)?[byPath.get(p)!]:[]);
  const saved=photoOnly?[]:favorites.flatMap(p=>byPath.has(p)&&!quickPaths.includes(p)?[byPath.get(p)!]:[]);
  const description=(i:AdminNavItem)=>(descriptions[i.href]??moreDescriptions[i.href]??general)[localeIndex[locale]];
- const q=normalize(query);
- const results=q?items.filter(i=>normalize([labelFor(i.label),i.label,i.href,description(i)].join(" ")).includes(q)):[];
+ const q=query.trim();
+ const results=findAdminNavigation(groups,q,(i)=>[labelFor(i.label),i.label,i.href,description(i)].join(" "));
  const sections=photoOnly?[]:groups.map(g=>({...g,items:g.items.filter(i=>i.href!=="/admin")})).filter(g=>g.items.length>0);
  const [accordion,setAccordion]=useState<{path:string;group:string|null}|null>(null);
  const activePath=activeNavigationPath(pathname,items.map(i=>i.href));
- const currentGroup=sections.find(g=>g.items.some(i=>i.href===activePath))?.label??null;
+ const currentGroup=sections.find(g=>g.items.some(i=>i.href===activePath)||(g.searchItems??[]).some(i=>pathname===i.href||pathname.startsWith(i.href+"/")))?.label??null;
  const openGroup=accordion?.path===pathname?accordion.group:currentGroup;
  function toggleGroup(label:string){
   setAccordion({path:pathname,group:openGroup===label?null:label});
@@ -110,14 +110,14 @@ export function AdminNavigation({groups,photoOnly=false,pathname,email,onToggle,
  }
  function go(){setQuery("");onNavigate();}
  function active(path:string){return activePath===path;}
- function row(i:AdminNavItem,short=false){
+ function row(i:AdminNavItem,short=false,group?:string,child=false){
   const favorite=favorites.includes(i.href);
   return <div key={i.href} className={ui.row}>
-   <Link prefetch={false} href={i.href} onClick={go} aria-current={active(i.href)?"page":undefined} className={ui.item} title={description(i)} data-short={short||undefined}>
+   <Link prefetch={false} href={i.href} onClick={go} aria-current={(child?pathname===i.href:active(i.href))?"page":undefined} className={ui.item} title={description(i)} data-short={short||undefined}>
     <span className={ui.icon}><NavIcon name={navIconFor(i.href)}/></span>
-    <span className={ui.itemText}><strong>{labelFor(i.label)}</strong></span>
+    <span className={ui.itemText}><strong>{labelFor(i.label)}</strong>{group&&<small>{labelFor(group)}</small>}</span>
    </Link>
-   {!photoOnly&&!quickPaths.includes(i.href)&&<button type="button" className={ui.star} aria-pressed={favorite} aria-label={(favorite?c.remove:c.add)+": "+labelFor(i.label)} title={favorite?c.remove:c.add} onClick={()=>star(i.href)}>
+   {!child&&!photoOnly&&!quickPaths.includes(i.href)&&<button type="button" className={ui.star} aria-pressed={favorite} aria-label={(favorite?c.remove:c.add)+": "+labelFor(i.label)} title={favorite?c.remove:c.add} onClick={()=>star(i.href)}>
     <NavIcon name="star" filled={favorite}/>
    </button>}
   </div>;
@@ -129,12 +129,12 @@ export function AdminNavigation({groups,photoOnly=false,pathname,email,onToggle,
     <button className={ui.close} type="button" onClick={onClose} aria-label={c.close}><NavIcon name="close"/></button>
    </div>
    <label className={ui.search}><NavIcon name="search"/><input ref={input} value={query} onChange={e=>setQuery(e.target.value)} placeholder={c.search} aria-label={c.search}/></label>
-   {q?<section className={ui.section}><h2>{c.results}</h2>{results.length?results.map(i=>row(i)):<p className={ui.empty}>{c.empty}</p>}</section>:<>
+   {q?<section className={ui.section}><h2>{c.results}</h2>{results.length?results.map(({item,group,child})=>row(item,false,group,child)):<p className={ui.empty}>{c.empty}</p>}</section>:<>
     {!photoOnly&&<NavigationPriorities pathname={pathname} allowedPaths={items.map(i=>i.href).join("|")}/>}
     {quick.length>0&&<section className={ui.section}><h2>{c.quick}</h2><div className={ui.rows}>{quick.map(i=>row(i,true))}</div></section>}
     {saved.length>0&&<section className={ui.section}><h2>{c.favorites}</h2><div className={ui.rows}>{saved.map(i=>row(i,true))}</div></section>}
     {sections.length>0&&<section className={ui.section}><h2>{c.all}</h2>
-     {sections.map(g=><details className={ui.group} key={g.label} open={openGroup===g.label} data-current={g.items.some(i=>active(i.href))||undefined}>
+     {sections.map(g=><details className={ui.group} key={g.label} open={openGroup===g.label} data-current={g.label===currentGroup||undefined}>
       <summary aria-label={labelFor(g.label)} onClick={e=>{e.preventDefault();toggleGroup(g.label);}}><span className={ui.icon}><NavIcon name={groupIcons[g.label]??"folder"}/></span><strong>{labelFor(g.label)}</strong><span className={ui.chevron}><NavIcon name="chevron"/></span></summary>
       <div className={ui.rows}>{g.items.map(i=>row(i))}</div>
      </details>)}

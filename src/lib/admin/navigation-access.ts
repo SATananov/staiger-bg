@@ -1,6 +1,7 @@
 import "server-only";
 import type {StaffContext} from "./access";
 import {visibleAdminNavigation,type AdminNavGroup} from "./phase07-navigation";
+import {siteModuleAccess} from "@/app/admin/staff/site-access-check";
 import {photoGranted,photoOffice} from "./photo-intake-storage";
 
 type Check=[string,string];
@@ -40,9 +41,21 @@ export async function navigationFor(staff:StaffContext):Promise<AdminNavGroup[]>
  }));
  const allowed=new Map(results);
  const photoAccess=await Promise.all([photoOffice(staff).catch(()=>false),photoGranted(staff.userId).catch(()=>false)]);
- return groups.map(g=>({...g,items:g.items.filter(i=>{
+ const visible=groups.map(g=>({...g,items:g.items.filter(i=>{
   if(i.href===photoPath)return photoAccess.some(Boolean);
   const check=checks[i.href];
   return !check||allowed.get(check.join("|"))===true;
  })})).filter(g=>g.items.length>0);
+ const pagesVisible=visible.some(g=>g.items.some(i=>i.href==="/admin/workspace/pages"));
+ if(!pagesVisible)return visible;
+ const [navigation,holiday,hero,branding,settings]=await Promise.all((["navigation","holiday","hero","branding","settings"] as const).map(module=>siteModuleAccess(staff,module)));
+ const searchItems=[
+  ...(hero.read?[{label:"Начална страница · Слайдер",href:"/admin/workspace/pages/home-hero"}]:[]),
+  ...(branding.read?[{label:"Брандиране",href:"/admin/workspace/pages/branding"}]:[]),
+  ...(settings.read?[{label:"Хедър, футър и контакти",href:"/admin/workspace/pages/site-settings"}]:[]),
+  ...(navigation.read?[{label:"Меню и футър",href:"/admin/workspace/pages/navigation"}]:[]),
+  ...(holiday.read?[{label:"Празнична визия",href:"/admin/workspace/pages/holiday"}]:[]),
+  {label:"Библиотека със снимки",href:"/admin/workspace/pages/image-library"}
+ ];
+ return visible.map(g=>g.label==="Уебсайт"?{...g,searchItems}:g);
 }

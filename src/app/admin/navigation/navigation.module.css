@@ -119,3 +119,5 @@
 .group[data-current="true"] > summary { background:#ffffff19; box-shadow:inset 3px 0 #e32b36; }
 .group[data-current="true"] > summary strong { color:#fff; font-weight:800; }
 .star[aria-pressed="true"] { color:#ffdc81; }
+
+.item[aria-current="page"] .itemText small { color:#345675; }
