@@ -6,6 +6,22 @@ import { EmptyState, publicCopy } from "@/components/shared/ui";
 import { catalogVisualCopy } from "@/services/industrial-catalog";
 import { showCatalogPagination } from "@/services/catalog-result-state";
 
+export function CatalogUnavailable({ locale, standalone = false }: { locale: Locale; standalone?: boolean }) {
+  const message = {
+    bg: "Каталогът временно не е достъпен. Моля, опитайте отново по-късно.",
+    en: "The catalogue is temporarily unavailable. Please try again later.",
+    el: "Ο κατάλογος δεν είναι διαθέσιμος προσωρινά. Δοκιμάστε ξανά αργότερα.",
+    sr: "Katalog trenutno nije dostupan. Pokušajte ponovo kasnije.",
+  }[locale];
+  const notice = <div className="container catalog-results-empty" role="status">
+    {standalone ? <h1>{message}</h1> : <p>{message}</p>}
+    <Link className="button button--secondary" href={hrefFor(locale, "/contacts")}>
+      {getDictionary(locale).actions.contact}
+    </Link>
+  </div>;
+  return standalone ? <main id="main-content" className="page">{notice}</main> : notice;
+}
+
 export function CatalogEmptyState({locale, filtered, resetHref}: {locale: Locale; filtered: boolean; resetHref: string}) {
   const t = getDictionary(locale);
   return <div className="catalog-results-empty">

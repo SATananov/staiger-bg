@@ -150,7 +150,7 @@ export function openFloatingDialog(dialog: HTMLDialogElement | null) {
   const minimize=control("Минимизирай","─",()=>{
     const r=rect();parked={left:r.left,top:r.top,width:r.width,height:r.height};
     recordId=saveWindow(dialog!,title,trigger,()=>{if(!dialog?.isConnected)return false;restore();return true;});
-    dialog.style.display="none";
+    dialog.style.setProperty("display","none","important");
   });
   if(!trigger.windowKey){minimize.disabled=true;minimize.title="Възстановяването не е налично за този прозорец";}
   const maximize=control("Максимизирай или възстанови","□",()=>{

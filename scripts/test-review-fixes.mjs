@@ -90,3 +90,82 @@ test("gallery previews use only ready images from the supplied machine",()=>{
  assert.equal(moveGalleryIndex(0,1,1),0);
  assert.equal(moveGalleryIndex(0,-1,1),0);
 });
+
+test("cloud failures stay distinct from disabled and genuinely empty catalogues", async () => {
+  const env = {STAIGER_CLOUD_PUBLIC_CATALOG:"1"};
+  const empty = {categories:[],offers:[]};
+  const fail = async () => { throw Error("503"); };
+  const server = {loadCloudPublicCatalog:fail,loadCloudPublicNavigation:fail};
+  const api = load("../src/services/cloud-catalog/ui-server.ts",{
+    "server-only":{},react:{cache:fn=>fn},"next/server":{connection:async()=>{}},
+    "@/lib/supabase/config":{},"./server":server,"./reader":{},"./media-contract":{},
+    "./ui-model":{cloudCatalogEnabled:value=>value==="1"}
+  },{process:{env}});
+  assert.equal(await api.readEnabledCloudNavigation("bg"),"unavailable");
+  assert.equal(await api.readEnabledCloudCatalog("bg"),"unavailable");
+  server.loadCloudPublicCatalog=async()=>empty;
+  assert.equal(await api.readEnabledCloudCatalog("bg"),empty);
+  env.STAIGER_CLOUD_PUBLIC_CATALOG="0";
+  assert.equal(await api.readEnabledCloudCatalog("bg"),null);
+});
+
+test("rental enquiry links back to the same listing in each language and handles outages", async () => {
+  const listingId="11111111-1111-4111-8111-000000000001";
+  const machine={id:listingId,kind:"rentals",title:"Test"};
+  const cloud={readEnabledCloudCatalog:async()=>({offers:[{machine}]})};
+  const locales=load("../src/config/locales.ts");
+  const unavailable=()=>null;
+  const {default:page}=load("../src/app/[locale]/rentals/request/[listingId]/page.tsx",{
+    "react/jsx-runtime":require("react/jsx-runtime"),"next/link":{default:"a"},
+    "next/navigation":{notFound:()=>{throw Error("404")}},
+    "@/config/locales":locales,"@/lib/routes":load("../src/lib/routes.ts"),
+    "@/lib/rental-requests/model":load("../src/lib/rental-requests/model.ts"),
+    "@/services/equipment-selection":load("../src/services/equipment-selection.ts"),
+    "@/services/cloud-catalog/ui-server":cloud,
+    "@/services/cloud-catalog/ui-model":{findCloudOffer:catalog=>catalog.offers[0]},
+    "@/components/catalog/catalog-results-state":{CatalogUnavailable:unavailable},
+    "@/components/requests/rental-request-form":{RentalRequestForm:()=>null},
+    "@/components/requests/rental-request-copy":load("../src/components/requests/rental-request-copy.ts")
+  });
+  const render=locale=>page({params:Promise.resolve({locale,listingId})});
+  for(const locale of locales.locales){
+    const tree=await render(locale);
+    assert.equal(tree.props.children.props.children[0].props.href,"/"+locale+"/rentals/specifications/"+listingId);
+  }
+  cloud.readEnabledCloudCatalog=async()=>"unavailable";
+  assert.equal((await render("bg")).type,unavailable);
+  cloud.readEnabledCloudCatalog=async()=>({offers:[]});
+  await assert.rejects(render("bg"),/404/);
+});
+
+for (const path of ["documents/[versionId]","machines/[machineId]/documents/[versionId]"]) {
+  test(path+" serves Unicode PDF names and denies access before reading storage", async () => {
+    const id="11111111-1111-4111-8111-000000000001";
+    let name, downloads=0, allowed=true;
+    const client={rpc:async()=>({data:allowed?[{bucket_id:"machine-documents",storage_bucket:"machine-documents",
+      original_filename:name,byte_size:4}]:null})};
+    const storage={from:()=>({download:async()=>{downloads++;return {data:new Blob(["%PDF"])};}})};
+    const {GET}=load("../src/app/api/admin/"+path+"/route.ts",{
+      "next/server":require("next/server"),
+      "@/lib/admin/access":{requireRequestAccess:async()=>({ok:true,context:{client}})},
+      "@/lib/supabase/service":{createSupabaseServiceClient:()=>({storage})},
+      "@/lib/admin/pdf-disposition":load("../src/lib/admin/pdf-disposition.ts")
+    },{Response});
+    const get=preview=>GET({nextUrl:new URL("http://localhost/?preview="+preview)},
+      {params:Promise.resolve({machineId:id,versionId:id})});
+    for(name of ["manual.pdf","Инструкция.pdf","Οδηγίες.pdf","Uputstvo (č) 100%.pdf"]){
+      for(const preview of [0,1]){
+        const response=await get(preview);
+        assert.equal(response.status,200);
+        const header=response.headers.get("content-disposition");
+        assert.ok(header.startsWith(preview?"inline;":"attachment;"));
+        assert.match(header,/; filename="[ -~]+"; filename\*=UTF-8''/);
+        assert.equal(decodeURIComponent(header.split("UTF-8''")[1]),name);
+        assert.equal(await response.text(),"%PDF");
+      }
+    }
+    allowed=false;
+    assert.equal((await get(1)).status,404);
+    assert.equal(downloads,8);
+  });
+}

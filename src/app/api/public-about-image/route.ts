@@ -9,7 +9,7 @@ export async function GET() {
  const headers={"Cache-Control":"public, max-age=0, s-maxage=300, stale-while-revalidate=60","X-Content-Type-Options":"nosniff"};
  try {
   const catalog=await readEnabledCloudCatalog("bg");
-  if(!catalog)return NextResponse.json({image:null},{headers});
+  if(!catalog||catalog==="unavailable")return NextResponse.json({image:null},{headers});
   const candidates=[
    ...selectCloudOffers(catalog,"rentals",undefined,"","","bg").slice(0,3),
    ...selectCloudOffers(catalog,"sales",undefined,"","","bg").slice(0,3)

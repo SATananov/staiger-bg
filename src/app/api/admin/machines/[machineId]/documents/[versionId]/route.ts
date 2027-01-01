@@ -1,3 +1,4 @@
+import { pdfDisposition } from "@/lib/admin/pdf-disposition";
 import { NextResponse, type NextRequest } from "next/server";
 import { requireRequestAccess } from "@/lib/admin/access";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
@@ -22,6 +23,5 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (error || !object || !["machine-documents", "private-documents"].includes(object.bucket_id)) return NextResponse.json({ error: "not_found" }, { status: 404, headers: noStore });
   const { data: file, error: downloadError } = await createSupabaseServiceClient().storage.from(object.bucket_id).download(object.object_key);
   if (downloadError || !file) return NextResponse.json({ error: "document_unavailable" }, { status: 503, headers: noStore });
-  const safeName = String(object.original_filename ?? "technical-document.pdf").replace(/[\r\n"\\]/g, "_");
-  return new Response(file.stream(), { status: 200, headers: { ...noStore, "Content-Type": "application/pdf", "Content-Disposition": `${preview?"inline":"attachment"}; filename="${safeName}"`, "Content-Length": String(file.size) } });
+  return new Response(file.stream(), { status: 200, headers: { ...noStore, "Content-Type": "application/pdf", "Content-Disposition": pdfDisposition(object.original_filename, preview), "Content-Length": String(file.size) } });
 }
