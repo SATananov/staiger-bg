@@ -7,15 +7,18 @@ import {QUOTE_UUID,parseQuote} from "@/lib/admin/client-quote";
 import {rentalDocsPath} from "@/lib/admin/rental-documents";
 import {bundleWords} from "@/lib/admin/rental-workspace-labels";
 import {PrintButton} from "../../../../print-button";
-import PrintDocument from "../../[documentId]/print/page";
+import {RentalPrintDocument} from "../../[documentId]/print/render-document";
+import {documentPreviewLanguage,documentLocale} from "@/lib/admin/document-preview-language";
+import {DocumentLanguageBar} from "@/app/admin/ui/document-language-bar";
 import view from "./bundle-print.module.css";
+import toolbar from "@/app/admin/workspace/client-quotes/print-toolbar.module.css";
 
-export default async function BundlePrint({params,searchParams}:{params:Promise<{quoteId:string}>;searchParams:Promise<{doc?:string|string[]}>}){
+export default async function BundlePrint({params,searchParams}:{params:Promise<{quoteId:string}>;searchParams:Promise<{doc?:string|string[];lang?:string}>}){
  const staff=await requireStaffPage("customers:manage");
  await requireQuoteAccess(staff);
  const {quoteId}=await params,query=await searchParams;
  if(!QUOTE_UUID.test(quoteId))notFound();
- const locale=await getAdminLocale(),w=bundleWords(locale),path=rentalDocsPath(quoteId);
+ const language=documentPreviewLanguage(query.lang,await getAdminLocale()),w=bundleWords(documentLocale(language)),path=rentalDocsPath(quoteId);
  const ids=typeof query.doc==="string"?[query.doc]:query.doc??[];
  if(!ids.length||ids.length>20||new Set(ids).size!==ids.length||ids.some(id=>!QUOTE_UUID.test(id)))
   return <main className={view.toolbar}><Link href={path}>← {w.back}</Link><p>{w.limit}</p></main>;
@@ -33,8 +36,9 @@ export default async function BundlePrint({params,searchParams}:{params:Promise<
  const mail=finalized&&/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email)
   ?"mailto:"+encodeURIComponent(email)+"?subject="+encodeURIComponent("OFF-"+q.number)+"&body="+encodeURIComponent(w.attach):undefined;
  return <div className={view.bundle}>
-  <div className={view.toolbar}><Link href={path}>← {w.back}</Link><PrintButton label={w.print}/>{mail&&<a href={mail}>{w.email}</a>}
+  <div className={toolbar.toolbar+" "+view.toolbar}><Link className={toolbar.button} href={path}>← {w.back}</Link><PrintButton label={w.print}/>{mail&&<a href={mail}>{w.email}</a>}
    <p>{finalized?w.attach:w.draftWarning}</p></div>
-  {ids.map(id=><section className={view.item} key={id}><PrintDocument params={Promise.resolve({quoteId,documentId:id})}/></section>)}
+  <DocumentLanguageBar language={language} action={path+"/bundle/print"} ids={ids}/>
+  {ids.map(id=><section className={view.item} key={id}><RentalPrintDocument params={Promise.resolve({quoteId,documentId:id})} language={language} embedded/></section>)}
  </div>;
 }

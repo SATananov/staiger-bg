@@ -10,3 +10,5 @@
 
 .button {box-sizing:border-box;height:44px;min-height:44px;max-height:44px;white-space:nowrap;vertical-align:middle}
 @media(max-width:480px) {.button {padding-inline:10px;font-size:13px;white-space:normal;height:auto;max-height:none;min-height:44px}}
+
+.button:disabled {cursor:not-allowed;background:#e2e8ee;border-color:#c5d0da;color:#52687d;opacity:1}

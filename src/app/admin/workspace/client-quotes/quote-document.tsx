@@ -1,3 +1,5 @@
+import {PreviewLanguageForm} from "@/app/admin/ui/preview-language-form";
+import {DocumentTextPreview,PreviewText} from "@/app/admin/ui/document-preview";
 import {quotePreviewLanguages} from "@/lib/admin/quote-preview-language";
 import toolbar from "./print-toolbar.module.css";
 import Link from "next/link";
@@ -68,7 +70,7 @@ export function QuoteDocument({quote:q,contract}:{quote:ClientQuote;contract:boo
   fact(r.hours,t.included_hours),fact(r.operator,operator),fact(r.deposit,t.deposit?money(t.deposit):undefined)];
  return <main className={styles.page}>
   <div className={toolbar.toolbar}><Link className={toolbar.button} aria-label={({bg:"Към офертата",en:"Back to quotation",el:"Πίσω στην προσφορά",sr:"Nazad na ponudu"} as const)[locale.slice(0,2) as "bg"|"en"|"el"|"sr"]??"Към офертата"} href={QUOTE_PATH+"/"+q.id}>{({bg:"← Към офертата",en:"← Back to quotation",el:"← Πίσω στην προσφορά",sr:"← Nazad na ponudu"} as const)[locale.slice(0,2) as "bg"|"en"|"el"|"sr"]??"← Към офертата"}</Link><PrintButton label={l.print}/><QuoteEmail key={s.language} email={s.customer.email} number={q.number} language={s.language} contract={contract} draft={q.state==="draft"}/></div>
-  <form className={toolbar.toolbar} method="get" action={QUOTE_PATH+"/"+q.id+"/"+(contract?"contract":"print")}>
+  <PreviewLanguageForm className={toolbar.toolbar} action={QUOTE_PATH+"/"+q.id+"/"+(contract?"contract":"print")}>
    <label>{({bg:"Език на PDF",en:"PDF language",el:"Γλώσσα PDF",sr:"Jezik PDF-a"} as const)[locale.slice(0,2) as "bg"|"en"|"el"|"sr"]??"Език на PDF"}{" "}
     <select name="lang" defaultValue={locale} className={toolbar.button}>
      {quotePreviewLanguages.map(language=><option key={language} value={language}>{{"bg-BG":"Български","en-GB":"English","el-GR":"Ελληνικά","sr-Latn-RS":"Srpski"}[language]}</option>)}
@@ -76,7 +78,8 @@ export function QuoteDocument({quote:q,contract}:{quote:ClientQuote;contract:boo
    </label>
    <button className={toolbar.button} type="submit">{({bg:"Преглед на езика",en:"Preview language",el:"Προεπισκόπηση γλώσσας",sr:"Pregled jezika"} as const)[locale.slice(0,2) as "bg"|"en"|"el"|"sr"]??"Преглед на езика"}</button>
    <span>{({bg:"Свободният текст остава в оригинал.",en:"Free text remains in the original language.",el:"Το ελεύθερο κείμενο παραμένει στο πρωτότυπο.",sr:"Slobodan tekst ostaje u originalu."} as const)[locale.slice(0,2) as "bg"|"en"|"el"|"sr"]??"Свободният текст остава в оригинал."}</span>
-  </form>
+  </PreviewLanguageForm>
+  <DocumentTextPreview previewId={"quote:"+q.id} key={s.language} language={s.language as import("@/lib/admin/quote-preview-language").QuotePreviewLanguage} texts={[t.notes]}>
   <article className={styles.sheet}>
    <header className={styles.header}>
     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -115,7 +118,7 @@ export function QuoteDocument({quote:q,contract}:{quote:ClientQuote;contract:boo
    <section className={styles.section}><h2>{w.terms}</h2>
     <table className={styles.prices}><tbody>{rows.filter(([,value])=>value!==undefined).map(([label,value])=><tr key={label} className={label===l.total?styles.total:undefined}><th scope="row">{label}</th><td>{value}</td></tr>)}</tbody></table>
    </section>
-   {t.notes&&<section className={styles.section}><h2>{l.notes}</h2><p className={styles.notes}>{t.notes}</p></section>}
+   {t.notes&&<section className={styles.section}><h2>{l.notes}</h2><p className={styles.notes}><PreviewText value={t.notes}/></p></section>}
    <footer className={styles.footer}><p>{r.prepared} · {t.prepared_name||s.prepared_name||"—"}</p>
     {contract&&<div className={styles.signatures}>
      <p>{r.lessor} · {t.lessor_signer||s.company.name}<br/>{r.signature} __________________</p>
@@ -123,5 +126,6 @@ export function QuoteDocument({quote:q,contract}:{quote:ClientQuote;contract:boo
     </div>}
    </footer>
   </article>
+  </DocumentTextPreview>
  </main>;
 }

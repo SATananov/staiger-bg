@@ -1,0 +1,9 @@
+.controls,.editor {background:#e5edf3;border:1px solid #ccd9e3;border-radius:10px;padding:12px 16px;margin:12px 0;color:#18364c}
+.controls {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.controls select,.controls button,.editor textarea {font:inherit;border:1px solid #aebfcd;border-radius:6px;padding:8px;background:white;color:#18364c}
+.controls button {cursor:pointer;font-weight:600}
+.editor summary {cursor:pointer;font-weight:700}
+.editor label {display:grid;gap:5px;margin:12px 0}
+.editor textarea {width:100%;min-height:65px;resize:vertical;box-sizing:border-box}
+.editor small {white-space:pre-wrap;overflow-wrap:anywhere}
+@media print {.controls,.editor {display:none!important}}
