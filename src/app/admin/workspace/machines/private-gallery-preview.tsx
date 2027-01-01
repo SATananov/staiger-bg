@@ -65,7 +65,7 @@ export function PrivateGalleryPreview({ src, alt, items, itemIndex }: {
             <span aria-label={`Снимка ${selectedIndex + 1} от ${galleryItems.length}`} style={{ alignSelf: "center", color: "#d4dfeb", fontSize: 13 }}>{selectedIndex + 1} / {galleryItems.length}</span>
             <button type="button" className="machine-gallery-lightbox__step" disabled={selectedIndex >= galleryItems.length - 1} onClick={() => setSelectedIndex((index) => Math.min(galleryItems.length - 1, index + 1))} aria-label="Следваща снимка" style={{ position: "static", flex: "0 0 auto", minHeight: 44, padding: "8px 14px", border: "1px solid #ffffff70", borderRadius: 7, background: "#082d58", color: "#fff" }}>Следваща →</button>
           </nav>
-          <details style={{ flex: "0 1 auto", minHeight: 0, maxHeight: "25%", overflow: "auto", color: "#d4dfeb", fontSize: 13 }}><summary style={{ cursor: "pointer" }}>Технически данни на файла</summary><p>{selected.filename}</p><code>{selected.id}</code></details>
+          <details style={{ flex: "0 1 auto", minHeight: 0, maxHeight: "40%", overflow: "auto", color: "#d4dfeb", fontSize: 13 }}><summary style={{ cursor: "pointer" }}>Информация за снимката</summary><p style={{ overflowWrap: "anywhere" }}>{selected.filename}</p><details><summary style={{ cursor: "pointer" }}>Служебни данни</summary><code style={{ overflowWrap: "anywhere" }}>{selected.id}</code></details></details>
         </>}
       </div>
     </dialog>
