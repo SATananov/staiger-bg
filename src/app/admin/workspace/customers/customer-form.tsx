@@ -29,6 +29,15 @@ export function CustomerForm({customer,assignees,quoteFlow=false,quoteListing=""
   const [confirmed,setConfirmed]=useState<string|null>(null);
   const info=CUSTOMER_COUNTRIES.find(c=>c.code===country);
   const labels=countryTaxLabels(values.country);
+  const [postalRows,setPostalRows]=useState<Record<string,import("@/lib/admin/customer-reference").PostalRow[]>|null>(null);
+  const [postalError,setPostalError]=useState(false);
+  useEffect(()=>{
+    if(!["BG","GR","RS"].includes(country)||postalRows)return;
+    let active=true;
+    setPostalError(false);
+    import("@/lib/admin/customer-postal-data.json").then(data=>{if(active)setPostalRows(data.default as unknown as Record<string,import("@/lib/admin/customer-reference").PostalRow[]>);}).catch(()=>{if(active)setPostalError(true);});
+    return ()=>{active=false;};
+  },[country,postalRows]);
   const queryKey=JSON.stringify([country,values.city,values.region,values.postal_code]);
   const [remote,setRemote]=useState<{key:string;data:ReturnType<typeof referenceSuggestions>}|null>(null);
   useEffect(()=>{
@@ -46,7 +55,7 @@ export function CustomerForm({customer,assignees,quoteFlow=false,quoteListing=""
     },220);
     return ()=>{clearTimeout(timer);controller.abort();};
   },[country,queryKey]);
-  const localSuggestions=useMemo(()=>referenceSuggestions(country,values.city,values.region,values.postal_code),[country,values.city,values.region,values.postal_code]);
+  const localSuggestions=useMemo(()=>referenceSuggestions(country,values.city,values.region,values.postal_code,postalRows?.[country]??[]),[country,values.city,values.region,values.postal_code,postalRows]);
   const suggestions=hasExtendedPostalCountry(country)&&remote?.key===queryKey?remote.data:localSuggestions;
   const update=(key:TextField,value:string)=>{setConfirmed(null);setValues(old=>({...old,[key]:value}));};
   const changeContact=(index:number,key:keyof CustomerContact,value:string)=>{setConfirmed(null);setValues(old=>({...old,contacts:old.contacts.map((c,i)=>i===index?{...c,[key]:value}:c)}));};
@@ -76,6 +85,7 @@ export function CustomerForm({customer,assignees,quoteFlow=false,quoteListing=""
     <input type="hidden" name="version" value={customer?.version??""}/>
     {!customer&&serviceRequest&&<input type="hidden" name={rentalRequestId?"rentalRequest":"serviceRequest"} value={serviceRequest.id}/>}
     {!customer&&quoteFlow&&<><input type="hidden" name="quoteFlow" value="1"/><input type="hidden" name="quoteListing" value={quoteListing}/></>}
+    {postalError&&["BG","GR","RS"].includes(country)&&<p role="alert">{t("Пощенските предложения не се заредиха. Въведете адреса ръчно или опитайте пак.")}</p>}
     {state.message&&<p className={styles.notice} role="alert">{t(state.message)}</p>}
     <section className={styles.customerFormSection+" "+dossier.card} aria-label={t("Държава на клиента")}>
       <h2 className={styles.customerSectionHeading}>{t("Държава на клиента")}</h2>
@@ -131,9 +141,9 @@ export function CustomerForm({customer,assignees,quoteFlow=false,quoteListing=""
           <CustomerCombobox label={t("Населено място")} name="city" value={values.city} maxLength={100}
             placeholder={t("Търсене или ръчно въвеждане")} options={suggestions.cities}
             onChange={city=>{
-              const matches=referenceSuggestions(country,city,values.region,"").postcodes;
+              const matches=referenceSuggestions(country,city,values.region,"",postalRows?.[country]??[]).postcodes;
               setConfirmed(null);setValues(old=>{
-                const previous=referenceSuggestions(country,old.city,old.region,"").postcodes;
+                const previous=referenceSuggestions(country,old.city,old.region,"",postalRows?.[country]??[]).postcodes;
                 const automatic=previous.length===1&&old.postal_code===previous[0];
                 return {...old,city,postal_code:matches.length===1&&(!old.postal_code||automatic)?matches[0]:automatic?"":old.postal_code};
               });

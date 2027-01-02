@@ -1,7 +1,6 @@
-import postalData from "./customer-postal-data.json" with {type:"json"};
 import countryData from "./customer-countries.json" with {type:"json"};
-type PostalRow = [string,string,string,string];
-const rows:Record<string,PostalRow[]> = postalData as unknown as Record<string,PostalRow[]>;
+export type PostalRow = [string,string,string,string];
+
 export const referenceCountries = [...countryData].sort((a,b)=>{
   const priority=["BG","GR","RS"];
   const ai=priority.indexOf(a.code),bi=priority.indexOf(b.code);
@@ -22,9 +21,7 @@ export function placeKey(country:string,value:string):string {
   const lookalikes:Record<string,string>={a:"α",b:"β",e:"ε",h:"η",i:"ι",k:"κ",m:"μ",n:"ν",o:"ο",p:"ρ",t:"τ",y:"υ",x:"χ",z:"ζ"};
   return key.replace(/[abehikmnoptyxz]/g,c=>lookalikes[c]??c);
 }
-export function referenceRows(country:string):PostalRow[] {
-  return rows[country]??[];
-}
+
 // Administrative regions from gov.gr and the Serbian Statistical Office.
 const administrativeRegions:Record<string,string[]> = {
   GR:["ΑΝΑΤΟΛΙΚΗ ΜΑΚΕΔΟΝΙΑ ΚΑΙ ΘΡΑΚΗ","ΚΕΝΤΡΙΚΗ ΜΑΚΕΔΟΝΙΑ","ΔΥΤΙΚΗ ΜΑΚΕΔΟΝΙΑ","ΗΠΕΙΡΟΣ","ΘΕΣΣΑΛΙΑ","ΙΟΝΙΑ ΝΗΣΙΑ","ΔΥΤΙΚΗ ΕΛΛΑΔΑ","ΣΤΕΡΕΑ ΕΛΛΑΔΑ","ΑΤΤΙΚΗ","ΠΕΛΟΠΟΝΝΗΣΟΣ","ΒΟΡΕΙΟ ΑΙΓΑΙΟ","ΝΟΤΙΟ ΑΙΓΑΙΟ","ΚΡΗΤΗ"],
@@ -35,7 +32,7 @@ export function postalKey(country:string,value:string):string {
   return country==="GR"?key.replace(/\s/g,""):key;
 }
 export function referenceSuggestions(country:string,city:string,region:string,postal:string,provided?:PostalRow[]) {
-  const data=provided??referenceRows(country);
+  const data=provided??[];
   const cityKey=placeKey(country,city),regionKey=referenceKey(region),postalPrefix=postalKey(country,postal);
   const useRegion=!!regionKey&&data.some(r=>!!r[2]&&referenceKey(r[2])===regionKey);
   const regions=administrativeRegions[country]??[...new Set(data.map(r=>r[2]).filter(Boolean))].sort();
