@@ -1,4 +1,5 @@
 "use client";
+import {readWorkRequests} from "@/lib/admin/work-request-reader";
 import Link from "next/link";
 import {useEffect,useState} from "react";
 import {useAdminLocale} from "@/lib/admin/admin-locale-context";
@@ -23,7 +24,7 @@ function RequestCards(){
   async function load(path:string,index:0|1){
    let result:CountState={kind:"unavailable"};
    try{
-    const response=await fetch(path,{cache:"no-store",signal:controller.signal});
+    const response=await readWorkRequests(path as "/api/admin/service-requests" | "/api/admin/rental-requests");
     if(response.ok)result=parseDashboardCount(await response.json());
    }catch{/* Leave the count unavailable. */}
    if(!controller.signal.aborted)setCounts(prev=>index===0?[result,prev[1]]:[prev[0],result]);

@@ -1,4 +1,5 @@
 "use client";
+import {readWorkRequests} from "@/lib/admin/work-request-reader";
 import Link from "next/link";
 import {useEffect,useRef,useState} from "react";
 import {useAdminLocale} from "@/lib/admin/admin-locale-context";
@@ -24,7 +25,7 @@ function useServiceRequestCount(){
    if(document.visibilityState!=="visible"||pending)return;
    pending=true;
    try{
-    const response=await fetch("/api/admin/service-requests",{cache:"no-store",signal:controller.signal});
+    const response=await readWorkRequests("/api/admin/service-requests");
     const body=response.ok?await response.json() as ServiceNotice:null;
     if(!controller.signal.aborted)setNotice(body&&Number.isSafeInteger(body.count)&&body.count>=0&&Array.isArray(body.recent)?body:null);
    }catch{if(!controller.signal.aborted)setNotice(null);}
@@ -48,7 +49,7 @@ function useRentalRequestCount(){
    if(document.visibilityState!=="visible"||pending)return;
    pending=true;
    try{
-    const response=await fetch("/api/admin/rental-requests",{cache:"no-store",signal:controller.signal});
+    const response=await readWorkRequests("/api/admin/rental-requests");
     const body=response.ok?await response.json():null;
     if(!controller.signal.aborted)setCount(Number.isSafeInteger(body?.count)&&body.count>=0?body.count:0);
    }catch{if(!controller.signal.aborted)setCount(0);}finally{pending=false;}
