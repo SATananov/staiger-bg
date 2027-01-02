@@ -1,3 +1,7 @@
+import requestStyles from "@/components/requests/request-section.module.css";
+import {RequestDisclosure} from "@/components/requests/request-disclosure";
+import {RentalRequestForm} from "@/components/requests/rental-request-form";
+import {SalesEnquiryForm} from "@/components/requests/sales-enquiry-form";
 import {MachineCalendarBadge} from "@/components/catalog/machine-calendar-badge";
 import {EquipmentSelectionActions} from "@/components/equipment/equipment-selection";
 import {equipmentItem} from "@/services/equipment-selection";
@@ -46,21 +50,24 @@ export function MachineExperience({locale,machine,category,code,primaryImages,re
           <a className={styles.specLink} href="#machine-specifications">{t.labels.specs} <span aria-hidden="true">↓</span></a>
         </section>}
         <EquipmentSelectionActions item={equipmentItem(machine,images)} locale={locale}/>
-        <section className={styles.enquiry}>
-          <h2>{c.enquiry}</h2>
-          <p><MachineCalendarBadge locale={locale} event={machine.calendar} fallback onDark/></p>
-          {machine.calendar?.status==="rented"||machine.calendar?.status==="reserved"||machine.calendar?.status==="repair"
-            ?<p>{{bg:"Попитайте ни за следваща възможна дата.",en:"Ask us for the next available date.",el:"Ρωτήστε μας για την επόμενη διαθέσιμη ημερομηνία.",sr:"Pitajte nas za sledeći slobodan termin."}[locale]}</p>
-            :!machine.calendar&&<p>{t.labels.availabilityUnconfirmed}</p>}
-          <div className={styles.actions}>
-            {rentalForm?<Link className="button button--primary" href={hrefFor(locale,"/rentals/request/"+machine.id)}>{rentalCopy[locale].button} <span aria-hidden="true">→</span></Link>:salesForm?<Link className="button button--primary" href={hrefFor(locale,"/enquiry")+"?listing="+machine.id}>{({bg:"Изпрати запитване",en:"Send enquiry",el:"Αποστολή αιτήματος",sr:"Pošalji upit"} as const)[locale]} →</Link>:<a className="button button--primary" href={enquiry}>{c.email} <span aria-hidden="true">→</span></a>}
-            <a className={styles.phone} href={"tel:"+phone.replaceAll(" ","")}>{c.call}: {phone}</a>
-          </div>
-          <p className={styles.mailHint}>{rentalForm?rentalCopy[locale].hint:salesForm?({bg:"Запитването се записва в администрацията.",en:"Your enquiry is recorded in our administration system.",el:"Το αίτημα καταγράφεται στη διαχείριση.",sr:"Upit se beleži u administraciji."} as const)[locale]:c.mailHint}</p>
-          <Link className={styles.contactLink} href={hrefFor(locale,"/contacts")}>{t.nav.contacts} <span aria-hidden="true">→</span></Link>
-        </section>
+
       </div>
     </div>
+    <section className={requestStyles.section} id="machine-request">
+      <div><h2>{c.enquiry}</h2><p><MachineCalendarBadge locale={locale} event={machine.calendar} fallback/></p>
+       {machine.calendar?.status==="rented"||machine.calendar?.status==="reserved"||machine.calendar?.status==="repair"
+        ?<p>{{bg:"Попитайте ни за следваща възможна дата.",en:"Ask us for the next available date.",el:"Ρωτήστε μας για την επόμενη διαθέσιμη ημερομηνία.",sr:"Pitajte nas za sledeći slobodan termin."}[locale]}</p>
+        :!machine.calendar&&<p>{t.labels.availabilityUnconfirmed}</p>}
+       <a className={requestStyles.phone} href={"tel:"+phone.replaceAll(" ","")}>{c.call}: {phone}</a>
+      </div>
+      <div>
+       {rentalForm?<RequestDisclosure locale={locale} label={rentalCopy[locale].button}><RentalRequestForm locale={locale} listingId={machine.id}/></RequestDisclosure>
+        :salesForm?<RequestDisclosure locale={locale}><SalesEnquiryForm locale={locale} listing={machine.id}/></RequestDisclosure>
+        :<a className="button button--primary" href={enquiry}>{c.email} →</a>}
+       <p>{rentalForm?rentalCopy[locale].hint:salesForm?({bg:"Запитването се записва в администрацията.",en:"Your enquiry is recorded in our administration system.",el:"Το αίτημα καταγράφεται στη διαχείριση.",sr:"Upit se beleži u administraciji."} as const)[locale]:c.mailHint}</p>
+       <Link className="text-link" href={hrefFor(locale,"/contacts")}>{t.nav.contacts} →</Link>
+      </div>
+    </section>
     <div className={styles.details}>
       <section id="machine-specifications" className={styles.specs}>
         <h2>{t.labels.specs}</h2>

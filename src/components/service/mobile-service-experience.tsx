@@ -1,5 +1,7 @@
 "use client";
+import requestStyles from "@/components/requests/request-section.module.css";
 import Image from "next/image";
+import {ServiceDisclosure} from "@/components/requests/service-disclosure";
 import Link from "next/link";
 import type {Locale} from "@/config/locales";
 import {getDictionary} from "@/lib/i18n";
@@ -23,7 +25,7 @@ export function MobileServiceExperience({locale}:{locale:Locale}){
   <div className={styles.layout}>
    <header className={styles.hero}>
     <div className={styles.heroCopy}><p className={styles.kicker}>STAIGER BG / {c.eyebrow}</p><h1>{t.pages.mobileService}</h1><h2>{c.headline}</h2><p>{c.intro}</p>
-     <div className={styles.actions}><a className="button button--primary" href={phone}>{c.call}</a><Link className={styles.requestLink} href={hrefFor(locale,"/service/request")+"?mode=mobile"}>{c.request} →</Link></div>
+     <div className={styles.actions}><a className="button button--primary" href={phone}>{c.call}</a><Link className={styles.requestLink} href="#mobile-form">{c.request} →</Link></div>
     </div>
     <div className={styles.photo}><Image src="/images/service-editorial/mobile-service-site.webp" alt="" fill sizes="(max-width: 850px) 100vw, 55vw" className={styles.image}/>
      <Image src="/images/brand/logo-master.svg" alt="" width={640} height={150} unoptimized className={styles.vanLogo}/>
@@ -33,8 +35,8 @@ export function MobileServiceExperience({locale}:{locale:Locale}){
    <section className={styles.steps}><p className={styles.kicker}>STAIGER BG / 01</p><h2>{c.stepsTitle}</h2>
     <ol>{c.steps.map((step,i)=><li key={step}><span aria-hidden="true">{String(i+1).padStart(2,"0")}</span>{step}</li>)}</ol>
    </section>
-   <section className={styles.request} id="mobile-request"><div><p className={styles.kicker}>STAIGER BG / 02</p><h2>{c.formTitle}</h2><p>{c.formLead}</p><a className="text-link" href={phone}>{c.call} · {contacts.mobileServicePhone}</a></div>
-    <div><Link className="button button--primary" href={hrefFor(locale,"/service/request")+"?mode=mobile"}>{c.request} →</Link></div>
+   <section className={requestStyles.section} id="mobile-request"><div><p className={styles.kicker}>STAIGER BG / 02</p><h2>{c.formTitle}</h2><p>{c.formLead}</p><a className={requestStyles.phone} href={phone}>{c.call} · {contacts.mobileServicePhone}</a></div>
+    <ServiceDisclosure locale={locale} mode="mobile" label={c.request} id="mobile-form"/>
    </section>
    <Link className="text-link" href={hrefFor(locale,"/service")}>← {c.back}</Link>
   </div>

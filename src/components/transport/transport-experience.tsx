@@ -1,4 +1,6 @@
 "use client";
+import requestStyles from "@/components/requests/request-section.module.css";
+import {RequestDisclosure} from "@/components/requests/request-disclosure";
 import { Turnstile, useTurnstile } from "@/components/requests/turnstile";
 import Image from "next/image";
 import Link from "next/link";
@@ -49,7 +51,7 @@ export function TransportExperience({locale,content}:{locale:Locale;content:Page
   <nav className="breadcrumbs" aria-label={t.labels.breadcrumbs}><ol><li><Link href={hrefFor(locale,"")}>{t.nav.home}</Link></li><li aria-current="page">{content.title}</li></ol></nav>
   <div className={styles.layout}>
    <header className={styles.hero}><div className={styles.heroCopy}><p className={styles.kicker}>STAIGER BG</p><h1>{content.title}</h1><p className={styles.subtitle}>{c.kicker}</p><p>{content.lead}</p>
-    <a className="button button--primary" href="#transport-request">{c.request} ↓</a></div>
+    <a className="button button--primary" href="#transport-form">{c.request} ↓</a></div>
     {published("transport-hero",content.title)??<div className={styles.heroPhoto}>
      <Image src="/images/transport-editorial/transport-white-lowloader.webp" alt="" fill sizes="(max-width: 850px) 100vw, 60vw" className={styles.image}/>
      <Image src="/images/brand/logo-master.svg" alt="" width={640} height={150} unoptimized className={brandStyles.truckLogo}/>
@@ -62,9 +64,9 @@ export function TransportExperience({locale,content}:{locale:Locale;content:Page
      <div className={styles.cardBody}><span className={styles.number} aria-hidden="true">{String(i+1).padStart(2,"0")}</span><h3>{section.heading}</h3><p>{section.body}</p></div>
     </article>)}</div>
    </section>
-   <section className={styles.request} id="transport-request"><div><p className={styles.kicker}>STAIGER BG / 02</p><h2>{c.form}</h2><p>{({bg:"Опишете товара и маршрута и оставете контакт за връзка.",en:"Describe the load and route and provide your contact details.",el:"Περιγράψτε το φορτίο και τη διαδρομή και δώστε στοιχεία επικοινωνίας.",sr:"Opišite teret i rutu i ostavite kontakt."} as const)[locale]}</p>
-    <a className="text-link" href={"mailto:"+contacts.officeEmail}>{contacts.officeEmail}</a></div>
-    <form className={styles.form} onSubmit={submit}>
+   <section className={requestStyles.section} id="transport-request"><div><p className={styles.kicker}>STAIGER BG / 02</p><h2>{c.form}</h2><p>{({bg:"Опишете товара и маршрута и оставете контакт за връзка.",en:"Describe the load and route and provide your contact details.",el:"Περιγράψτε το φορτίο και τη διαδρομή και δώστε στοιχεία επικοινωνίας.",sr:"Opišite teret i rutu i ostavite kontakt."} as const)[locale]}</p>
+    <a className={requestStyles.phone} href={"mailto:"+contacts.officeEmail}>{contacts.officeEmail}</a></div>
+    <RequestDisclosure locale={locale} id="transport-form" label={c.request}><form className={styles.form} onSubmit={submit}>
      <TransportRouteFields locale={locale}/>
      <EquipmentTypeField locale={locale} name="load"/>
      <CargoMeasurements locale={locale}/>
@@ -73,7 +75,7 @@ export function TransportExperience({locale,content}:{locale:Locale;content:Page
      <Turnstile locale={locale} action="transport" generation={ts.generation} onToken={ts.setToken} retry={ts.generation>0&&!ts.token}/>
      <button className="button button--primary" type="submit" disabled={busy||!!reference}>{busy?ec.busy:ec.send} →</button>
      {reference&&<p role="status">{ec.ok} · {reference}</p>}{sendError&&<p role="alert">{ec.error}</p>}
-    </form>
+    </form></RequestDisclosure>
    </section>
    <Link className="text-link" href={hrefFor(locale,"/contacts")}>{c.contact} →</Link>
   </div>

@@ -1,3 +1,4 @@
+import {CatalogueDisclosure} from "./catalogue-disclosure";
 import Image from "next/image";
 import { CatalogEmptyState, CatalogPagination, CatalogUnavailable } from "@/components/catalog/catalog-results-state";
 import { catalogHasFilters } from "@/services/catalog-result-state";
@@ -90,7 +91,7 @@ async function HomeCloudFeatured({locale}:{locale:Locale}) {
   if(!cloud)return null;
   if(cloud==="unavailable")return <CatalogUnavailable locale={locale}/>;
   const machines=[...selectCloudOffers(cloud,"rentals",undefined,"","",locale).slice(0,4),...selectCloudOffers(cloud,"sales",undefined,"","",locale).slice(0,4)].map(o=>o.machine);
-  return machines.length?<section className="section"><Container><SectionHeading title={legacyLabels[locale].featured}/><DeferredCloudMachines machines={machines} locale={locale}/></Container></section>:null;
+  return machines.length?<DeferredCloudMachines machines={machines} locale={locale}/>:null;
 }
 async function HomePageContent({locale}:{locale:Locale}) {
   const navigation=await readEnabledCloudNavigation(locale),snapshot=navigation?null:await readLegacyCatalog(),t=getDictionary(locale),services=servicesFor(locale);
@@ -105,7 +106,7 @@ async function HomePageContent({locale}:{locale:Locale}) {
   const blocks={
    rentals: (<section className="section section--rentals"><Container><SectionHeading title={t.labels.rentalsTitle}/>{navigation==="unavailable"?<CatalogUnavailable locale={locale}/>:navigation?<HomeCloudCategories categories={rentals} locale={locale}/>:<CategoryCollection categories={rentals} locale={locale}/>}<div className={styles.categoryAction}><p>{visualCopy[locale].representative}</p><Button href={hrefFor(locale,"/rentals")} variant="secondary">{t.actions.rentals} →</Button></div></Container></section>),
    sales: (<section className="section section--soft section--sales"><Container><SectionHeading title={t.labels.salesTitle}/>{navigation==="unavailable"?<CatalogUnavailable locale={locale}/>:navigation?<HomeCloudCategories categories={sales} locale={locale} className="category-grid--featured"/>:<CategoryCollection categories={sales} locale={locale} className="category-grid--featured"/>}<div className={styles.categoryAction}><p>{visualCopy[locale].representative}</p><Button href={hrefFor(locale,"/sales")}>{t.actions.sales} →</Button></div></Container></section>),
-   featured: (<>{navigation&&navigation!=="unavailable"&&<Suspense fallback={null}><HomeCloudFeatured locale={locale}/></Suspense>}{featuredMachines.length>0&&<section className="section"><Container><SectionHeading title={snapshot?legacyLabels[locale].featured:t.home.latest}/><MachineCollection machines={featuredMachines} locale={locale}/></Container></section>}</>),
+   featured: (<CatalogueDisclosure locale={locale}>{navigation&&navigation!=="unavailable"&&<Suspense fallback={<CatalogLoading locale={locale}/>}><HomeCloudFeatured locale={locale}/></Suspense>}{featuredMachines.length>0&&<MachineCollection machines={featuredMachines} locale={locale}/>}</CatalogueDisclosure>),
    services: (<section className="section section--navy"><Container><SectionHeading title={t.home.services}/><div className={styles.services}>{services.map(s=><Link className={styles.service} key={s.id} href={hrefFor(locale,s.href)}><Image src={homeServiceImage(s.id)} alt="" fill sizes="(max-width: 720px) 100vw, 33vw" unoptimized/><div className={styles.serviceCopy}><h3>{s.title}</h3><p>{s.description}</p><span>{t.actions.learnMore} →</span></div></Link>)}</div><p className={styles.serviceNote}>{visualCopy[locale].representative}</p></Container></section>),
    about: (<section className="section section--soft public-why"><Container><SectionHeading title={publicCopy[locale].why} lead={publicCopy[locale].whyLead}/><div className={styles.aboutStory}><div className={styles.aboutPhoto}><HomeAboutPhoto caption={visualCopy[locale].representative}/></div><div className={styles.aboutText}><p className={styles.aboutLead}>{t.home.aboutLead}</p><h3>{t.brand.slogan}</h3><p>{t.home.intro}</p><div className={styles.aboutActions}><Button href={hrefFor(locale,"/about")} variant="secondary">{t.nav.about} →</Button><Button href={hrefFor(locale,"/contacts")}>{t.actions.contact} →</Button></div></div></div></Container></section>)
   };
@@ -113,7 +114,7 @@ async function HomePageContent({locale}:{locale:Locale}) {
 }
 
 export function HomePage({locale}:{locale:Locale}) {
-  return <main id="main-content" className={styles.home}><HeroSlider locale={locale}/><HomeFinder locale={locale}/><Suspense fallback={<section className="section section--rentals"><Container><CatalogLoading locale={locale}/></Container></section>}><HomePageContent locale={locale}/></Suspense></main>;
+  return <main id="main-content" data-public-home className={styles.home}><HeroSlider locale={locale}/><HomeFinder locale={locale}/><Suspense fallback={<section className="section section--rentals"><Container><CatalogLoading locale={locale}/></Container></section>}><HomePageContent locale={locale}/></Suspense></main>;
 }
 async function CatalogPageContent({locale,kind,query}:{locale:Locale;kind:CatalogKind;query:Search}) {
   const cloud=await readEnabledCloudCatalog(locale);

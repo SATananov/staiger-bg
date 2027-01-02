@@ -1,0 +1,9 @@
+.details { border:0; background:transparent; }
+.details summary { display:flex; align-items:center; justify-content:flex-start; gap:.65rem; padding:0; cursor:pointer; list-style:none; color:var(--color-navy); }
+.details summary::-webkit-details-marker { display:none; }
+.details summary:focus-visible { outline:3px solid var(--color-red); outline-offset:3px; }
+.details h2 { margin:0; color:var(--color-navy); }
+.arrow { font-size:1.6rem; color:var(--color-red); }
+.details[open] .arrow { transform:rotate(180deg); }
+.content { padding-top:1.5rem; }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
